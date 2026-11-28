@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Warframe Checklist</title>
 <meta name="theme-color" content="#0b0e14">
+<meta name="app-version" content="1.2.0">
 <meta name="description" content="Daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -113,6 +114,14 @@ details.more summary{cursor:pointer;color:var(--muted);margin:6px 0}
 .subfilters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .subfilters select{flex:1 1 90px;padding:5px 8px;font-size:13px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px}
+/* highlight rules */
+.row.rule{border-left:3px solid var(--hc);background:color-mix(in srgb,var(--hc) 11%,transparent);padding-left:8px;padding-right:6px;border-radius:6px;margin:2px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hc);margin-right:6px;vertical-align:0}
+.rulebox{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.rulebox label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.rulebox select,.rulebox input[type=text]{width:100%}
+.badge.blue{background:var(--blue)}
+#updBtn{border-color:var(--ok);color:var(--ok)}
 
 @media (max-width:700px){
   header{padding:8px 10px}
@@ -133,7 +142,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     <div class="top">
       <h1>Warframe Checklist</h1>
       <span id="netStatus">connecting…</span>
-      <button class="btn gold sm" id="installBtn" hidden style="margin-left:auto">⬇ Install app</button>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn sm" id="updBtn" hidden>⟳ Update available</button>
+        <button class="btn gold sm" id="installBtn" hidden>⬇ Install app</button>
+      </span>
     </div>
     <div class="timers">
       <div class="timer" title="Daily reset at 00:00 UTC"><b>Daily</b><span id="tDaily">–</span></div>
@@ -172,7 +184,7 @@ const DEFAULT_TASKS = [
   {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
   {id:'d_acrithis',cat:'daily',  grp:'vendors',  reset:'daily',  name:'Acrithis (Duviri) – daily wares', desc:'Check today\'s offers'},
   {id:'d_darvo',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Darvo\'s Deal', desc:'Check today\'s discount'},
-  {id:'d_alerts',  cat:'daily',  grp:'missions', reset:'daily',  name:'Check Alerts and Invasions', desc:'Highlighted rewards in the World tab'},
+  {id:'d_alerts',  cat:'daily',  grp:'missions', reset:'daily',  name:'Check Alerts and Invasions', desc:'See the Missions tab'},
   {id:'d_foundry', cat:'daily',  grp:'routine',  reset:'daily',  name:'Collect from Foundry', desc:'Claim finished builds and start new ones'},
   {id:'d_extract', cat:'daily',  grp:'routine',  reset:'daily',  name:'Extractors', desc:'Collect and redeploy Extractors'},
   // --- Weekly
@@ -214,21 +226,30 @@ const BUILTIN_VIEWS = [
   {id:'b_vendors',  name:'Vendors to visit',   f:{...F_DEFAULT, group:'vendors'}},
   {id:'b_bytype',   name:'To do, by type',     f:{...F_DEFAULT, by:'group'}},
 ];
-const WORLD_SECTIONS = [['sortie','Sortie'],['archon','Archon Hunt'],['alerts','Alerts'],['nightwave','Nightwave'],['baro','Baro Ki\'Teer'],
-  ['varzia','Varzia'],['vendors','Rotating vendors'],['cycles','Cycles'],['invasions','Invasions'],['fissures','Void Fissures']];
-const WF_DEFAULT = {kwOnly:false, tier:'all', mode:'all', mtype:'all'};
+const WORLD_SECTIONS = [['sortie','Sortie'],['archon','Archon Hunt'],['nightwave','Nightwave'],['baro','Baro Ki\'Teer'],
+  ['varzia','Varzia'],['vendors','Rotating vendors'],['cycles','Cycles']];
+const MISSION_SECTIONS = ['m_rules','m_fissures','m_alerts','m_invasions'];
+const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
+const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
+  'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
+  'Void Armageddon','Void Cascade','Void Flood','Volatile'];
+const FACTIONS = ['Grineer','Corpus','Infested','Orokin','The Murmur','Crossfire'];
+const KINDS = {any:'Fissures, alerts & invasions', fissure:'Void Fissures', alert:'Alerts', invasion:'Invasions'};
+const MODES = {any:'Any mode', normal:'Normal', sp:'Steel Path', storm:'Void Storm (Railjack)'};
+const HL_COLORS = {gold:'#f0d78c', green:'#4fbf7f', blue:'#5aa9e0', red:'#e05a5a', purple:'#b48cf0'};
+const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 
 /* ================== STATE ================== */
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], foundry:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[]};
 let S;
 function normalize(o){
   const s = Object.assign({}, def, o);
   s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})};
-  if (!['list','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
+  if (!['list','missions','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -330,7 +351,7 @@ function worldView(){
   const hiddenN = WORLD_SECTIONS.filter(([k]) => S.worldHide[k]).length;
   const bar = `<div class="toolbar">
     ${dd('sections', 'Sections' + (hiddenN ? ` (${WORLD_SECTIONS.length-hiddenN}/${WORLD_SECTIONS.length})` : ''), secMenu)}
-    <label class="btn" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="kwOnly" ${S.wf.kwOnly?'checked':''} style="accent-color:var(--gold)"> Only rewards with my keywords</label>
+    <label class="btn" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="baroKw" ${S.wf.baroKw?'checked':''} style="accent-color:var(--gold)"> Baro: only items with my keywords</label>
     <button class="btn" data-collall="world">Collapse / expand all</button>
   </div>`;
   if (!WS) return bar + `<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div>`;
@@ -346,13 +367,6 @@ function worldView(){
     `<div class="sub" style="margin-bottom:4px">${esc(ah.boss)}</div>
     ${(ah.missions||[]).map((m,i)=>`<div class="row"><span>${i+1}. ${esc(m.type)}</span><span class="r">${esc(m.node)}</span></div>`).join('')}`));
 
-  if (show('alerts')){
-    const al = (WS.alerts||[]).filter(a => until(a.expiry) > 0 && (!S.wf.kwOnly || matchKw(rwStr(a.mission?.reward))));
-    c.push(card('w_alerts', 'Alerts', `<span class="cnt">${al.length}</span>`,
-      al.map(a=>{const rw=rwStr(a.mission?.reward); return `<div class="row ${matchKw(rw)?'hl':''}"><span>${esc(rw)||'—'}<br><span class="sub">${esc(a.mission?.type)} · ${esc(a.mission?.node)} · Lv ${a.mission?.minEnemyLevel}-${a.mission?.maxEnemyLevel}</span></span><span class="r">${cd(a.expiry)}</span></div>`}).join('')
-      || `<div class="empty">${S.wf.kwOnly ? 'No alerts match your keywords' : 'No active alerts'}</div>`));
-  }
-
   const nw = WS.nightwave;
   if (show('nightwave') && nw?.activeChallenges?.length){
     const ch = [...nw.activeChallenges].sort((a,b)=>(b.isDaily-a.isDaily)||(a.isElite-b.isElite));
@@ -365,7 +379,7 @@ function worldView(){
 
   const vt = WS.voidTrader;
   if (show('baro') && vt){
-    const inv = (vt.inventory||[]).filter(i => !S.wf.kwOnly || matchKw(i.item));
+    const inv = (vt.inventory||[]).filter(i => !S.wf.baroKw || matchKw(i.item));
     c.push(card('w_baro', 'Baro Ki\'Teer', baroActive() ? cd(vt.expiry) : `<span class="cd">arrives in ${fmt(until(vt.activation))}</span>`,
       `<div class="sub" style="margin-bottom:4px">${baroActive() ? 'Here at '+esc(vt.location) : 'Next visit: '+esc(vt.location)}</div>
       ${baroActive() ? (inv.map(i=>`<div class="row ${matchKw(i.item)?'hl':''}"><span>${esc(i.item)}</span><span class="r">${i.ducats} ◈ · ${Number(i.credits).toLocaleString('en')} cr</span></div>`).join('') || '<div class="empty">No items match your keywords</div>') : ''}`));
@@ -394,30 +408,112 @@ function worldView(){
       + (WS.duviriCycle?.choices ? WS.duviriCycle.choices.map(ch=>`<div class="status" style="margin-top:6px">${ch.category==='hard'?'Steel Path':'Normal'} Circuit: ${ch.choices.map(esc).join(', ')}</div>`).join('') : '')));
   }
 
-  if (show('invasions')){
-    const inv = (WS.invasions||[]).filter(i => !i.completed && (!S.wf.kwOnly || matchKw(invRw(i))));
-    c.push(card('w_invasions', 'Invasions', `<span class="cnt">${inv.length}</span>`,
-      inv.map(i=>{const rw=invRw(i); return `<div class="row ${matchKw(rw)?'hl':''}"><span>${esc(rw)}<br><span class="sub">${esc(i.node)} · ${esc(i.desc)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`}).join('')
-      || `<div class="empty">${S.wf.kwOnly ? 'No invasions match your keywords' : 'No invasions'}</div>`));
-  }
+  return bar + `<div class="grid">${c.join('') || '<div class="empty">All sections are hidden – use the Sections menu.</div>'}</div>`;
+}
 
-  if (show('fissures')){
-    const all = (WS.fissures||[]).filter(f => until(f.expiry) > 0);
-    const types = [...new Set(all.map(f => f.missionType))].sort();
-    const w = S.wf;
-    const fi = all.filter(f => (w.tier==='all' || f.tier===w.tier)
+/* ================== MISSIONS: fissures, alerts, invasions + highlight rules ================== */
+// Common shape so one rule can match any kind of mission
+const asItem = {
+  fissure: f => ({kind:'fissure', id:f.id, mtype:f.missionType, tier:f.tier, mode:f.isHard?'sp':f.isStorm?'storm':'normal', faction:f.enemy||'',
+    text:`${f.node} ${f.enemy} ${f.tier} ${f.missionType}`}),
+  alert: a => ({kind:'alert', id:a.id, mtype:a.mission?.type, tier:null, mode:'normal', faction:a.mission?.faction||'',
+    text:`${a.mission?.node} ${a.mission?.faction} ${a.mission?.type} ${rwStr(a.mission?.reward)}`}),
+  invasion: i => ({kind:'invasion', id:i.id, mtype:null, tier:null, mode:'normal', faction:`${i.attacker?.faction} ${i.defender?.faction}`,
+    text:`${i.node} ${i.desc} ${invRw(i)} ${i.attacker?.faction} ${i.defender?.faction}`}),
+};
+const ruleEmpty = r => r.kind==='any' && r.mtype==='any' && r.tier==='any' && r.mode==='any' && r.faction==='any' && !r.text;
+function ruleMatch(r, it){
+  if (!r.on || ruleEmpty(r)) return false;
+  return (r.kind==='any' || r.kind===it.kind)
+    && (r.mtype==='any' || it.mtype===r.mtype)
+    && (r.tier==='any' || it.tier===r.tier)
+    && (r.mode==='any' || it.mode===r.mode)
+    && (r.faction==='any' || it.faction.includes(r.faction))
+    && (!r.text || it.text.toLowerCase().includes(r.text.toLowerCase()));
+}
+const rulesFor = it => S.rules.filter(r => ruleMatch(r, it));
+const ruleLabel = r => r.name || [r.kind!=='any' && KINDS[r.kind], r.tier!=='any' && r.tier, r.mtype!=='any' && r.mtype,
+  r.mode!=='any' && MODES[r.mode], r.faction!=='any' && r.faction, r.text && `“${r.text}”`].filter(Boolean).join(' · ');
+// Row wrapper: colored stripe + rule tags when a rule matches
+function mRow(it, inner, right, extraCls=''){
+  const rs = rulesFor(it);
+  if (!rs.length) return `<div class="row ${extraCls}">${inner}<span class="r">${right}</span></div>`;
+  const tags = rs.map(r => `<span class="tag" style="color:${HL_COLORS[r.color]};border-color:${HL_COLORS[r.color]}">🎯 ${esc(ruleLabel(r))}</span>`).join(' ');
+  return `<div class="row rule" style="--hc:${HL_COLORS[rs[0].color]}"><span>${inner.replace(/^<span>|<\/span>$/g,'')}<br>${tags}</span><span class="r">${right}</span></div>`;
+}
+const liveFissures = () => (WS?.fissures||[]).filter(f => until(f.expiry) > 0);
+const liveAlerts = () => (WS?.alerts||[]).filter(a => until(a.expiry) > 0);
+const liveInvasions = () => (WS?.invasions||[]).filter(i => !i.completed);
+const hlCount = () => [...liveFissures().map(asItem.fissure), ...liveAlerts().map(asItem.alert), ...liveInvasions().map(asItem.invasion)]
+  .filter(it => rulesFor(it).length).length;
+const byHl = kind => (a, b) => (rulesFor(asItem[kind](b)).length > 0) - (rulesFor(asItem[kind](a)).length > 0);
+
+function rulesCard(){
+  const list = S.rules.map(r => `<div class="row" style="--hc:${HL_COLORS[r.color]};align-items:center">
+      <label class="chk" style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:1;min-width:0">
+        <input type="checkbox" data-ruleon="${r.id}" ${r.on?'checked':''} style="accent-color:var(--gold)">
+        <span><span class="dot"></span>${esc(ruleLabel(r))}</span></label>
+      <span class="r"><button class="x" data-rulebell="${r.id}" title="${r.notify?'Notifications on':'Notifications off'}" style="opacity:${r.notify?1:.4}">🔔</button><button class="x" data-delrule="${r.id}" title="Delete">✕</button></span></div>`).join('')
+    || '<div class="empty">No rules yet. Example: Tier “Axi” + Mission “Survival”, or Mode “Steel Path”, or Text “Mars”.</div>';
+  const form = `<div class="rulebox">
+      <label class="fld">Applies to<select id="rKind">${opts(Object.entries(KINDS), 'any')}</select></label>
+      <label class="fld">Mission<select id="rMtype">${opts([['any','Any mission'], ...MISSION_TYPES.map(t=>[t,t])], 'any')}</select></label>
+      <label class="fld">Relic tier (fissures)<select id="rTier">${opts([['any','Any tier'], ...TIERS.map(t=>[t,t])], 'any')}</select></label>
+      <label class="fld">Mode<select id="rMode">${opts(Object.entries(MODES), 'any')}</select></label>
+      <label class="fld">Faction<select id="rFaction">${opts([['any','Any faction'], ...FACTIONS.map(t=>[t,t])], 'any')}</select></label>
+      <label class="fld">Text (node, planet, reward…)<input type="text" id="rText" placeholder="e.g. Mars, Hydron, Forma"></label>
+      <label class="fld">Color<select id="rColor">${opts(Object.keys(HL_COLORS).map(c=>[c, c[0].toUpperCase()+c.slice(1)]), 'gold')}</select></label>
+      <label class="fld">Name (optional)<input type="text" id="rName" placeholder="e.g. Axi survival farm"></label>
+    </div>
+    <div class="form" style="align-items:center">
+      <label class="chk" style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:0 1 auto"><input type="checkbox" id="rNotify" style="accent-color:var(--gold)"> 🔔 Notify me when a new one appears</label>
+      <button class="btn gold" id="rAdd" style="flex:0 1 auto">+ Add rule</button>
+    </div>`;
+  return card('m_rules', 'Highlight rules', `<span class="cnt">${S.rules.filter(r=>r.on).length} active</span>`, list + form, 'wide');
+}
+
+function missionsView(){
+  const w = S.wf, onlyHl = w.show === 'hl';
+  const bar = `<div class="toolbar">
+    <select id="mShow">${opts([['all','Show: everything'],['hl','Show: only highlighted 🎯']], w.show)}</select>
+    <label class="btn" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="kwOnly" ${w.kwOnly?'checked':''} style="accent-color:var(--gold)"> Alerts & invasions: only my reward keywords</label>
+    <button class="btn" data-collall="missions">Collapse / expand all</button>
+  </div>`;
+  if (!WS) return bar + `<div class="grid">${rulesCard()}<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div></div>`;
+  const keepHl = kind => x => !onlyHl || rulesFor(asItem[kind](x)).length;
+
+  // Fissures
+  const allF = liveFissures();
+  const types = [...new Set(allF.map(f => f.missionType))].sort();
+  const fi = allF.filter(f => (w.tier==='all' || f.tier===w.tier)
       && (w.mode==='all' || (w.mode==='sp' ? f.isHard : w.mode==='storm' ? f.isStorm : !f.isHard && !f.isStorm))
       && (w.mtype==='all' || f.missionType===w.mtype))
-      .sort((a,b)=>(a.tierNum-b.tierNum)||(a.isHard-b.isHard));
-    const fRow = f => `<div class="row"><span><span class="tag ${f.isHard?'bad':f.isStorm?'blue':''}">${f.isHard?'SP':f.isStorm?'Storm':'N'}</span> ${esc(f.tier)} · ${esc(f.missionType)} <span class="muted">– ${esc(f.node)}</span></span><span class="r">${cd(f.expiry)}</span></div>`;
-    c.push(card('w_fissures', 'Void Fissures', `<span class="cnt">${fi.length}/${all.length}</span>`,
-      `<div class="subfilters">
-        <select data-wf="tier">${opts([['all','All tiers'], ...TIERS.map(t=>[t,t])], w.tier)}</select>
-        <select data-wf="mode">${opts([['all','All modes'],['normal','Normal'],['sp','Steel Path'],['storm','Void Storm']], w.mode)}</select>
-        <select data-wf="mtype">${opts([['all','All mission types'], ...types.map(t=>[t,t])], w.mtype)}</select>
-      </div>${fi.map(fRow).join('') || '<div class="empty">No fissures match these filters</div>'}`));
-  }
-  return bar + `<div class="grid">${c.join('') || '<div class="empty">All sections are hidden – use the Sections menu.</div>'}</div>`;
+    .filter(keepHl('fissure'))
+    .sort((a,b)=>(a.tierNum-b.tierNum)||(a.isHard-b.isHard)).sort(byHl('fissure'));
+  const fRow = f => mRow(asItem.fissure(f),
+    `<span><span class="tag ${f.isHard?'bad':f.isStorm?'blue':''}">${f.isHard?'SP':f.isStorm?'Storm':'N'}</span> <b>${esc(f.tier)}</b> · ${esc(f.missionType)} <span class="muted">– ${esc(f.node)} · ${esc(f.enemy)}</span></span>`, cd(f.expiry));
+  const fCard = card('m_fissures', 'Void Fissures', `<span class="cnt">${fi.length}/${allF.length}</span>`,
+    `<div class="subfilters">
+      <select data-wf="tier">${opts([['all','All tiers'], ...TIERS.map(t=>[t,t])], w.tier)}</select>
+      <select data-wf="mode">${opts([['all','All modes'],['normal','Normal'],['sp','Steel Path'],['storm','Void Storm']], w.mode)}</select>
+      <select data-wf="mtype">${opts([['all','All mission types'], ...types.map(t=>[t,t])], w.mtype)}</select>
+    </div>${fi.map(fRow).join('') || '<div class="empty">No fissures match these filters</div>'}`);
+
+  // Alerts
+  const al = liveAlerts().filter(a => !w.kwOnly || matchKw(rwStr(a.mission?.reward))).filter(keepHl('alert')).sort(byHl('alert'));
+  const aCard = card('m_alerts', 'Alerts', `<span class="cnt">${al.length}</span>`,
+    al.map(a => { const rw = rwStr(a.mission?.reward); return mRow(asItem.alert(a),
+      `<span>${esc(rw)||'—'}<br><span class="sub">${esc(a.mission?.type)} · ${esc(a.mission?.node)} · ${esc(a.mission?.faction)} · Lv ${a.mission?.minEnemyLevel}-${a.mission?.maxEnemyLevel}</span></span>`, cd(a.expiry), matchKw(rw)?'hl':''); }).join('')
+    || '<div class="empty">No alerts to show</div>');
+
+  // Invasions
+  const inv = liveInvasions().filter(i => !w.kwOnly || matchKw(invRw(i))).filter(keepHl('invasion')).sort(byHl('invasion'));
+  const iCard = card('m_invasions', 'Invasions', `<span class="cnt">${inv.length}</span>`,
+    inv.map(i => { const rw = invRw(i); return mRow(asItem.invasion(i),
+      `<span>${esc(rw)}<br><span class="sub">${esc(i.node)} · ${esc(i.desc)}</span></span>`, Math.round(i.completion)+'%', matchKw(rw)?'hl':''); }).join('')
+    || '<div class="empty">No invasions to show</div>');
+
+  return bar + `<div class="grid">${rulesCard()}${fCard}${aCard}${iCard}</div>`;
 }
 
 /* ================== NOTIFICATIONS ================== */
@@ -454,21 +550,29 @@ function checkAlertNotifs(){
     if (S.notified[id]) continue;
     if (kind === 'Baro Ki\'Teer' || matchKw(rw)){ S.notified[id] = Date.now(); notify(kind, kind==='Baro Ki\'Teer' ? 'He has arrived at '+WS.voidTrader.location : rw); }
   }
+  // highlight rules with 🔔: one notification summarising the new matches
+  const fresh = [...liveFissures().map(f => [asItem.fissure(f), `${f.tier} ${f.missionType}${f.isHard?' (SP)':f.isStorm?' (Storm)':''} – ${f.node}`]),
+    ...liveAlerts().map(a => [asItem.alert(a), `Alert: ${a.mission?.type} – ${a.mission?.node}`]),
+    ...liveInvasions().map(i => [asItem.invasion(i), `Invasion: ${i.node}`])]
+    .filter(([it]) => !S.notified['r_'+it.id] && rulesFor(it).some(r => r.notify));
+  fresh.forEach(([it]) => S.notified['r_'+it.id] = Date.now());
+  if (fresh.length) notify(`🎯 ${fresh.length} highlighted mission${fresh.length>1?'s':''}`, fresh.slice(0,4).map(x => x[1]).join('\n') + (fresh.length>4 ? `\n+${fresh.length-4} more` : ''));
   // clean up old notifications (> 14 days)
   for (const k in S.notified) if (typeof S.notified[k]==='number' && S.notified[k] > 1 && Date.now()-S.notified[k] > 14*D) delete S.notified[k];
   save();
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
+const TABS = [['list','Checklist'],['missions','Missions'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
-  const pend = pendingCount();
-  document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${k==='list' && pend ? `<span class="badge">${pend}</span>` : ''}</button>`).join('');
-  document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : l]), S.tab);
+  const pend = pendingCount(), hl = hlCount();
+  const badge = k => k==='list' && pend ? `<span class="badge">${pend}</span>` : k==='missions' && hl ? `<span class="badge blue">🎯${hl}</span>` : '';
+  document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${badge(k)}</button>`).join('');
+  document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : k==='missions' && hl ? `${l} (${hl} highlighted)` : l]), S.tab);
   const v = document.getElementById('view');
-  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'world' ? worldView() : S.tab === 'foundry' ? foundryView() : settingsView();
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'world' ? worldView() : S.tab === 'foundry' ? foundryView() : settingsView();
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
 }
@@ -479,6 +583,14 @@ function highlights(){
     (WS.alerts||[]).filter(a=>until(a.expiry)>0 && matchKw(rwStr(a.mission?.reward))).forEach(a=>hot.push(`<div class="row hl"><span>⚡ Alert: <b>${esc(rwStr(a.mission.reward))}</b> <span class="muted">– ${esc(a.mission.node)}</span></span><span class="r">${cd(a.expiry)}</span></div>`));
     (WS.invasions||[]).filter(i=>!i.completed && matchKw(invRw(i))).forEach(i=>hot.push(`<div class="row hl"><span>⚔️ Invasion: <b>${esc(invRw(i))}</b> <span class="muted">– ${esc(i.node)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`));
     if (baroActive()) hot.push(`<div class="row hl"><span>💰 Baro Ki'Teer is at <b>${esc(WS.voidTrader.location)}</b></span><span class="r">${cd(WS.voidTrader.expiry)}</span></div>`);
+    const hf = liveFissures().filter(f => rulesFor(asItem.fissure(f)).length);
+    hf.slice(0, 5).forEach(f => { const c = HL_COLORS[rulesFor(asItem.fissure(f))[0].color];
+      hot.push(`<div class="row rule" style="--hc:${c}"><span>🎯 Fissure: <b>${esc(f.tier)} ${esc(f.missionType)}</b>${f.isHard?' <span class="tag bad">SP</span>':f.isStorm?' <span class="tag blue">Storm</span>':''} <span class="muted">– ${esc(f.node)}</span></span><span class="r">${cd(f.expiry)}</span></div>`); });
+    if (hf.length > 5) hot.push(`<div class="row"><span class="muted">+${hf.length-5} more highlighted fissures</span><button class="btn sm" data-tab="missions">Open Missions</button></div>`);
+    liveAlerts().filter(a => !matchKw(rwStr(a.mission?.reward)) && rulesFor(asItem.alert(a)).length).forEach(a =>
+      hot.push(`<div class="row rule" style="--hc:${HL_COLORS[rulesFor(asItem.alert(a))[0].color]}"><span>🎯 Alert: <b>${esc(a.mission?.type)}</b> <span class="muted">– ${esc(a.mission?.node)}</span></span><span class="r">${cd(a.expiry)}</span></div>`));
+    liveInvasions().filter(i => !matchKw(invRw(i)) && rulesFor(asItem.invasion(i)).length).forEach(i =>
+      hot.push(`<div class="row rule" style="--hc:${HL_COLORS[rulesFor(asItem.invasion(i))[0].color]}"><span>🎯 Invasion: <b>${esc(invRw(i))}</b> <span class="muted">– ${esc(i.node)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`));
   }
   S.foundry.filter(f=>Date.now()>=f.end).forEach(f=>hot.push(`<div class="row hl"><span>🔨 Ready in Foundry: <b>${esc(f.name)}</b></span><span class="r">claim</span></div>`));
   return card('hl', 'Highlights', `<span class="cnt">${hot.length}</span>`,
@@ -557,7 +669,14 @@ function settingsView(){
     `<div class="sub" style="margin:8px 0 2px;color:var(--gold)">${gl}</div>` +
     DEFAULT_TASKS.filter(t => t.grp === g).map(t=>`<label class="task" style="padding:3px 6px"><input type="checkbox" data-hide="${t.id}" ${S.hidden[t.id]?'':'checked'}><span class="t">${esc(t.name)}</span><span class="tag">${CATS[t.cat]}</span></label>`).join('')).join('');
   const hiddenN = DEFAULT_TASKS.filter(t => S.hidden[t.id]).length;
+  const updMsg = {checking:'Checking…', latest:'✓ You have the latest version', available:`New version ${esc(latestVer)} available!`,
+    error:'Could not check (are you offline?)', local:'Updates only work on the online version'}[updState] || '';
   return `<div class="grid">
+    ${card('s_version', 'App version', `<span class="cnt">v${APP_VERSION}</span>`,
+      `<p class="muted" style="margin-top:0">The app checks for updates by itself when it opens. You can also check now:</p>
+      <button class="btn" id="chkUpd">Check for updates</button>
+      <button class="btn ${updState==='available'?'gold':''}" id="doUpd">${updState==='available' ? '⟳ Update to v'+esc(latestVer) : '⟳ Reload latest version'}</button>
+      <div class="status" style="margin-top:8px;${updState==='available'?'color:var(--ok)':''}">${updMsg}</div>`)}
     ${card('s_notif', 'Notifications', `<span class="cnt">${S.notify ? 'on' : 'off'}</span>`,
       `<p class="muted" style="margin-top:0">Get alerts for resets, Baro's arrival, finished Foundry builds and alerts/invasions with rewards you care about. They work as long as the app is open (even minimized).</p>
       <button class="btn gold" id="nToggle">${S.notify ? 'Disable notifications' : 'Enable notifications'}</button>
@@ -600,7 +719,7 @@ document.addEventListener('click', e => {
   if ((el = g('[data-tab]'))) { S.tab = el.dataset.tab; openDD = null; save(); render(); return; }
   if ((el = g('[data-coll]'))) { const k = el.dataset.coll; if (S.collapsed[k]) delete S.collapsed[k]; else S.collapsed[k] = 1; save(); render(); return; }
   if ((el = g('[data-collall]'))) {
-    const keys = WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);
+    const keys = el.dataset.collall === 'missions' ? MISSION_SECTIONS : WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);
     keys.forEach(k => { if (allC) delete S.collapsed[k]; else S.collapsed[k] = 1; }); save(); render(); return;
   }
   if ((el = g('[data-toggle]'))) { e.preventDefault(); toggle(el.dataset.toggle); return; }
@@ -609,6 +728,8 @@ document.addEventListener('click', e => {
   if ((el = g('[data-wsecall]'))) { S.worldHide = el.dataset.wsecall === '1' ? {} : Object.fromEntries(WORLD_SECTIONS.map(([k]) => [k,1])); save(); render(); return; }
   if ((el = g('[data-delf]'))) { S.foundry = S.foundry.filter(f => f.id !== el.dataset.delf); save(); render(); return; }
   if ((el = g('[data-delc]'))) { S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; save(); render(); return; }
+  if ((el = g('[data-delrule]'))) { if (confirm('Delete this highlight rule?')){ S.rules = S.rules.filter(r => r.id !== el.dataset.delrule); save(); render(); } return; }
+  if ((el = g('[data-rulebell]'))) { const r = S.rules.find(r => r.id === el.dataset.rulebell); r.notify = !r.notify; save(); render(); return; }
   if ((el = g('[data-delview]'))) { S.views = S.views.filter(x => x.id !== el.dataset.delview); if (S.view === el.dataset.delview) S.view = ''; save(); render(); return; }
   const id = e.target.id;
   if (id === 'saveView'){
@@ -616,6 +737,18 @@ document.addEventListener('click', e => {
     const v = {id:'u'+Date.now(), name:name.trim(), f:{...S.f}}; S.views.push(v); S.view = v.id; openDD = null; save(); render();
   }
   if (id === 'delView' && confirm('Delete this saved view?')){ S.views = S.views.filter(x => x.id !== S.view); S.view = ''; save(); render(); }
+  if (id === 'rAdd'){
+    const val = k => document.getElementById(k).value;
+    const r = {id:'r'+Date.now(), on:true, kind:val('rKind'), mtype:val('rMtype'), tier:val('rTier'), mode:val('rMode'), faction:val('rFaction'),
+      text:val('rText').trim(), color:val('rColor'), name:val('rName').trim(), notify:document.getElementById('rNotify').checked};
+    if (ruleEmpty(r)) return alert('Pick at least one condition (mission, tier, mode, faction or text).');
+    // don't notify for what is already on screen, only for new ones
+    if (r.notify && WS) [...liveFissures().map(asItem.fissure), ...liveAlerts().map(asItem.alert), ...liveInvasions().map(asItem.invasion)]
+      .filter(it => ruleMatch(r, it)).forEach(it => S.notified['r_'+it.id] = Date.now());
+    S.rules.push(r); save(); render();
+  }
+  if (id === 'chkUpd') checkUpdate(true);
+  if (id === 'doUpd' || id === 'updBtn') applyUpdate();
   if (id === 'resetF'){ S.f = {...F_DEFAULT}; S.view = 'b_todo'; save(); render(); }
   if (id === 'fAdd'){
     const name = document.getElementById('fName').value.trim() || 'Crafting';
@@ -653,6 +786,9 @@ document.addEventListener('change', e => {
   if (t.dataset.wf){ S.wf[t.dataset.wf] = t.value; save(); render(); return; }
   if (t.dataset.wsec){ if (t.checked) delete S.worldHide[t.dataset.wsec]; else S.worldHide[t.dataset.wsec] = 1; save(); render(); return; }
   if (t.id === 'kwOnly'){ S.wf.kwOnly = t.checked; save(); render(); return; }
+  if (t.id === 'baroKw'){ S.wf.baroKw = t.checked; save(); render(); return; }
+  if (t.id === 'mShow'){ S.wf.show = t.value; save(); render(); return; }
+  if (t.dataset.ruleon){ const r = S.rules.find(r => r.id === t.dataset.ruleon); r.on = t.checked; save(); render(); return; }
   if (t.dataset.hide){ if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); render(); }
   if (t.id === 'kw'){ S.keywords = t.value.split(',').map(s=>s.trim()).filter(Boolean); save(); }
   if (t.id === 'plat'){ S.platform = t.value; save(); WS = null; fetchWS(); }
@@ -690,9 +826,38 @@ installBtn.addEventListener('click', async () => {
   installEvt.prompt(); await installEvt.userChoice; installEvt = null; installBtn.hidden = true;
 });
 
-render(); tick(); fetchWS();
+/* ================== UPDATES ================== */
+let updState = '', latestVer = '';
+const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) - (y[i]||0); return 0; };
+async function checkUpdate(manual){
+  if (location.protocol === 'file:'){ updState = 'local'; if (manual) render(); return; }
+  if (manual){ updState = 'checking'; render(); }
+  try {
+    // "nosw" makes the service worker step aside so we read the real online file
+    const html = await fetch('index.html?nosw=' + Date.now(), {cache:'no-store'}).then(r => r.text());
+    latestVer = (html.match(/name="app-version" content="([^"]+)"/) || [])[1] || '';
+    updState = latestVer && cmpVer(latestVer, APP_VERSION) > 0 ? 'available' : 'latest';
+  } catch { updState = 'error'; }
+  const b = document.getElementById('updBtn');
+  b.hidden = updState !== 'available'; b.textContent = `⟳ Update to v${latestVer}`;
+  if (manual || S.tab === 'settings') render();
+}
+async function applyUpdate(){
+  document.querySelectorAll('#updBtn, #doUpd').forEach(b => { b.disabled = true; b.textContent = 'Updating…'; });
+  try {
+    // drop the cached app files (keep your data and the last world state), fetch the new service worker, reload
+    for (const k of await caches.keys()) if (k !== 'wfchk-api') await caches.delete(k);
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.update().catch(() => {});
+  } catch {}
+  location.reload();
+}
+
+render(); tick(); fetchWS(); checkUpdate(false);
 setInterval(tick, 1000);
 setInterval(fetchWS, 60e3);
+setInterval(() => checkUpdate(false), 3 * H);
 </script>
 </body>
 </html>

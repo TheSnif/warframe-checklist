@@ -1,11 +1,12 @@
 // Service worker: app shell works offline; live API falls back to the last saved response.
-const VERSION = 'wfchk-v2';
+const VERSION = 'wfchk-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache:'reload' skips the browser's HTTP cache so a new version gets fresh files
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -18,6 +19,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // Update check: always go straight to the network
+  if (url.searchParams.has('nosw')) return;
 
   // Live world state: network first, last good response when offline
   if (url.hostname === 'api.warframestat.us') {
@@ -32,7 +36,9 @@ self.addEventListener('fetch', e => {
   if (url.origin === self.location.origin) {
     e.respondWith(caches.open(VERSION).then(async c => {
       const cached = await c.match(req, {ignoreSearch: true});
-      const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => cached);
+      const net = fetch(url.href, {cache: 'no-cache'})
+        .then(res => { if (res.ok) c.put(req, res.clone()); return res; })
+        .catch(() => cached || Response.error());
       return cached || net;
     }));
   }
