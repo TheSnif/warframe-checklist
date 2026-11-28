@@ -19,30 +19,71 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
-header{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0e14,#0b0e14ee);border-bottom:1px solid var(--line);padding:12px 16px}
-h1{margin:0 0 10px;font-size:20px;letter-spacing:.08em;color:var(--gold2);text-transform:uppercase;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-h1 small{font-size:12px;color:var(--muted);letter-spacing:0;text-transform:none;font-weight:400}
-.timers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.timer{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.timer b{display:block;font-size:12px;color:var(--muted);font-weight:500}
-.timer span{font-size:18px;font-variant-numeric:tabular-nums;color:var(--gold2)}
-nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
-nav button{background:none;border:1px solid transparent;color:var(--muted);padding:7px 12px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
-nav button.on{color:var(--gold2);border-color:var(--gold);background:#d4b25f14}
-main{max-width:1100px;margin:0 auto;padding:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-.card h2{margin:0 0 10px;font-size:15px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.card h2 .cd{font-size:13px;color:var(--muted);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
-.bar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-bottom:10px}
+a{color:var(--gold)}
+
+/* ---------- header / HUD ---------- */
+header{position:sticky;top:0;z-index:20;background:#0b0e14f2;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 16px}
+.hd{max-width:1100px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;letter-spacing:.08em;color:var(--gold2);text-transform:uppercase}
+#netStatus{font-size:12px;color:var(--muted)}
+#netStatus::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+#netStatus.live::before{background:var(--ok)} #netStatus.err::before{background:var(--bad)}
+.timers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.timer{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.timer b{font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
+.timer span{font-size:15px;font-variant-numeric:tabular-nums;color:var(--gold2);white-space:nowrap}
+.timer.soon span{color:var(--warn)}
+.navrow{display:flex;align-items:center;gap:6px;margin-top:8px}
+nav.tabs{display:flex;gap:4px}
+nav.tabs button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button.on{color:var(--gold2);border-color:var(--gold);background:#d4b25f14}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold);color:#111;font-size:11px;font-weight:600;text-align:center}
+#tabSel{display:none;flex:1}
+
+/* ---------- layout ---------- */
+main{max-width:1100px;margin:0 auto;padding:14px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h2{margin:0;font-size:14px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.card h2 .cd,.card h2 .cnt{font-size:12.5px;color:var(--muted);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums;font-weight:400}
+.card .body{margin-top:10px}
+.chev{display:inline-block;transition:transform .15s;color:var(--muted);margin-right:4px;font-size:11px}
+.card.collapsed .chev{transform:rotate(-90deg)}
+.card.wide{grid-column:1/-1}
+.bar{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-bottom:8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .3s}
-.task{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:6px;cursor:pointer;user-select:none}
+.card.collapsed .bar{margin:8px 0 0}
+
+/* ---------- toolbar / dropdowns ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1 1 180px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.chip{font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;border:1px solid var(--gold);color:var(--gold2);background:#d4b25f14;display:inline-flex;align-items:center;gap:2px}
+.chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
+.chip button:hover{color:var(--bad)}
+details.dd{position:relative}
+details.dd > summary{list-style:none;cursor:pointer;user-select:none;white-space:nowrap}
+details.dd > summary::-webkit-details-marker{display:none}
+details.dd[open] > summary{border-color:var(--gold);color:var(--gold2)}
+.menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:240px;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:10px;box-shadow:0 10px 30px #000a;display:flex;flex-direction:column;gap:8px}
+.menu.right{left:auto;right:0}
+.menu label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.menu label.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}
+.menu label.chk input{accent-color:var(--gold)}
+.menu hr{border:none;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.menu .acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- rows ---------- */
+.task{display:flex;gap:10px;align-items:flex-start;padding:7px 6px;border-radius:6px;cursor:pointer;user-select:none}
 .task:hover{background:var(--panel2)}
 .task input{margin-top:3px;accent-color:var(--gold);width:17px;height:17px;flex:none;cursor:pointer}
-.task .t{flex:1}
+.task .t{flex:1;min-width:0}
 .task .n{display:block}
 .task .d{display:block;font-size:12.5px;color:var(--muted)}
 .task.done .n{text-decoration:line-through;color:var(--muted)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
 .tag.gold{color:var(--gold2);border-color:var(--gold)}
 .tag.ok{color:var(--ok);border-color:var(--ok)}
@@ -51,13 +92,16 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}
 .row .r{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{font-size:12.5px;color:var(--muted)}
 .hl{background:#d4b25f1c;border-radius:6px;padding-left:6px;padding-right:6px}
 .muted{color:var(--muted)}
 .empty{color:var(--muted);font-style:italic;padding:6px}
-button.btn,select,input[type=text],input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit}
+button.btn,select,input[type=text],input[type=number],input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit;font-size:14px}
 button.btn{cursor:pointer}
-button.btn:hover{border-color:var(--gold)}
+button.btn:hover,select:hover{border-color:var(--gold)}
 button.btn.gold{border-color:var(--gold);color:var(--gold2)}
+button.btn.sm{padding:4px 10px;font-size:13px}
+button.btn.danger{border-color:var(--bad);color:var(--bad)}
 button.x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
 button.x:hover{color:var(--bad)}
 .form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -65,86 +109,131 @@ button.x:hover{color:var(--bad)}
 .status{font-size:12px;color:var(--muted)}
 .cycle{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .cycle:last-child{border-bottom:none}
-details summary{cursor:pointer;color:var(--muted);margin:6px 0}
-@media (max-width:600px){main{padding:10px}.grid{grid-template-columns:1fr}.timer span{font-size:16px}}
+details.more summary{cursor:pointer;color:var(--muted);margin:6px 0}
+.subfilters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.subfilters select{flex:1 1 90px;padding:5px 8px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px}
+
+@media (max-width:700px){
+  header{padding:8px 10px}
+  h1{font-size:16px}
+  .timers{grid-template-columns:1fr 1fr}
+  .timer{padding:4px 8px}
+  nav.tabs{display:none}
+  #tabSel{display:block}
+  main{padding:10px}
+  .grid{grid-template-columns:1fr}
+  .menu{min-width:0;width:min(300px,calc(100vw - 20px))}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>Warframe Checklist <small id="netStatus">connecting…</small>
-    <button class="btn gold" id="installBtn" hidden style="margin-left:auto;font-size:13px;padding:5px 12px;text-transform:none;letter-spacing:0">⬇ Install app</button></h1>
-  <div class="timers">
-    <div class="timer"><b>Daily reset (00:00 UTC)</b><span id="tDaily">–</span></div>
-    <div class="timer"><b>Sortie reset (16:00 UTC)</b><span id="tSortie">–</span></div>
-    <div class="timer"><b>Weekly reset (Mon 00:00 UTC)</b><span id="tWeekly">–</span></div>
-    <div class="timer"><b id="tBaroLbl">Baro Ki'Teer</b><span id="tBaro">–</span></div>
+  <div class="hd">
+    <div class="top">
+      <h1>Warframe Checklist</h1>
+      <span id="netStatus">connecting…</span>
+      <button class="btn gold sm" id="installBtn" hidden style="margin-left:auto">⬇ Install app</button>
+    </div>
+    <div class="timers">
+      <div class="timer" title="Daily reset at 00:00 UTC"><b>Daily</b><span id="tDaily">–</span></div>
+      <div class="timer" title="Sortie reset at 16:00 UTC"><b>Sortie</b><span id="tSortie">–</span></div>
+      <div class="timer" title="Weekly reset on Monday 00:00 UTC"><b>Weekly</b><span id="tWeekly">–</span></div>
+      <div class="timer" title="Baro Ki'Teer visits every 2 weeks"><b id="tBaroLbl">Baro</b><span id="tBaro">–</span></div>
+    </div>
+    <div class="navrow">
+      <nav class="tabs" id="tabs"></nav>
+      <select id="tabSel" aria-label="Section"></select>
+    </div>
   </div>
-  <nav id="tabs"></nav>
 </header>
 <main id="view"></main>
-<footer style="text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px">
+<footer>
   Fan-made tool, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.
-  Live data from <a href="https://docs.warframestat.us/" target="_blank" rel="noopener" style="color:var(--gold)">warframestat.us</a>.
+  Live data from <a href="https://docs.warframestat.us/" target="_blank" rel="noopener">warframestat.us</a>.
 </footer>
 
 <script>
 /* ================== BASE DATA ================== */
+// cat: daily | weekly | event   ·   grp: missions | progress | vendors | routine
 // reset: daily (00 UTC) | sortie (16 UTC) | weekly (Mon 00 UTC) | baro (each visit) | manual | hours (N hours after checking)
 const DEFAULT_TASKS = [
   // --- Daily
-  {id:'d_login',   cat:'daily',  reset:'daily',  name:'Daily login reward', desc:'Log in to claim the daily reward'},
-  {id:'d_sortie',  cat:'daily',  reset:'sortie', name:'Sortie', desc:'3 missions, resets at 16:00 UTC'},
-  {id:'d_nw',      cat:'daily',  reset:'daily',  name:'Nightwave – daily acts', desc:'Complete the daily challenges (see World tab)'},
-  {id:'d_syn',     cat:'daily',  reset:'daily',  name:'Syndicate standing', desc:'Reach the daily Syndicate standing cap'},
-  {id:'d_focus',   cat:'daily',  reset:'daily',  name:'Focus cap', desc:'Farm your daily Focus'},
-  {id:'d_ostron',  cat:'daily',  reset:'daily',  name:'Standing Ostron / Quills', desc:'Cetus – Bounties and turn-ins'},
-  {id:'d_solaris', cat:'daily',  reset:'daily',  name:'Standing Solaris United / Vox Solaris', desc:'Fortuna – Bounties and turn-ins'},
-  {id:'d_entrati', cat:'daily',  reset:'daily',  name:'Standing Entrati / Necraloid', desc:'Deimos – Bounties and Isolation Vaults'},
-  {id:'d_holdfasts',cat:'daily', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
-  {id:'d_simaris', cat:'daily',  reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
-  {id:'d_sp',      cat:'daily',  reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
-  {id:'d_acrithis',cat:'daily',  reset:'daily',  name:'Acrithis (Duviri) – daily wares', desc:'Check today\'s offers'},
-  {id:'d_darvo',   cat:'daily',  reset:'daily',  name:'Darvo\'s Deal', desc:'Check today\'s discount'},
-  {id:'d_alerts',  cat:'daily',  reset:'daily',  name:'Check Alerts and Invasions', desc:'Highlighted rewards in the World tab'},
-  {id:'d_foundry', cat:'daily',  reset:'daily',  name:'Collect from Foundry', desc:'Claim finished builds and start new ones'},
-  {id:'d_extract', cat:'daily',  reset:'daily',  name:'Extractors', desc:'Collect and redeploy Extractors'},
+  {id:'d_login',   cat:'daily',  grp:'routine',  reset:'daily',  name:'Daily login reward', desc:'Log in to claim the daily reward'},
+  {id:'d_sortie',  cat:'daily',  grp:'missions', reset:'sortie', name:'Sortie', desc:'3 missions, resets at 16:00 UTC'},
+  {id:'d_nw',      cat:'daily',  grp:'progress', reset:'daily',  name:'Nightwave – daily acts', desc:'Complete the daily challenges (see World tab)'},
+  {id:'d_syn',     cat:'daily',  grp:'progress', reset:'daily',  name:'Syndicate standing', desc:'Reach the daily Syndicate standing cap'},
+  {id:'d_focus',   cat:'daily',  grp:'progress', reset:'daily',  name:'Focus cap', desc:'Farm your daily Focus'},
+  {id:'d_ostron',  cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Ostron / Quills', desc:'Cetus – Bounties and turn-ins'},
+  {id:'d_solaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Solaris United / Vox Solaris', desc:'Fortuna – Bounties and turn-ins'},
+  {id:'d_entrati', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Entrati / Necraloid', desc:'Deimos – Bounties and Isolation Vaults'},
+  {id:'d_holdfasts',cat:'daily', grp:'progress', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
+  {id:'d_simaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
+  {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
+  {id:'d_acrithis',cat:'daily',  grp:'vendors',  reset:'daily',  name:'Acrithis (Duviri) – daily wares', desc:'Check today\'s offers'},
+  {id:'d_darvo',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Darvo\'s Deal', desc:'Check today\'s discount'},
+  {id:'d_alerts',  cat:'daily',  grp:'missions', reset:'daily',  name:'Check Alerts and Invasions', desc:'Highlighted rewards in the World tab'},
+  {id:'d_foundry', cat:'daily',  grp:'routine',  reset:'daily',  name:'Collect from Foundry', desc:'Claim finished builds and start new ones'},
+  {id:'d_extract', cat:'daily',  grp:'routine',  reset:'daily',  name:'Extractors', desc:'Collect and redeploy Extractors'},
   // --- Weekly
-  {id:'w_archon',  cat:'weekly', reset:'weekly', name:'Archon Hunt', desc:'Guaranteed Archon Shard'},
-  {id:'w_nw',      cat:'weekly', reset:'weekly', name:'Nightwave – weekly acts', desc:'Normal and Elite'},
-  {id:'w_netra',   cat:'weekly', reset:'weekly', name:'Netracells (5 per week)', desc:'Sanctum Anatomica – Search Pulse'},
-  {id:'w_deep',    cat:'weekly', reset:'weekly', name:'Deep Archimedea (normal / Elite)', desc:'Weekly rewards'},
-  {id:'w_temporal',cat:'weekly', reset:'weekly', name:'Temporal Archimedea', desc:'Höllvania 1999'},
-  {id:'w_calendar',cat:'weekly', reset:'weekly', name:'1999 Calendar', desc:'Seasonal tasks and rewards'},
-  {id:'w_circuit', cat:'weekly', reset:'weekly', name:'The Circuit (Duviri)', desc:'Normal choices'},
-  {id:'w_circuitsp',cat:'weekly',reset:'weekly', name:'Steel Path Circuit', desc:'Incarnon Adapters'},
-  {id:'w_kahl',    cat:'weekly', reset:'weekly', name:'Kahl\'s Garrison', desc:'Kahl\'s weekly mission'},
-  {id:'w_maroo',   cat:'weekly', reset:'weekly', name:'Maroo\'s Ayatan Treasure Hunt', desc:'Maroo\'s Bazaar'},
-  {id:'w_clem',    cat:'weekly', reset:'weekly', name:'Help Clem', desc:'Clem\'s weekly mission'},
-  {id:'w_helminth',cat:'weekly', reset:'weekly', name:'Helminth – Invigorations', desc:'New invigorations every week'},
-  {id:'w_teshin',  cat:'weekly', reset:'weekly', name:'Teshin – Steel Path Honors', desc:'Rotating item (see World tab)'},
-  {id:'w_palla',   cat:'weekly', reset:'weekly', name:'Palladino (Iron Wake) – Riven', desc:'Weekly Riven'},
-  {id:'w_yonta',   cat:'weekly', reset:'weekly', name:'Archimedean Yonta – Kuva', desc:'Weekly Kuva offer'},
-  {id:'w_bird3',   cat:'weekly', reset:'weekly', name:'Bird 3 – Archon Shard', desc:'Weekly shard in the Sanctum'},
-  {id:'w_acrithisw',cat:'weekly',reset:'weekly', name:'Acrithis – weekly offers', desc:'Duviri'},
+  {id:'w_archon',  cat:'weekly', grp:'missions', reset:'weekly', name:'Archon Hunt', desc:'Guaranteed Archon Shard'},
+  {id:'w_nw',      cat:'weekly', grp:'progress', reset:'weekly', name:'Nightwave – weekly acts', desc:'Normal and Elite'},
+  {id:'w_netra',   cat:'weekly', grp:'missions', reset:'weekly', name:'Netracells (5 per week)', desc:'Sanctum Anatomica – Search Pulse'},
+  {id:'w_deep',    cat:'weekly', grp:'missions', reset:'weekly', name:'Deep Archimedea (normal / Elite)', desc:'Weekly rewards'},
+  {id:'w_temporal',cat:'weekly', grp:'missions', reset:'weekly', name:'Temporal Archimedea', desc:'Höllvania 1999'},
+  {id:'w_calendar',cat:'weekly', grp:'progress', reset:'weekly', name:'1999 Calendar', desc:'Seasonal tasks and rewards'},
+  {id:'w_circuit', cat:'weekly', grp:'missions', reset:'weekly', name:'The Circuit (Duviri)', desc:'Normal choices'},
+  {id:'w_circuitsp',cat:'weekly',grp:'missions', reset:'weekly', name:'Steel Path Circuit', desc:'Incarnon Adapters'},
+  {id:'w_kahl',    cat:'weekly', grp:'missions', reset:'weekly', name:'Kahl\'s Garrison', desc:'Kahl\'s weekly mission'},
+  {id:'w_maroo',   cat:'weekly', grp:'missions', reset:'weekly', name:'Maroo\'s Ayatan Treasure Hunt', desc:'Maroo\'s Bazaar'},
+  {id:'w_clem',    cat:'weekly', grp:'missions', reset:'weekly', name:'Help Clem', desc:'Clem\'s weekly mission'},
+  {id:'w_helminth',cat:'weekly', grp:'progress', reset:'weekly', name:'Helminth – Invigorations', desc:'New invigorations every week'},
+  {id:'w_teshin',  cat:'weekly', grp:'vendors',  reset:'weekly', name:'Teshin – Steel Path Honors', desc:'Rotating item (see World tab)'},
+  {id:'w_palla',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Palladino (Iron Wake) – Riven', desc:'Weekly Riven'},
+  {id:'w_yonta',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Archimedean Yonta – Kuva', desc:'Weekly Kuva offer'},
+  {id:'w_bird3',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Bird 3 – Archon Shard', desc:'Weekly shard in the Sanctum'},
+  {id:'w_acrithisw',cat:'weekly',grp:'vendors',  reset:'weekly', name:'Acrithis – weekly offers', desc:'Duviri'},
   // --- Events / rotating vendors
-  {id:'e_baro',    cat:'event',  reset:'baro',   name:'Baro Ki\'Teer', desc:'Every 2 weeks, on Friday, for 48h'},
-  {id:'e_varzia',  cat:'event',  reset:'weekly', name:'Varzia – Prime Resurgence', desc:'Check the available Primes'},
+  {id:'e_baro',    cat:'event',  grp:'vendors',  reset:'baro',   name:'Baro Ki\'Teer', desc:'Every 2 weeks, on Friday, for 48h'},
+  {id:'e_varzia',  cat:'event',  grp:'vendors',  reset:'weekly', name:'Varzia – Prime Resurgence', desc:'Check the available Primes'},
 ];
 const CATS = {daily:'Daily', weekly:'Weekly', event:'Events & vendors', custom:'Personal'};
+const GROUPS = {missions:'Missions', progress:'Standing & progress', vendors:'Vendors', routine:'Routine', personal:'Personal'};
 const RESET_LABEL = {daily:'00:00 UTC', sortie:'16:00 UTC', weekly:'Monday', baro:'each Baro', manual:'manual', hours:'timed'};
 const FOUNDRY_PRESETS = [
   ['Forma',24],['Orokin Catalyst / Reactor',24],['Warframe (assembly)',72],
   ['Warframe component',12],['Weapon',24],['Weapon component',12],['Kubrow/Kavat (incubation)',48],
 ];
+const F_DEFAULT = {status:'todo', reset:'all', group:'all', q:'', by:'reset'};
+const BUILTIN_VIEWS = [
+  {id:'b_todo',     name:'To do now',          f:{...F_DEFAULT}},
+  {id:'b_all',      name:'Everything',         f:{...F_DEFAULT, status:'all'}},
+  {id:'b_daily',    name:'Daily only',         f:{...F_DEFAULT, reset:'daily'}},
+  {id:'b_weekly',   name:'Weekly only',        f:{...F_DEFAULT, reset:'weekly'}},
+  {id:'b_missions', name:'Missions to run',    f:{...F_DEFAULT, group:'missions'}},
+  {id:'b_vendors',  name:'Vendors to visit',   f:{...F_DEFAULT, group:'vendors'}},
+  {id:'b_bytype',   name:'To do, by type',     f:{...F_DEFAULT, by:'group'}},
+];
+const WORLD_SECTIONS = [['sortie','Sortie'],['archon','Archon Hunt'],['alerts','Alerts'],['nightwave','Nightwave'],['baro','Baro Ki\'Teer'],
+  ['varzia','Varzia'],['vendors','Rotating vendors'],['cycles','Cycles'],['invasions','Invasions'],['fissures','Void Fissures']];
+const WF_DEFAULT = {kwOnly:false, tier:'all', mode:'all', mtype:'all'};
+const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 
 /* ================== STATE ================== */
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], foundry:[], nw:{}, platform:'pc', notify:false,
-  keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'today'};
+  keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}};
 let S;
-try { S = Object.assign({}, def, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = {...def}; }
+function normalize(o){
+  const s = Object.assign({}, def, o);
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})};
+  if (!['list','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
+  return s;
+}
+try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
-let WS = null, wsErr = null, wsTime = 0;
+let WS = null, wsErr = null, wsTime = 0, openDD = null;
 
 /* ================== TIME ================== */
 const H = 3600e3, D = 24*H;
@@ -173,8 +262,25 @@ function fmt(ms){
 const until = iso => iso ? Date.parse(iso) - Date.now() : null;
 const cd = iso => `<span class="cd" data-exp="${iso ? Date.parse(iso) : ''}">${fmt(until(iso))}</span>`;
 
-/* ================== TASK ================== */
-const allTasks = () => [...DEFAULT_TASKS, ...S.custom.map(t => ({...t, cat:'custom'}))];
+/* ================== HELPERS ================== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = (pairs, sel) => pairs.map(([v,l]) => `<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
+const matchKw = s => s && S.keywords.some(k => k && s.toLowerCase().includes(k.toLowerCase()));
+const rwStr = r => !r ? '' : r.asString || [...(r.countedItems||[]).map(c => (c.count > 1 ? c.count+'x ' : '')+(c.type||c.key)), ...(r.items||[]), r.credits ? r.credits.toLocaleString('en')+' cr' : ''].filter(Boolean).join(' + ');
+const invRw = i => [rwStr(i.attacker?.reward), rwStr(i.defender?.reward)].filter(Boolean).join(' / ');
+const baroActive = () => { const v = WS?.voidTrader; return !!v && until(v.activation) <= 0 && until(v.expiry) > 0; };
+
+// Collapsible card: click the title to fold / unfold (remembered)
+function card(key, title, right, body, cls=''){
+  const c = !!S.collapsed[key];
+  return `<div class="card ${cls} ${c?'collapsed':''}"><h2 data-coll="${key}"><span><span class="chev">▼</span>${title}</span>${right||''}</h2>${c ? '' : `<div class="body">${body}</div>`}</div>`;
+}
+// Dropdown menu that stays open across re-renders
+const dd = (name, label, inner, right=false) =>
+  `<details class="dd" data-dd="${name}" ${openDD===name?'open':''}><summary class="btn">${label} ▾</summary><div class="menu ${right?'right':''}">${inner}</div></details>`;
+
+/* ================== TASKS ================== */
+const allTasks = () => [...DEFAULT_TASKS, ...S.custom.map(t => ({...t, cat:'custom', grp:t.grp||'personal'}))];
 function isDone(t){
   const at = S.checked[t.id]; if (!at) return false;
   if (t.reset === 'manual') return true;
@@ -191,28 +297,23 @@ function taskHTML(t){
   let extra = '';
   if (t.reset === 'hours' && done) extra = ` · available again in <span data-exp="${S.checked[t.id] + t.hours*H}">${fmt(S.checked[t.id] + t.hours*H - Date.now())}</span>`;
   if (t.id === 'e_baro') extra = WS?.voidTrader ? (baroActive() ? ` · <b style="color:var(--ok)">here at ${esc(WS.voidTrader.location)}</b>` : ' · not here') : '';
+  const tags = [`<span class="tag">${t.reset==='hours' ? t.hours+'h' : RESET_LABEL[t.reset]}</span>`];
+  if (S.f.by === 'group') tags.unshift(`<span class="tag">${CATS[t.cat]}</span>`);
   return `<label class="task ${done?'done':''}" data-toggle="${t.id}">
     <input type="checkbox" ${done?'checked':''} tabindex="-1">
     <span class="t"><span class="n">${esc(t.name)}</span><span class="d">${esc(t.desc||'')}${extra}</span></span>
-    <span class="tag">${t.reset==='hours' ? t.hours+'h' : RESET_LABEL[t.reset]}</span></label>`;
+    <span class="tags">${tags.join('')}</span></label>`;
 }
-function listCard(title, tasks, resetType, onlyPending=false){
-  const vis = tasks.filter(t => !S.hidden[t.id]);
-  const done = vis.filter(isDone).length;
-  const shown = onlyPending ? vis.filter(t => !isDone(t)) : vis;
-  const timer = resetType && nextReset(resetType) ? `<span class="cd" data-exp="${nextReset(resetType)}">${fmt(nextReset(resetType)-Date.now())}</span>` : '';
-  return `<div class="card"><h2>${title} <span class="cd">${done}/${vis.length}</span></h2>
-    <div class="bar"><i style="width:${vis.length ? done/vis.length*100 : 0}%"></i></div>
-    ${shown.map(taskHTML).join('') || `<div class="empty">${onlyPending ? 'All done! 🎉' : 'No tasks'}</div>`}
-    ${timer ? `<div class="status" style="margin-top:8px">Resets in ${timer}</div>` : ''}</div>`;
+function filteredTasks(){
+  const f = S.f, q = f.q.trim().toLowerCase();
+  return allTasks().filter(t => !S.hidden[t.id]
+    && (f.reset === 'all' || t.cat === f.reset)
+    && (f.group === 'all' || t.grp === f.group)
+    && (!q || (t.name+' '+(t.desc||'')).toLowerCase().includes(q)));
 }
+const pendingCount = () => allTasks().filter(t => !S.hidden[t.id] && !isDone(t)).length;
 
 /* ================== WORLD (API) ================== */
-const rwStr = r => !r ? '' : r.asString || [...(r.countedItems||[]).map(c => (c.count > 1 ? c.count+'x ' : '')+(c.type||c.key)), ...(r.items||[]), r.credits ? r.credits.toLocaleString('en')+' cr' : ''].filter(Boolean).join(' + ');
-const baroActive = () => { const v = WS?.voidTrader; return !!v && until(v.activation) <= 0 && until(v.expiry) > 0; };
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const matchKw = s => s && S.keywords.some(k => k && s.toLowerCase().includes(k.toLowerCase()));
-
 async function fetchWS(){
   try {
     const r = await fetch(`https://api.warframestat.us/${S.platform}/?language=en`, {cache:'no-store'});
@@ -223,77 +324,108 @@ async function fetchWS(){
   render();
 }
 
-function worldCards(){
-  if (!WS) return `<div class="card"><h2>World state</h2><div class="empty">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div></div>`;
-  const c = [];
-  // Sortie
+function worldView(){
+  const secMenu = WORLD_SECTIONS.map(([k,l]) => `<label class="chk"><input type="checkbox" data-wsec="${k}" ${S.worldHide[k]?'':'checked'}> ${l}</label>`).join('')
+    + `<hr><div class="acts"><button class="btn sm" data-wsecall="1">Show all</button><button class="btn sm" data-wsecall="0">Hide all</button></div>`;
+  const hiddenN = WORLD_SECTIONS.filter(([k]) => S.worldHide[k]).length;
+  const bar = `<div class="toolbar">
+    ${dd('sections', 'Sections' + (hiddenN ? ` (${WORLD_SECTIONS.length-hiddenN}/${WORLD_SECTIONS.length})` : ''), secMenu)}
+    <label class="btn" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="kwOnly" ${S.wf.kwOnly?'checked':''} style="accent-color:var(--gold)"> Only rewards with my keywords</label>
+    <button class="btn" data-collall="world">Collapse / expand all</button>
+  </div>`;
+  if (!WS) return bar + `<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div>`;
+  const show = k => !S.worldHide[k], c = [];
+
   const so = WS.sortie;
-  if (so) c.push(`<div class="card"><h2>Sortie ${cd(so.expiry)}</h2>
-    <div class="muted" style="margin-bottom:6px">${esc(so.boss)} · ${esc(so.faction)}</div>
-    ${(so.variants||[]).map((v,i)=>`<div class="row"><span>${i+1}. <b>${esc(v.missionType)}</b> <span class="muted">– ${esc(v.node)}</span><br><span class="muted" style="font-size:12.5px">${esc(v.modifier)}</span></span></div>`).join('')}</div>`);
-  // Archon
+  if (show('sortie') && so) c.push(card('w_sortie', 'Sortie', cd(so.expiry),
+    `<div class="sub" style="margin-bottom:4px">${esc(so.boss)} · ${esc(so.faction)}</div>
+    ${(so.variants||[]).map((v,i)=>`<div class="row"><span>${i+1}. <b>${esc(v.missionType)}</b> <span class="muted">– ${esc(v.node)}</span><br><span class="sub">${esc(v.modifier)}</span></span></div>`).join('')}`));
+
   const ah = WS.archonHunt;
-  if (ah) c.push(`<div class="card"><h2>Archon Hunt ${cd(ah.expiry)}</h2>
-    <div class="muted" style="margin-bottom:6px">${esc(ah.boss)}</div>
-    ${(ah.missions||[]).map((m,i)=>`<div class="row"><span>${i+1}. ${esc(m.type)}</span><span class="r">${esc(m.node)}</span></div>`).join('')}</div>`);
-  // Alerts
-  const al = (WS.alerts||[]).filter(a => until(a.expiry) > 0);
-  c.push(`<div class="card"><h2>Alerts <span class="cd">${al.length}</span></h2>
-    ${al.map(a=>{const rw=rwStr(a.mission?.reward)||''; return `<div class="row ${matchKw(rw)?'hl':''}"><span>${esc(rw)||'—'}<br><span class="muted" style="font-size:12.5px">${esc(a.mission?.type)} · ${esc(a.mission?.node)} · Lv ${a.mission?.minEnemyLevel}-${a.mission?.maxEnemyLevel}</span></span><span class="r">${cd(a.expiry)}</span></div>`}).join('') || '<div class="empty">No active alerts</div>'}</div>`);
-  // Nightwave
-  const nw = WS.nightwave;
-  if (nw?.activeChallenges?.length){
-    const ch = [...nw.activeChallenges].sort((a,b)=>(b.isDaily-a.isDaily)||(a.isElite-b.isElite));
-    c.push(`<div class="card"><h2>Nightwave ${cd(nw.expiry)}</h2>
-      ${ch.map(x=>`<label class="task ${S.nw[x.id]?'done':''}" data-nw="${esc(x.id)}"><input type="checkbox" ${S.nw[x.id]?'checked':''} tabindex="-1">
-        <span class="t"><span class="n">${esc(x.title)}</span><span class="d">${esc(x.desc)} · ${x.reputation} rep</span></span>
-        <span class="tag ${x.isDaily?'blue':x.isElite?'gold':''}">${x.isDaily?'Daily':x.isElite?'Elite':'Weekly'}</span></label>`).join('')}</div>`);
+  if (show('archon') && ah) c.push(card('w_archon', 'Archon Hunt', cd(ah.expiry),
+    `<div class="sub" style="margin-bottom:4px">${esc(ah.boss)}</div>
+    ${(ah.missions||[]).map((m,i)=>`<div class="row"><span>${i+1}. ${esc(m.type)}</span><span class="r">${esc(m.node)}</span></div>`).join('')}`));
+
+  if (show('alerts')){
+    const al = (WS.alerts||[]).filter(a => until(a.expiry) > 0 && (!S.wf.kwOnly || matchKw(rwStr(a.mission?.reward))));
+    c.push(card('w_alerts', 'Alerts', `<span class="cnt">${al.length}</span>`,
+      al.map(a=>{const rw=rwStr(a.mission?.reward); return `<div class="row ${matchKw(rw)?'hl':''}"><span>${esc(rw)||'—'}<br><span class="sub">${esc(a.mission?.type)} · ${esc(a.mission?.node)} · Lv ${a.mission?.minEnemyLevel}-${a.mission?.maxEnemyLevel}</span></span><span class="r">${cd(a.expiry)}</span></div>`}).join('')
+      || `<div class="empty">${S.wf.kwOnly ? 'No alerts match your keywords' : 'No active alerts'}</div>`));
   }
-  // Baro
+
+  const nw = WS.nightwave;
+  if (show('nightwave') && nw?.activeChallenges?.length){
+    const ch = [...nw.activeChallenges].sort((a,b)=>(b.isDaily-a.isDaily)||(a.isElite-b.isElite));
+    const done = ch.filter(x => S.nw[x.id]).length;
+    c.push(card('w_nightwave', 'Nightwave', `<span class="cnt">${done}/${ch.length} · ${cd(nw.expiry)}</span>`,
+      ch.map(x=>`<label class="task ${S.nw[x.id]?'done':''}" data-nw="${esc(x.id)}"><input type="checkbox" ${S.nw[x.id]?'checked':''} tabindex="-1">
+        <span class="t"><span class="n">${esc(x.title)}</span><span class="d">${esc(x.desc)} · ${x.reputation} rep</span></span>
+        <span class="tag ${x.isDaily?'blue':x.isElite?'gold':''}">${x.isDaily?'Daily':x.isElite?'Elite':'Weekly'}</span></label>`).join('')));
+  }
+
   const vt = WS.voidTrader;
-  if (vt) c.push(`<div class="card"><h2>Baro Ki'Teer ${baroActive() ? cd(vt.expiry) : `<span class="cd">arrives in ${fmt(until(vt.activation))}</span>`}</h2>
-    <div class="muted" style="margin-bottom:6px">${baroActive() ? 'Here at '+esc(vt.location) : 'Next visit: '+esc(vt.location)}</div>
-    ${baroActive() ? `<details open><summary>${(vt.inventory||[]).length} items</summary>${(vt.inventory||[]).map(i=>`<div class="row ${matchKw(i.item)?'hl':''}"><span>${esc(i.item)}</span><span class="r">${i.ducats} ◈ · ${Number(i.credits).toLocaleString('en')} cr</span></div>`).join('')}</details>` : ''}</div>`);
-  // Varzia
+  if (show('baro') && vt){
+    const inv = (vt.inventory||[]).filter(i => !S.wf.kwOnly || matchKw(i.item));
+    c.push(card('w_baro', 'Baro Ki\'Teer', baroActive() ? cd(vt.expiry) : `<span class="cd">arrives in ${fmt(until(vt.activation))}</span>`,
+      `<div class="sub" style="margin-bottom:4px">${baroActive() ? 'Here at '+esc(vt.location) : 'Next visit: '+esc(vt.location)}</div>
+      ${baroActive() ? (inv.map(i=>`<div class="row ${matchKw(i.item)?'hl':''}"><span>${esc(i.item)}</span><span class="r">${i.ducats} ◈ · ${Number(i.credits).toLocaleString('en')} cr</span></div>`).join('') || '<div class="empty">No items match your keywords</div>') : ''}`));
+  }
+
   const va = WS.vaultTrader;
-  if (va?.inventory?.length) c.push(`<div class="card"><h2>Varzia – Prime Resurgence ${cd(va.expiry)}</h2>
-    <details><summary>${va.inventory.length} items</summary>${va.inventory.map(i=>`<div class="row"><span>${esc(i.item||i.uniqueName)}</span><span class="r">${i.ducats ? i.ducats+' Aya' : i.credits ? i.credits+' Regal Aya' : ''}</span></div>`).join('')}</details></div>`);
-  // Teshin + Darvo
-  const sp = WS.steelPath, dd = (WS.dailyDeals||[])[0];
-  c.push(`<div class="card"><h2>Rotating vendors</h2>
-    ${sp?.currentReward ? `<div class="row"><span>Teshin: <b>${esc(sp.currentReward.name)}</b> <span class="muted">(${sp.currentReward.cost} Steel Essence)</span></span><span class="r">${cd(sp.expiry)}</span></div>` : ''}
-    ${dd ? `<div class="row"><span>Darvo: <b>${esc(dd.item)}</b> <span class="muted">${dd.salePrice}p (−${dd.discount}%) · ${dd.sold}/${dd.total}</span></span><span class="r">${cd(dd.expiry)}</span></div>` : ''}
-    ${WS.arbitration?.node && until(WS.arbitration.expiry) > 0 ? `<div class="row"><span>Arbitration: ${esc(WS.arbitration.type)} <span class="muted">– ${esc(WS.arbitration.node)} (${esc(WS.arbitration.enemy)})</span></span><span class="r">${cd(WS.arbitration.expiry)}</span></div>` : ''}
-  </div>`);
-  // Cycles
-  const cy = [
-    ['Cetus (Plains)', WS.cetusCycle, x => x.isDay ? '☀️ Day' : '🌙 Night'],
-    ['Orb Vallis', WS.vallisCycle, x => x.isWarm ? '🔥 Warm' : '❄️ Cold'],
-    ['Cambion Drift', WS.cambionCycle, x => (x.state||x.active)==='fass' ? 'Fass' : 'Vome'],
-    ['Zariman', WS.zarimanCycle, x => x.state==='corpus' ? 'Corpus' : 'Grineer'],
-    ['Duviri', WS.duviriCycle, x => esc(x.state)],
-    ['Earth', WS.earthCycle, x => x.isDay ? '☀️ Day' : '🌙 Night'],
-  ].filter(x => x[1]);
-  c.push(`<div class="card"><h2>Cycles</h2>${cy.map(([n,o,f])=>`<div class="cycle"><span>${n}: <b>${f(o)}</b></span>${cd(o.expiry)}</div>`).join('')}
-    ${WS.duviriCycle?.choices ? WS.duviriCycle.choices.map(ch=>`<div class="status" style="margin-top:6px">${ch.category==='hard'?'Steel Path':'Normal'} Circuit: ${ch.choices.map(esc).join(', ')}</div>`).join('') : ''}</div>`);
-  // Invasions
-  const inv = (WS.invasions||[]).filter(i => !i.completed);
-  c.push(`<div class="card"><h2>Invasions <span class="cd">${inv.length}</span></h2>
-    ${inv.map(i=>{const rw=[rwStr(i.attacker?.reward), rwStr(i.defender?.reward)].filter(Boolean).join(' / '); return `<div class="row ${matchKw(rw)?'hl':''}"><span>${esc(rw)}<br><span class="muted" style="font-size:12.5px">${esc(i.node)} · ${esc(i.desc)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`}).join('') || '<div class="empty">No invasions</div>'}</div>`);
-  // Fissures
-  const fi = (WS.fissures||[]).filter(f => until(f.expiry) > 0).sort((a,b)=>(a.tierNum-b.tierNum)||(a.isHard-b.isHard));
-  const fRow = f => `<div class="row"><span><span class="tag ${f.isHard?'bad':f.isStorm?'blue':''}">${f.isHard?'SP':f.isStorm?'Storm':'N'}</span> ${esc(f.tier)} · ${esc(f.missionType)} <span class="muted">– ${esc(f.node)}</span></span><span class="r">${cd(f.expiry)}</span></div>`;
-  c.push(`<div class="card"><h2>Void Fissures <span class="cd">${fi.length}</span></h2>
-    <details><summary>Show all</summary>${fi.map(fRow).join('')}</details></div>`);
-  return c.join('');
+  if (show('varzia') && va?.inventory?.length) c.push(card('w_varzia', 'Varzia – Prime Resurgence', cd(va.expiry),
+    `<details class="more"><summary>${va.inventory.length} items</summary>${va.inventory.map(i=>`<div class="row"><span>${esc(i.item||i.uniqueName)}</span><span class="r">${i.ducats ? i.ducats+' Aya' : i.credits ? i.credits+' Regal Aya' : ''}</span></div>`).join('')}</details>`));
+
+  const sp = WS.steelPath, dl = (WS.dailyDeals||[])[0];
+  if (show('vendors')) c.push(card('w_vendors', 'Rotating vendors', '',
+    (sp?.currentReward ? `<div class="row"><span>Teshin: <b>${esc(sp.currentReward.name)}</b> <span class="muted">(${sp.currentReward.cost} Steel Essence)</span></span><span class="r">${cd(sp.expiry)}</span></div>` : '')
+    + (dl ? `<div class="row"><span>Darvo: <b>${esc(dl.item)}</b> <span class="muted">${dl.salePrice}p (−${dl.discount}%) · ${dl.sold}/${dl.total}</span></span><span class="r">${cd(dl.expiry)}</span></div>` : '')
+    + (WS.arbitration?.node && until(WS.arbitration.expiry) > 0 ? `<div class="row"><span>Arbitration: ${esc(WS.arbitration.type)} <span class="muted">– ${esc(WS.arbitration.node)} (${esc(WS.arbitration.enemy)})</span></span><span class="r">${cd(WS.arbitration.expiry)}</span></div>` : '')));
+
+  if (show('cycles')){
+    const cy = [
+      ['Cetus (Plains)', WS.cetusCycle, x => x.isDay ? '☀️ Day' : '🌙 Night'],
+      ['Orb Vallis', WS.vallisCycle, x => x.isWarm ? '🔥 Warm' : '❄️ Cold'],
+      ['Cambion Drift', WS.cambionCycle, x => (x.state||x.active)==='fass' ? 'Fass' : 'Vome'],
+      ['Zariman', WS.zarimanCycle, x => x.state==='corpus' ? 'Corpus' : 'Grineer'],
+      ['Duviri', WS.duviriCycle, x => esc(x.state)],
+      ['Earth', WS.earthCycle, x => x.isDay ? '☀️ Day' : '🌙 Night'],
+    ].filter(x => x[1]);
+    c.push(card('w_cycles', 'Cycles', '', cy.map(([n,o,f])=>`<div class="cycle"><span>${n}: <b>${f(o)}</b></span>${cd(o.expiry)}</div>`).join('')
+      + (WS.duviriCycle?.choices ? WS.duviriCycle.choices.map(ch=>`<div class="status" style="margin-top:6px">${ch.category==='hard'?'Steel Path':'Normal'} Circuit: ${ch.choices.map(esc).join(', ')}</div>`).join('') : '')));
+  }
+
+  if (show('invasions')){
+    const inv = (WS.invasions||[]).filter(i => !i.completed && (!S.wf.kwOnly || matchKw(invRw(i))));
+    c.push(card('w_invasions', 'Invasions', `<span class="cnt">${inv.length}</span>`,
+      inv.map(i=>{const rw=invRw(i); return `<div class="row ${matchKw(rw)?'hl':''}"><span>${esc(rw)}<br><span class="sub">${esc(i.node)} · ${esc(i.desc)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`}).join('')
+      || `<div class="empty">${S.wf.kwOnly ? 'No invasions match your keywords' : 'No invasions'}</div>`));
+  }
+
+  if (show('fissures')){
+    const all = (WS.fissures||[]).filter(f => until(f.expiry) > 0);
+    const types = [...new Set(all.map(f => f.missionType))].sort();
+    const w = S.wf;
+    const fi = all.filter(f => (w.tier==='all' || f.tier===w.tier)
+      && (w.mode==='all' || (w.mode==='sp' ? f.isHard : w.mode==='storm' ? f.isStorm : !f.isHard && !f.isStorm))
+      && (w.mtype==='all' || f.missionType===w.mtype))
+      .sort((a,b)=>(a.tierNum-b.tierNum)||(a.isHard-b.isHard));
+    const fRow = f => `<div class="row"><span><span class="tag ${f.isHard?'bad':f.isStorm?'blue':''}">${f.isHard?'SP':f.isStorm?'Storm':'N'}</span> ${esc(f.tier)} · ${esc(f.missionType)} <span class="muted">– ${esc(f.node)}</span></span><span class="r">${cd(f.expiry)}</span></div>`;
+    c.push(card('w_fissures', 'Void Fissures', `<span class="cnt">${fi.length}/${all.length}</span>`,
+      `<div class="subfilters">
+        <select data-wf="tier">${opts([['all','All tiers'], ...TIERS.map(t=>[t,t])], w.tier)}</select>
+        <select data-wf="mode">${opts([['all','All modes'],['normal','Normal'],['sp','Steel Path'],['storm','Void Storm']], w.mode)}</select>
+        <select data-wf="mtype">${opts([['all','All mission types'], ...types.map(t=>[t,t])], w.mtype)}</select>
+      </div>${fi.map(fRow).join('') || '<div class="empty">No fissures match these filters</div>'}`));
+  }
+  return bar + `<div class="grid">${c.join('') || '<div class="empty">All sections are hidden – use the Sections menu.</div>'}</div>`;
 }
 
 /* ================== NOTIFICATIONS ================== */
 function notify(title, body){
   if (!S.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const opts = {body, icon:'icons/icon-192.png', badge:'icons/icon-192.png'};
-  if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => {});
-  else try { new Notification(title, opts); } catch {}
+  const o = {body, icon:'icons/icon-192.png', badge:'icons/icon-192.png'};
+  if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, o)).catch(() => {});
+  else try { new Notification(title, o); } catch {}
 }
 function checkResets(){
   for (const type of ['daily','sortie','weekly']){
@@ -315,7 +447,7 @@ function checkResets(){
 function checkAlertNotifs(){
   const items = [
     ...(WS.alerts||[]).map(a => [a.id, rwStr(a.mission?.reward), 'Alert']),
-    ...(WS.invasions||[]).filter(i=>!i.completed).map(i => [i.id, [rwStr(i.attacker?.reward),rwStr(i.defender?.reward)].join(' '), 'Invasion']),
+    ...(WS.invasions||[]).filter(i=>!i.completed).map(i => [i.id, invRw(i), 'Invasion']),
   ];
   if (baroActive()) items.push(['baro_'+WS.voidTrader.activation, 'Baro', 'Baro Ki\'Teer']);
   for (const [id, rw, kind] of items){
@@ -328,93 +460,163 @@ function checkAlertNotifs(){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['today','To do today'],['daily','Daily'],['weekly','Weekly'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
+const TABS = [['list','Checklist'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
 function render(){
-  document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
-  const T = allTasks(), v = document.getElementById('view');
-  const by = c => T.filter(t => t.cat === c);
-  let h = '';
-  if (S.tab === 'today'){
-    const hot = [];
-    if (WS){
-      (WS.alerts||[]).filter(a=>until(a.expiry)>0 && matchKw(rwStr(a.mission?.reward))).forEach(a=>hot.push(`<div class="row hl"><span>⚡ Alert: <b>${esc(rwStr(a.mission.reward))}</b> <span class="muted">– ${esc(a.mission.node)}</span></span><span class="r">${cd(a.expiry)}</span></div>`));
-      (WS.invasions||[]).filter(i=>!i.completed).forEach(i=>{const rw=[rwStr(i.attacker?.reward),rwStr(i.defender?.reward)].filter(Boolean).join(' / '); if(matchKw(rw)) hot.push(`<div class="row hl"><span>⚔️ Invasion: <b>${esc(rw)}</b> <span class="muted">– ${esc(i.node)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`)});
-      if (baroActive()) hot.push(`<div class="row hl"><span>💰 Baro Ki'Teer is at <b>${esc(WS.voidTrader.location)}</b></span><span class="r">${cd(WS.voidTrader.expiry)}</span></div>`);
-    }
-    S.foundry.filter(f=>Date.now()>=f.end).forEach(f=>hot.push(`<div class="row hl"><span>🔨 Ready in Foundry: <b>${esc(f.name)}</b></span><span class="r">claim</span></div>`));
-    h = `<div class="grid">
-      <div class="card" style="grid-column:1/-1"><h2>Highlights</h2>${hot.join('') || '<div class="empty">Nothing urgent. Rewards matching your keywords will show up here.</div>'}</div>
-      ${listCard('Daily', by('daily'), 'daily', true)}
-      ${listCard('Weekly', by('weekly'), 'weekly', true)}
-      ${listCard('Events & vendors', by('event'), null, true)}
-      ${by('custom').length ? listCard('Personal', by('custom'), null, true) : ''}
-    </div>`;
-  }
-  if (S.tab === 'daily') h = `<div class="grid">${listCard('Daily', by('daily'), 'daily')}${listCard('Events & vendors', by('event'))}${by('custom').length?listCard('Personal', by('custom')):''}</div>`;
-  if (S.tab === 'weekly') h = `<div class="grid">${listCard('Weekly', by('weekly'), 'weekly')}</div>`;
-  if (S.tab === 'world') h = `<div class="grid">${worldCards()}</div>`;
-  if (S.tab === 'foundry') h = foundryView();
-  if (S.tab === 'settings') h = settingsView();
-  v.innerHTML = h;
+  // keep focus/caret in text fields across re-renders (search box, etc.)
+  const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
+  const pend = pendingCount();
+  document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${k==='list' && pend ? `<span class="badge">${pend}</span>` : ''}</button>`).join('');
+  document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : l]), S.tab);
+  const v = document.getElementById('view');
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'world' ? worldView() : S.tab === 'foundry' ? foundryView() : settingsView();
+  if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
 }
+
+function highlights(){
+  const hot = [];
+  if (WS){
+    (WS.alerts||[]).filter(a=>until(a.expiry)>0 && matchKw(rwStr(a.mission?.reward))).forEach(a=>hot.push(`<div class="row hl"><span>⚡ Alert: <b>${esc(rwStr(a.mission.reward))}</b> <span class="muted">– ${esc(a.mission.node)}</span></span><span class="r">${cd(a.expiry)}</span></div>`));
+    (WS.invasions||[]).filter(i=>!i.completed && matchKw(invRw(i))).forEach(i=>hot.push(`<div class="row hl"><span>⚔️ Invasion: <b>${esc(invRw(i))}</b> <span class="muted">– ${esc(i.node)}</span></span><span class="r">${Math.round(i.completion)}%</span></div>`));
+    if (baroActive()) hot.push(`<div class="row hl"><span>💰 Baro Ki'Teer is at <b>${esc(WS.voidTrader.location)}</b></span><span class="r">${cd(WS.voidTrader.expiry)}</span></div>`);
+  }
+  S.foundry.filter(f=>Date.now()>=f.end).forEach(f=>hot.push(`<div class="row hl"><span>🔨 Ready in Foundry: <b>${esc(f.name)}</b></span><span class="r">claim</span></div>`));
+  return card('hl', 'Highlights', `<span class="cnt">${hot.length}</span>`,
+    hot.join('') || '<div class="empty">Nothing urgent. Rewards matching your keywords will show up here.</div>', 'wide');
+}
+
+function checklistView(){
+  const f = S.f;
+  const viewSel = (S.view ? '' : '<option value="" selected>— Custom filter —</option>')
+    + `<optgroup label="Built-in views">${opts(BUILTIN_VIEWS.map(x=>[x.id, x.name]), S.view)}</optgroup>`
+    + (S.views.length ? `<optgroup label="My views">${opts(S.views.map(x=>[x.id, '★ '+x.name]), S.view)}</optgroup>` : '');
+  const filterMenu = `
+    <label class="fld">Status<select data-f="status">${opts([['all','All'],['todo','To do'],['done','Done']], f.status)}</select></label>
+    <label class="fld">Reset<select data-f="reset">${opts([['all','All'], ...Object.entries(CATS)], f.reset)}</select></label>
+    <label class="fld">Type<select data-f="group">${opts([['all','All'], ...Object.entries(GROUPS)], f.group)}</select></label>
+    <label class="fld">Group by<select data-f="by">${opts([['reset','Reset (daily / weekly…)'],['group','Type (missions / vendors…)']], f.by)}</select></label>
+    <hr><div class="acts"><button class="btn sm gold" id="saveView">★ Save as view</button>
+    ${S.view.startsWith('u') ? '<button class="btn sm danger" id="delView">Delete this view</button>' : ''}
+    <button class="btn sm" id="resetF">Reset</button></div>`;
+  // chips for active filters
+  const chips = [];
+  if (f.status !== 'all') chips.push(['status', f.status==='todo' ? 'To do' : 'Done']);
+  if (f.reset !== 'all') chips.push(['reset', CATS[f.reset]]);
+  if (f.group !== 'all') chips.push(['group', GROUPS[f.group]]);
+  if (f.q) chips.push(['q', `“${f.q}”`]);
+  const activeN = chips.filter(c => c[0] !== 'q').length;
+
+  const T = filteredTasks();
+  const keys = f.by === 'group' ? Object.keys(GROUPS) : Object.keys(CATS);
+  const cards = keys.map(k => {
+    const list = T.filter(t => (f.by === 'group' ? t.grp : t.cat) === k);
+    if (!list.length) return '';
+    const title = f.by === 'group' ? GROUPS[k] : CATS[k];
+    const done = list.filter(isDone).length;
+    const shown = list.filter(t => f.status === 'all' || (f.status === 'done') === isDone(t));
+    const rt = f.by === 'reset' && (k === 'daily' || k === 'weekly') ? k : null;
+    const right = `<span class="cnt">${done}/${list.length}${rt ? ` · resets in <span data-exp="${nextReset(rt)}">${fmt(nextReset(rt)-Date.now())}</span>` : ''}</span>`;
+    const body = shown.map(taskHTML).join('') || `<div class="empty">${f.status==='todo' ? 'All done! 🎉' : 'Nothing here'}</div>`;
+    const c = card('l_'+f.by+'_'+k, title, right, body);
+    // progress bar right under the title, visible even when collapsed
+    return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done/list.length*100}%"></i></div>`);
+  }).join('');
+
+  return `<div class="toolbar">
+      <select id="viewSel" title="Saved views" style="flex:0 1 auto">${viewSel}</select>
+      <input type="search" id="q" class="grow" placeholder="🔍 Search tasks…" value="${esc(f.q)}">
+      ${dd('filters', 'Filters' + (activeN ? ` (${activeN})` : ''), filterMenu, true)}
+    </div>
+    ${chips.length ? `<div class="chips">${chips.map(([k,l]) => `<span class="chip">${esc(l)}<button data-clear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
+    <div class="grid">${highlights()}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
+}
+
 function foundryView(){
   const rows = [...S.foundry].sort((a,b)=>a.end-b.end).map(f=>{
     const left = f.end - Date.now(), pct = Math.min(100, (1 - left/(f.end-f.start))*100);
     return `<div class="row"><span style="flex:1">${esc(f.name)}<div class="bar" style="margin:4px 0 0"><i style="width:${pct}%"></i></div></span>
       <span class="r">${left<=0 ? '<span class="tag ok">Ready</span>' : `<span data-exp="${f.end}">${fmt(left)}</span>`} <button class="x" data-delf="${f.id}" title="Remove">✕</button></span></div>`;
   }).join('');
-  return `<div class="grid"><div class="card"><h2>Foundry</h2>${rows || '<div class="empty">Nothing being crafted</div>'}
+  return `<div class="grid">${card('foundry', 'Foundry', `<span class="cnt">${S.foundry.length}</span>`,
+    `${rows || '<div class="empty">Nothing being crafted</div>'}
     <div class="form"><select id="fPreset"><option value="">Preset…</option>${FOUNDRY_PRESETS.map(([n,h])=>`<option value="${h}">${n} (${h}h)</option>`).join('')}</select></div>
     <div class="form"><input type="text" id="fName" placeholder="Name (e.g. Forma)"><input type="number" id="fH" placeholder="Hours" min="0" step="0.5">
     <input type="number" id="fM" placeholder="Minutes" min="0"><button class="btn gold" id="fAdd">Start timer</button></div>
-    <div class="status" style="margin-top:8px">The timer starts now. You'll get a notification (if enabled) when it's ready.</div></div>
-    ${customCard()}</div>`;
-}
-function customCard(){
-  return `<div class="card"><h2>Personal tasks</h2>
-    ${S.custom.map(t=>`<div class="row"><span>${esc(t.name)} <span class="tag">${t.reset==='hours'?t.hours+'h':RESET_LABEL[t.reset]}</span></span><button class="x" data-delc="${t.id}">✕</button></div>`).join('') || '<div class="empty">Add your own tasks (e.g. "Lich: Requiem", "Kuva Siphon", "Dojo research")</div>'}
+    <div class="status" style="margin-top:8px">The timer starts now. You'll get a notification (if enabled) when it's ready.</div>`)}
+    ${card('custom', 'Personal tasks', `<span class="cnt">${S.custom.length}</span>`,
+    `${S.custom.map(t=>`<div class="row"><span>${esc(t.name)} <span class="tag">${GROUPS[t.grp||'personal']}</span> <span class="tag">${t.reset==='hours'?t.hours+'h':RESET_LABEL[t.reset]}</span></span><button class="x" data-delc="${t.id}">✕</button></div>`).join('') || '<div class="empty">Add your own tasks (e.g. "Lich: Requiem", "Kuva Siphon", "Dojo research")</div>'}
     <div class="form"><input type="text" id="cName" placeholder="Task name"><input type="text" id="cDesc" placeholder="Note (optional)"></div>
     <div class="form"><select id="cReset"><option value="daily">Daily reset</option><option value="sortie">Reset at 16:00 UTC</option><option value="weekly">Weekly reset</option><option value="hours">N hours after checking</option><option value="manual">Never (manual)</option></select>
-    <input type="number" id="cHours" placeholder="Hours (if timed)" min="1"><button class="btn gold" id="cAdd">Add</button></div></div>`;
+    <select id="cGroup">${opts(Object.entries(GROUPS), 'personal')}</select></div>
+    <div class="form"><input type="number" id="cHours" placeholder="Hours (if timed)" min="1"><button class="btn gold" id="cAdd">Add</button></div>`)}</div>`;
 }
+
 function settingsView(){
   const perm = 'Notification' in window ? Notification.permission : 'not supported';
+  const hideList = Object.entries(GROUPS).filter(([g]) => g !== 'personal').map(([g, gl]) =>
+    `<div class="sub" style="margin:8px 0 2px;color:var(--gold)">${gl}</div>` +
+    DEFAULT_TASKS.filter(t => t.grp === g).map(t=>`<label class="task" style="padding:3px 6px"><input type="checkbox" data-hide="${t.id}" ${S.hidden[t.id]?'':'checked'}><span class="t">${esc(t.name)}</span><span class="tag">${CATS[t.cat]}</span></label>`).join('')).join('');
+  const hiddenN = DEFAULT_TASKS.filter(t => S.hidden[t.id]).length;
   return `<div class="grid">
-    <div class="card"><h2>Notifications</h2>
-      <p class="muted">Get alerts for resets, Baro's arrival, finished Foundry builds and alerts/invasions with rewards you care about. They work as long as the page is open (even in the background).</p>
-      <button class="btn gold" id="nToggle">${S.notify ? 'Disable notifications' : 'Enable notifications'}</button> <span class="status">Permission: ${perm}</span>
-      <button class="btn" id="nTest" style="margin-left:6px">Test</button></div>
-    <div class="card"><h2>Reward keywords</h2>
-      <p class="muted">Alerts, invasions and Baro items containing these words are highlighted and notified. Separate them with commas.</p>
-      <input type="text" id="kw" style="width:100%" value="${esc(S.keywords.join(', '))}"></div>
-    <div class="card"><h2>Platform</h2>
-      <select id="plat">${[['pc','PC'],['ps4','PlayStation'],['xb1','Xbox'],['swi','Switch']].map(([k,l])=>`<option value="${k}" ${S.platform===k?'selected':''}>${l}</option>`).join('')}</select>
-      <div class="status" style="margin-top:8px">Live data from api.warframestat.us, refreshed every minute.</div></div>
-    <div class="card"><h2>Show / hide tasks</h2>
-      ${DEFAULT_TASKS.map(t=>`<label class="task" style="padding:4px 6px"><input type="checkbox" data-hide="${t.id}" ${S.hidden[t.id]?'':'checked'}><span class="t">${esc(t.name)} <span class="tag">${CATS[t.cat]}</span></span></label>`).join('')}</div>
-    <div class="card"><h2>Backup</h2>
-      <p class="muted">Your data is saved in the browser. Export it to move it to another PC.</p>
-      <button class="btn" id="exp">Export</button> <button class="btn" id="imp">Import</button> <button class="btn" id="rst" style="border-color:var(--bad);color:var(--bad)">Clear all checkmarks</button>
-      <input type="file" id="impFile" accept=".json" hidden></div>
+    ${card('s_notif', 'Notifications', `<span class="cnt">${S.notify ? 'on' : 'off'}</span>`,
+      `<p class="muted" style="margin-top:0">Get alerts for resets, Baro's arrival, finished Foundry builds and alerts/invasions with rewards you care about. They work as long as the app is open (even minimized).</p>
+      <button class="btn gold" id="nToggle">${S.notify ? 'Disable notifications' : 'Enable notifications'}</button>
+      <button class="btn" id="nTest">Test</button> <span class="status">Permission: ${perm}</span>`)}
+    ${card('s_kw', 'Reward keywords', `<span class="cnt">${S.keywords.length}</span>`,
+      `<p class="muted" style="margin-top:0">Alerts, invasions and Baro items containing these words are highlighted and notified. Separate them with commas.</p>
+      <input type="text" id="kw" style="width:100%" value="${esc(S.keywords.join(', '))}">`)}
+    ${card('s_plat', 'Platform', '',
+      `<select id="plat">${opts([['pc','PC'],['ps4','PlayStation'],['xb1','Xbox'],['swi','Switch']], S.platform)}</select>
+      <div class="status" style="margin-top:8px">Live data from api.warframestat.us, refreshed every minute.</div>`)}
+    ${card('s_views', 'Saved views', `<span class="cnt">${S.views.length}</span>`,
+      (S.views.map(x=>`<div class="row"><span>★ ${esc(x.name)}</span><button class="x" data-delview="${x.id}" title="Delete">✕</button></div>`).join('')
+      || '<div class="empty">None yet. In the Checklist, set your filters and choose Filters → ★ Save as view.</div>'))}
+    ${card('s_hide', 'Show / hide tasks', `<span class="cnt">${DEFAULT_TASKS.length-hiddenN}/${DEFAULT_TASKS.length} shown</span>`, hideList)}
+    ${card('s_backup', 'Backup', '',
+      `<p class="muted" style="margin-top:0">Your data is saved on this device. Export it to move it to another PC or phone.</p>
+      <button class="btn" id="exp">Export</button> <button class="btn" id="imp">Import</button> <button class="btn danger" id="rst">Clear all checkmarks</button>
+      <input type="file" id="impFile" accept=".json" hidden>`)}
   </div>`;
 }
 function updateNet(){
   const el = document.getElementById('netStatus');
-  el.textContent = wsErr ? '⚠ offline – ' + wsErr : WS ? 'live · updated ' + new Date(wsTime).toLocaleTimeString('en') : 'connecting…';
-  el.style.color = wsErr ? 'var(--bad)' : '';
+  el.textContent = wsErr ? 'offline – ' + wsErr : WS ? 'live · updated ' + new Date(wsTime).toLocaleTimeString('en', {hour:'2-digit', minute:'2-digit'}) : 'connecting…';
+  el.className = wsErr ? 'err' : WS ? 'live' : '';
 }
 
 /* ================== EVENTS ================== */
+function setF(k, v){ S.f[k] = v; const m = [...BUILTIN_VIEWS, ...S.views].find(x => JSON.stringify(x.f) === JSON.stringify(S.f)); S.view = m ? m.id : ''; save(); render(); }
+
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches?.('details.dd')) return;
+  if (d.open) openDD = d.dataset.dd; else if (openDD === d.dataset.dd) openDD = null;
+}, true);
+
 document.addEventListener('click', e => {
   const g = (sel) => e.target.closest(sel);
+  // click outside an open dropdown closes it
+  if (!g('details.dd')) document.querySelectorAll('details.dd[open]').forEach(d => d.open = false);
   let el;
-  if ((el = g('[data-tab]'))) { S.tab = el.dataset.tab; save(); render(); return; }
+  if ((el = g('[data-tab]'))) { S.tab = el.dataset.tab; openDD = null; save(); render(); return; }
+  if ((el = g('[data-coll]'))) { const k = el.dataset.coll; if (S.collapsed[k]) delete S.collapsed[k]; else S.collapsed[k] = 1; save(); render(); return; }
+  if ((el = g('[data-collall]'))) {
+    const keys = WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);
+    keys.forEach(k => { if (allC) delete S.collapsed[k]; else S.collapsed[k] = 1; }); save(); render(); return;
+  }
   if ((el = g('[data-toggle]'))) { e.preventDefault(); toggle(el.dataset.toggle); return; }
   if ((el = g('[data-nw]'))) { e.preventDefault(); const id = el.dataset.nw; if (S.nw[id]) delete S.nw[id]; else S.nw[id] = 1; save(); render(); return; }
+  if ((el = g('[data-clear]'))) { const k = el.dataset.clear; setF(k, k === 'q' ? '' : 'all'); return; }
+  if ((el = g('[data-wsecall]'))) { S.worldHide = el.dataset.wsecall === '1' ? {} : Object.fromEntries(WORLD_SECTIONS.map(([k]) => [k,1])); save(); render(); return; }
   if ((el = g('[data-delf]'))) { S.foundry = S.foundry.filter(f => f.id !== el.dataset.delf); save(); render(); return; }
   if ((el = g('[data-delc]'))) { S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; save(); render(); return; }
+  if ((el = g('[data-delview]'))) { S.views = S.views.filter(x => x.id !== el.dataset.delview); if (S.view === el.dataset.delview) S.view = ''; save(); render(); return; }
   const id = e.target.id;
+  if (id === 'saveView'){
+    const name = prompt('Name for this view (e.g. "Quick daily run"):'); if (!name?.trim()) return;
+    const v = {id:'u'+Date.now(), name:name.trim(), f:{...S.f}}; S.views.push(v); S.view = v.id; openDD = null; save(); render();
+  }
+  if (id === 'delView' && confirm('Delete this saved view?')){ S.views = S.views.filter(x => x.id !== S.view); S.view = ''; save(); render(); }
+  if (id === 'resetF'){ S.f = {...F_DEFAULT}; S.view = 'b_todo'; save(); render(); }
   if (id === 'fAdd'){
     const name = document.getElementById('fName').value.trim() || 'Crafting';
     const ms = (+document.getElementById('fH').value||0)*H + (+document.getElementById('fM').value||0)*60e3;
@@ -424,7 +626,7 @@ document.addEventListener('click', e => {
   if (id === 'cAdd'){
     const name = document.getElementById('cName').value.trim(); if (!name) return;
     const reset = document.getElementById('cReset').value, hours = +document.getElementById('cHours').value || 24;
-    S.custom.push({id:'c'+Date.now(), name, desc:document.getElementById('cDesc').value.trim(), reset, hours}); save(); render();
+    S.custom.push({id:'c'+Date.now(), name, desc:document.getElementById('cDesc').value.trim(), reset, hours, grp:document.getElementById('cGroup').value}); save(); render();
   }
   if (id === 'nToggle'){
     if (S.notify){ S.notify = false; save(); render(); return; }
@@ -440,29 +642,43 @@ document.addEventListener('click', e => {
   if (id === 'imp') document.getElementById('impFile').click();
   if (id === 'rst' && confirm('Clear all checkmarks?')){ S.checked = {}; S.nw = {}; save(); render(); }
 });
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') setF('q', e.target.value);
+});
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.hide){ if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); }
+  if (t.id === 'tabSel'){ S.tab = t.value; save(); render(); return; }
+  if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
+  if (t.id === 'viewSel' && t.value){ const v = [...BUILTIN_VIEWS, ...S.views].find(x => x.id === t.value); if (v){ S.f = {...F_DEFAULT, ...v.f}; S.view = v.id; save(); render(); } return; }
+  if (t.dataset.wf){ S.wf[t.dataset.wf] = t.value; save(); render(); return; }
+  if (t.dataset.wsec){ if (t.checked) delete S.worldHide[t.dataset.wsec]; else S.worldHide[t.dataset.wsec] = 1; save(); render(); return; }
+  if (t.id === 'kwOnly'){ S.wf.kwOnly = t.checked; save(); render(); return; }
+  if (t.dataset.hide){ if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); render(); }
   if (t.id === 'kw'){ S.keywords = t.value.split(',').map(s=>s.trim()).filter(Boolean); save(); }
   if (t.id === 'plat'){ S.platform = t.value; save(); WS = null; fetchWS(); }
   if (t.id === 'fPreset' && t.value){ document.getElementById('fH').value = t.value; document.getElementById('fName').value = t.selectedOptions[0].text.replace(/ \(\d+h\)$/, ''); }
   if (t.id === 'impFile' && t.files[0]){
-    t.files[0].text().then(txt => { try { S = Object.assign({}, def, JSON.parse(txt)); save(); render(); alert('Backup imported'); } catch { alert('Invalid file'); } });
+    t.files[0].text().then(txt => { try { S = normalize(JSON.parse(txt)); save(); render(); alert('Backup imported'); } catch { alert('Invalid file'); } });
   }
 });
 
 /* ================== LOOP ================== */
+function setTimer(id, ms){
+  const el = document.getElementById(id); el.textContent = fmt(ms);
+  el.parentElement.classList.toggle('soon', ms != null && ms > 0 && ms < H);
+}
 function tick(){
   const now = Date.now();
-  document.getElementById('tDaily').textContent = fmt(nextReset('daily') - now);
-  document.getElementById('tSortie').textContent = fmt(nextReset('sortie') - now);
-  document.getElementById('tWeekly').textContent = fmt(nextReset('weekly') - now);
+  setTimer('tDaily', nextReset('daily') - now);
+  setTimer('tSortie', nextReset('sortie') - now);
+  setTimer('tWeekly', nextReset('weekly') - now);
   const vt = WS?.voidTrader;
-  document.getElementById('tBaroLbl').textContent = baroActive() ? "Baro leaves in" : "Baro arrives in";
-  document.getElementById('tBaro').textContent = vt ? fmt(until(baroActive() ? vt.expiry : vt.activation)) : '–';
+  document.getElementById('tBaroLbl').textContent = baroActive() ? 'Baro leaves' : 'Baro in';
+  setTimer('tBaro', vt ? until(baroActive() ? vt.expiry : vt.activation) : null);
   document.querySelectorAll('[data-exp]').forEach(el => { const x = +el.dataset.exp; if (x) el.textContent = fmt(x - now); });
   checkResets();
 }
+
 /* ================== INSTALLABLE APP (PWA) ================== */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 let installEvt = null;

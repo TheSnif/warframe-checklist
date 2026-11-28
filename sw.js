@@ -1,5 +1,5 @@
 // Service worker: app shell works offline; live API falls back to the last saved response.
-const VERSION = 'wfchk-v1';
+const VERSION = 'wfchk-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'];
