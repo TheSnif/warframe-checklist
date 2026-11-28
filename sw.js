@@ -1,0 +1,48 @@
+// Service worker: app shell works offline; live API falls back to the last saved response.
+const VERSION = 'wfchk-v1';
+const SHELL = ['./', './index.html', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'wfchk-api').map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Live world state: network first, last good response when offline
+  if (url.hostname === 'api.warframestat.us') {
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open('wfchk-api').then(c => c.put(req.url, copy)); }
+      return res;
+    }).catch(() => caches.match(req.url).then(r => r || Response.error())));
+    return;
+  }
+
+  // App files: serve from cache immediately, refresh in the background
+  if (url.origin === self.location.origin) {
+    e.respondWith(caches.open(VERSION).then(async c => {
+      const cached = await c.match(req, {ignoreSearch: true});
+      const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => cached);
+      return cached || net;
+    }));
+  }
+});
+
+// Clicking a notification focuses (or opens) the app
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    const w = list.find(c => 'focus' in c);
+    return w ? w.focus() : self.clients.openWindow('./');
+  }));
+});
