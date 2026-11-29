@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.7.0">
+<meta name="app-version" content="1.7.1">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -417,15 +417,58 @@ function filteredTasks(){
 const pendingCount = () => allTasks().filter(t => !S.hidden[t.id] && !isDone(t)).length;
 
 /* ================== WORLD (API) ================== */
+// Main source: api.warframestat.us. When it is down, the backup api.tenno.tools is used and converted to the same shape.
+let wsSrc = '';
+async function getJSON(url){
+  const r = await fetch(url, {cache:'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
 async function fetchWS(){
   try {
-    const r = await fetch(`https://api.warframestat.us/${S.platform}/?language=en`, {cache:'no-store'});
-    if (!r.ok) throw new Error('HTTP '+r.status);
-    WS = await r.json(); wsErr = null; wsTime = Date.now();
-    checkAlertNotifs();
-  } catch(e){ wsErr = e.message; }
-  render();
+    WS = await getJSON(`https://api.warframestat.us/${S.platform}/?language=en`); wsSrc = '';
+  } catch(e){
+    try { WS = fromTennoTools(await getJSON(`https://api.tenno.tools/worldstate/${S.platform}`)); wsSrc = 'tenno.tools'; }
+    catch { wsErr = e.message; render(); return; }
+  }
+  wsErr = null; wsTime = Date.now(); lnMemo = null;
+  checkAlertNotifs(); render();
 }
+const ttIso = t => new Date(t * 1000).toISOString();
+const ttNode = loc => { const m = String(loc || '').match(/^(.+?)\/(.+)$/); return m ? `${m[2]} (${m[1]})` : String(loc || ''); };
+const ttFaction = f => f === 'Infestation' ? 'Infested' : f || '';
+const ttType = t => ({Exterminate:'Extermination'})[t] || t || '';
+const ttReward = r => r ? {countedItems:(r.items || []).map(i => ({count:i.count || 1, type:i.name})), credits:r.credits || 0} : null;
+function ttCycle(c){
+  const now = Date.now() / 1000, ph = (((now - c.start) % c.length) + c.length) % c.length, day = ph >= c.dayStart && ph < c.dayEnd;
+  return {isDay:day, expiry:ttIso(now - ph + (day ? c.dayEnd : ph < c.dayStart ? c.dayStart : c.length + c.dayStart))};
+}
+function fromTennoTools(d){
+  const data = k => d[k]?.data || [], now = Date.now() / 1000;
+  const cyc = Object.fromEntries(data('daynight').map(c => [c.id, ttCycle(c)]));
+  const fis = (f, storm) => ({id:f.id, node:ttNode(f.location), missionType:ttType(f.missionType), tier:f.tier, enemy:ttFaction(f.faction),
+    isHard:!!f.hard, isStorm:storm, activation:ttIso(f.start), expiry:ttIso(f.end)});
+  const so = data('sorties')[0], vt = data('voidtraders')[0], nw = data('challenges')[0], dl = data('dailydeals')[0];
+  return {
+    fissures:[...data('fissures').map(f => fis(f, false)), ...data('voidstorms').map(f => fis(f, true))],
+    alerts:data('alerts').map(a => ({id:a.id, activation:ttIso(a.start), expiry:ttIso(a.end),
+      mission:{node:ttNode(a.location), type:ttType(a.missionType), faction:ttFaction(a.faction), reward:ttReward(a.rewards)}})),
+    invasions:data('invasions').map(i => ({id:i.id, node:ttNode(i.location), desc:`${ttFaction(i.factionAttacker)} vs ${ttFaction(i.factionDefender)}`,
+      completed:Math.abs(i.score) >= i.endScore, completion:Math.max(0, Math.min(100, 50 + i.score / i.endScore * 50)),
+      attacker:{faction:ttFaction(i.factionAttacker), reward:ttReward(i.rewardsAttacker)}, defender:{faction:ttFaction(i.factionDefender), reward:ttReward(i.rewardsDefender)}})),
+    sortie:so && {id:so.id, activation:ttIso(so.start), expiry:ttIso(so.end), boss:so.bossName, faction:ttFaction(so.faction),
+      variants:(so.missions || []).map(m => ({missionType:ttType(m.missionType), node:ttNode(m.location), modifier:m.modifier, modifierDescription:''}))},
+    voidTrader:vt && {id:vt.id, activation:ttIso(vt.start), expiry:ttIso(vt.end), location:ttNode(vt.location),
+      inventory:(vt.items || []).map(i => ({item:i.name, ducats:i.ducats, credits:i.credits}))},
+    nightwave:nw && {id:nw.id, expiry:ttIso(nw.end), activeChallenges:(nw.challenges || []).filter(c => c.end > now).map(c =>
+      ({id:c.id, title:c.description, desc:c.daily ? 'Daily challenge' : 'Weekly challenge', reputation:c.xpAmount, isDaily:!!c.daily, isElite:!c.daily && c.xpAmount >= 7000, expiry:ttIso(c.end)}))},
+    dailyDeals:dl ? [{item:dl.item?.name, salePrice:dl.price, originalPrice:dl.originalPrice, discount:Math.round(100 - dl.price / dl.originalPrice * 100),
+      sold:dl.sold, total:dl.stock, expiry:ttIso(dl.end)}] : [],
+    cetusCycle:cyc.cetus, earthCycle:cyc.earth, vallisCycle:cyc.fortuna && {isWarm:cyc.fortuna.isDay, expiry:cyc.fortuna.expiry},
+    cambionCycle:cyc.cetus && {state:cyc.cetus.isDay ? 'fass' : 'vome', expiry:cyc.cetus.expiry},
+  };
+}
+const backupNote = what => wsSrc ? `<div class="status" style="margin-bottom:10px">⚠ The main live-data service (warframestat.us) is down, so CheckFrame is using the backup source ${wsSrc}. ${what} will come back when the main service does.</div>` : '';
 
 // Arbitrations: the live API's arbitration field is broken, so use the community schedule from browse.wf
 // (hourly "timestamp,node" lines) and decode node names with warframe-worldstate-data.
@@ -759,7 +802,7 @@ function sortieView(){
       `<div class="sub" style="margin-bottom:6px">Boss: <b>${esc(ah.boss)}</b> · ${esc(ah.faction||'')}
         ${shard ? ` · reward: <span class="tag" style="color:${shard[1]};border-color:${shard[1]}">◆ ${shard[0]} Archon Shard</span>` : ''}</div>`));
   }
-  return `<div class="grid">${c.join('') || '<div class="empty">No Sortie or Archon Hunt data right now.</div>'}</div>`;
+  return backupNote('Archon Hunt') + `<div class="grid">${c.join('') || '<div class="empty">No Sortie or Archon Hunt data right now.</div>'}</div>`;
 }
 function toggleStep(taskId, objId, i, n){
   const keys = [...Array(n).keys()].map(k => `${objId}:${k}`);
@@ -829,7 +872,7 @@ function worldView(){
       + (WS.duviriCycle?.choices ? WS.duviriCycle.choices.map(ch=>`<div class="status" style="margin-top:6px">${ch.category==='hard'?'Steel Path':'Normal'} Circuit: ${ch.choices.map(esc).join(', ')}</div>`).join('') : '')));
   }
 
-  return bar + `<div class="grid">${c.join('') || '<div class="empty">All sections are hidden – use the Sections menu.</div>'}</div>`;
+  return bar + backupNote('Steel Path (Teshin), Varzia, Zariman and Duviri') + `<div class="grid">${c.join('') || '<div class="empty">All sections are hidden – use the Sections menu.</div>'}</div>`;
 }
 
 /* ================== MISSIONS: fissures, alerts, invasions + highlight rules ================== */
@@ -1140,7 +1183,7 @@ function settingsView(){
       <input type="text" id="kw" style="width:100%" value="${esc(S.keywords.join(', '))}">`)}
     ${card('s_plat', 'Platform', '',
       `<select id="plat">${opts([['pc','PC'],['ps4','PlayStation'],['xb1','Xbox'],['swi','Switch']], S.platform)}</select>
-      <div class="status" style="margin-top:8px">Live data from api.warframestat.us, refreshed every minute.</div>`)}
+      <div class="status" style="margin-top:8px">Live data from api.warframestat.us (backup: api.tenno.tools), refreshed every minute.</div>`)}
     ${card('s_views', 'Saved views', `<span class="cnt">${S.views.length}</span>`,
       (S.views.map(x=>`<div class="row"><span>★ ${esc(x.name)}</span><button class="x" data-delview="${x.id}" title="Delete">✕</button></div>`).join('')
       || '<div class="empty">None yet. In the Checklist, set your filters and choose Filters → ★ Save as view.</div>'))}
@@ -1153,7 +1196,7 @@ function settingsView(){
 }
 function updateNet(){
   const el = document.getElementById('netStatus');
-  el.textContent = wsErr ? 'offline – ' + wsErr : WS ? 'live · updated ' + new Date(wsTime).toLocaleTimeString('en', {hour:'2-digit', minute:'2-digit'}) : 'connecting…';
+  el.textContent = wsErr ? 'offline – ' + wsErr : WS ? 'live · updated ' + new Date(wsTime).toLocaleTimeString('en', {hour:'2-digit', minute:'2-digit'}) + (wsSrc ? ' (backup source)' : '') : 'connecting…';
   el.className = wsErr ? 'err' : WS ? 'live' : '';
 }
 
