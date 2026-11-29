@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.9.0">
+<meta name="app-version" content="1.10.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -465,7 +465,7 @@ function fromTennoTools(d){
   return {
     fissures:[...data('fissures').map(f => fis(f, false)), ...data('voidstorms').map(f => fis(f, true))],
     alerts:data('alerts').map(a => ({id:a.id, activation:ttIso(a.start), expiry:ttIso(a.end),
-      mission:{node:ttNode(a.location), type:ttType(a.missionType), faction:ttFaction(a.faction), reward:ttReward(a.rewards)}})),
+      mission:{node:ttNode(a.location), type:ttType(a.missionType), faction:ttFaction(a.faction), reward:ttReward(a.rewards), minEnemyLevel:a.minLevel, maxEnemyLevel:a.maxLevel}})),
     invasions:data('invasions').map(i => ({id:i.id, node:ttNode(i.location), desc:`${ttFaction(i.factionAttacker)} vs ${ttFaction(i.factionDefender)}`,
       completed:Math.abs(i.score) >= i.endScore, completion:Math.max(0, Math.min(100, 50 + i.score / i.endScore * 50)),
       attacker:{faction:ttFaction(i.factionAttacker), reward:ttReward(i.rewardsAttacker)}, defender:{faction:ttFaction(i.factionDefender), reward:ttReward(i.rewardsDefender)}})),
@@ -971,7 +971,7 @@ function mRow(it, inner, right, extraCls=''){
   const rs = rulesFor(it);
   if (!rs.length) return `<div class="row ${extraCls}">${inner}<span class="r">${right}</span></div>`;
   const tags = rs.map(r => `<span class="tag" style="color:${HL_COLORS[r.color]};border-color:${HL_COLORS[r.color]}">🎯 ${esc(ruleLabel(r))}</span>`).join(' ');
-  return `<div class="row rule" style="--hc:${HL_COLORS[rs[0].color]}"><span>${inner.replace(/^<span>|<\/span>$/g,'')}<br>${tags}</span><span class="r">${right}</span></div>`;
+  return `<div class="row rule ${extraCls}" style="--hc:${HL_COLORS[rs[0].color]}"><span>${inner.replace(/^<span>|<\/span>$/g,'')}<br>${tags}</span><span class="r">${right}</span></div>`;
 }
 const liveFissures = () => (WS?.fissures||[]).filter(f => until(f.expiry) > 0);
 const liveAlerts = () => (WS?.alerts||[]).filter(a => until(a.expiry) > 0);
@@ -1035,10 +1035,17 @@ function missionsView(){
 
   // Alerts
   const al = liveAlerts().filter(a => !w.kwOnly || matchKw(rwStr(a.mission?.reward))).filter(keepHl('alert')).sort(byHl('alert'));
-  const aCard = card('m_alerts', 'Alerts', `<span class="cnt">${al.length}</span>`,
-    al.map(a => { const rw = rwStr(a.mission?.reward); return mRow(asItem.alert(a),
-      `<span>${esc(rw)||'—'}<br><span class="sub">${esc(a.mission?.type)} · ${esc(a.mission?.node)} · ${esc(a.mission?.faction)} · Lv ${a.mission?.minEnemyLevel}-${a.mission?.maxEnemyLevel}</span></span>`, cd(a.expiry), matchKw(rw)?'hl':''); }).join('')
-    || '<div class="empty">No alerts to show</div>');
+  // tick an alert when it's done: it moves to "Done" (same tick as in Highlights, kept until the alert expires)
+  const aDone = a => !!S.hlDone['a_'+a.id];
+  const aRow = a => { const rw = rwStr(a.mission?.reward), m = a.mission || {}, d = aDone(a);
+    return mRow(asItem.alert(a),
+      `<span><label class="hlchk" title="${d ? 'Untick' : 'Tick when done'}"><input type="checkbox" data-hl="a_${esc(a.id)}" data-hll="Alert: ${esc(rw || m.type)}" ${d ? 'checked' : ''}>
+        <span>${esc(rw)||'—'}<br><span class="sub">${esc(m.type)} · ${esc(m.node)} · ${esc(m.faction)}${m.minEnemyLevel ? ` · Lv ${m.minEnemyLevel}-${m.maxEnemyLevel}` : ''}</span></span></label></span>`,
+      cd(a.expiry), (d ? 'hldone ' : '') + (matchKw(rw) ? 'hl' : '')); };
+  const alTodo = al.filter(a => !aDone(a)), alDone = al.filter(aDone);
+  const aCard = card('m_alerts', 'Alerts', `<span class="cnt">${alTodo.length} to do${alDone.length ? ` · ${alDone.length} done` : ''}</span>`,
+    (alTodo.map(aRow).join('') || `<div class="empty">${alDone.length ? 'All alerts done ✓' : 'No alerts to show'}</div>`)
+    + (alDone.length ? `<div class="ixsub" style="margin-top:12px">✓ Done · ${alDone.length}</div>${alDone.map(aRow).join('')}` : ''));
 
   // Invasions
   const inv = liveInvasions().filter(i => !w.kwOnly || matchKw(invRw(i))).filter(keepHl('invasion')).sort(byHl('invasion'));
@@ -1307,7 +1314,7 @@ document.addEventListener('click', e => {
   if ((el = g('[data-kuva]'))) { const [id, d] = el.dataset.kuva.split('|'), v = KUVA_VENDORS.find(x => x.id === id), n = kuvaN(v);
     setKuva(id, d === 'all' ? (n >= v.max ? 0 : v.max) : n + (+d)); return; }
   if ((el = g('[data-hl]'))) { const id = el.dataset.hl;
-    remember(`${S.hlDone[id] ? 'Unticked' : 'Ticked'} highlight “${el.dataset.hll}”`);
+    remember(`${S.hlDone[id] ? 'Unticked' : 'Ticked'} “${el.dataset.hll}”`);
     if (S.hlDone[id]) delete S.hlDone[id]; else S.hlDone[id] = Date.now(); save(); render(); return; }
   if (e.target.id === 'hlUntick'){ remember('Unticked all highlights'); S.hlDone = {}; save(); render(); return; }
   if ((el = g('[data-ixfav]'))) { ixFav(el.dataset.ixfav); return; }
