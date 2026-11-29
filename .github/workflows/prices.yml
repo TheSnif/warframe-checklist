@@ -1,0 +1,41 @@
+# Downloads warframe.market prices for every Prime part and set every 4 hours.
+# The result is published as prices.json on the "market-data" branch (one commit, replaced each time,
+# so the main history doesn't grow). The app reads it from raw.githubusercontent.com.
+name: Update market prices
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'   # every 4 hours (GitHub may start it a few minutes late)
+  workflow_dispatch:          # "Run workflow" button on the Actions page
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Previous prices (kept for items that fail to download)
+        run: |
+          mkdir -p out
+          curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/market-data/prices.json" -o out/prices.json || true
+      - name: Build prices.json
+        run: node tools/build-prices.js out/prices.json
+      - name: Publish on the market-data branch
+        run: |
+          cd out
+          git init -q -b market-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.json
+          git commit -q -m "Market prices $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" market-data

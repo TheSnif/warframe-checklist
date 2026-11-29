@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.10.0">
+<meta name="app-version" content="1.11.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -163,6 +163,20 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .refhead .refc{color:var(--muted);font-size:11.5px}
 .rc-ok{color:var(--ok)} .rc-blue{color:var(--blue)} .rc-gold{color:var(--gold2)} .rc-bad{color:var(--bad)}
 .relrow > span:first-child{display:flex;align-items:baseline;min-width:0}
+/* market */
+.plat{color:#9fd3ff;font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px;margin-left:4px}
+.plat.big{font-size:16px;margin-left:0}
+.dc{color:var(--gold2);font-size:12px;white-space:nowrap}
+.up{color:var(--ok)} .down{color:var(--bad)} b.warn{color:var(--warn)}
+.mkrow{align-items:center}
+.mkrow > .r{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.mkval{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.mkval .sub{font-size:11.5px;white-space:nowrap}
+.refc.on{color:var(--gold2)}
+.verdict{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:6px;padding:8px 10px;margin-bottom:6px}
+.adv{display:block;font-size:12px;color:var(--muted)}
+.adv.ok{color:var(--ok)} .adv.bad{color:var(--warn)} .adv.gold{color:var(--gold2)}
+@media (max-width:700px){.mkrow{flex-wrap:wrap}.mkrow > .r{margin-left:auto}.mkval .sub{white-space:normal}}
 @media (max-width:700px){.ixgrid{grid-template-columns:1fr}.refc{min-width:41px;font-size:11.5px}.ixbar .sub{min-width:0;width:100%}.ixbar .btn.sm{padding:3px 8px}}
 /* highlights */
 .hlchk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1;min-width:0}
@@ -321,6 +335,7 @@ const NODES_URL = 'https://cdn.jsdelivr.net/npm/warframe-worldstate-data/data/so
 const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
 const HL_DEFAULT = {hideDone:false, off:{}};
 const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot:'all', ref:'all', tier:'all', rar:'all', min:'0', sort:'chance'};
+const MK_DEFAULT = {view:'parts', q:'', tier:'all', rar:'all', vault:'all', min:'0', vol:'0', sort:'plat', basis:'med', ref:'Intact', squad:'1', goal:'plat'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
@@ -335,12 +350,12 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[]};
 let S;
 function normalize(o){
   const s = Object.assign({}, def, o);
-  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
-  if (!['list','missions','sortie','kuva','index','world','settings'].includes(s.tab)) s.tab = 'list';
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
+  if (!['list','missions','sortie','kuva','index','market','world','settings'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -717,7 +732,7 @@ function relicCard(g, s){
   const list = [...items].sort((a, b) => first(b[1]) - first(a[1]) || natCmp(a[0], b[0]));
   const head = `<div class="row refhead"><span class="sub">Item</span><span class="r"><span class="refs">${refCols().map(k => `<span class="refc" title="${k}">${k.slice(0, 3)}</span>`).join('')}</span></span></div>`;
   return `<div class="ixg">${ixHead(g.name, ` <span class="tag">${esc(s.tier)}</span>`, `${items.size} item${items.size > 1 ? 's' : ''}`)}${head}
-    ${list.map(([it, c]) => `<div class="row relrow"><span>${star(it)}<button class="lnk" data-ixgo="item|${esc(it)}" title="See where else it drops">${esc(it)}</button></span><span class="r">${refCells(c, false)}</span></div>`).join('')}</div>`;
+    ${list.map(([it, c]) => `<div class="row relrow"><span>${star(it)}<button class="lnk" data-ixgo="item|${esc(it)}" title="See where else it drops">${esc(it)}</button>${platTag(it)}</span><span class="r">${refCells(c, false)}</span></div>`).join('')}</div>`;
 }
 function ixGroup(g, mode){
   const D = DROPS, s = mode === 'source' && D.src[g.k];
@@ -753,17 +768,18 @@ function favCard(){
   const body = S.ixFav.map(name => {
     const {rows, live, fis} = favInfo(name), b = rows[0];
     const acts = `<button class="btn sm" data-ixtask="${esc(name)}" title="Add a farming task to your checklist">＋ Checklist</button><button class="x" data-ixfav="${esc(name)}" title="Stop tracking">✕</button>`;
-    if (!b) return `<div class="row"><span><b>${esc(name)}</b> <span class="muted">– not in the current drop tables</span></span><span class="r">${acts}</span></div>`;
+    if (!b) return `<div class="row"><span><b>${esc(name)}</b>${platTag(name)} <span class="muted">– not in the current drop tables</span></span><span class="r">${acts}</span></div>`;
     const sub = subTxt(b), s = D.src[b.src];
     const extra = [...live.map(s => `<span class="tag ok">● ${esc(s.n)}: ${esc([...liveNodes().get(s.key)].join(', '))}</span>`),
       ...fis.map(([t, n]) => `<span class="tag ok">● ${n} ${esc(t)} fissure${n > 1 ? 's' : ''} open</span>`)].join(' ');
-    return `<div class="row ${extra ? 'hl' : ''}"><span><button class="lnk" data-ixgo="item|${esc(name)}"><b>${esc(name)}</b></button>
+    return `<div class="row ${extra ? 'hl' : ''}"><span><button class="lnk" data-ixgo="item|${esc(name)}"><b>${esc(name)}</b></button>${platTag(name)}
       <span class="sub" style="display:block">Best: ${esc(s.n)}${sub ? ' · ' + esc(sub) : ''} – <b>${pct(b.e)}</b> · ${rows.length} source${rows.length > 1 ? 's' : ''}</span>${extra ? `<span style="display:block;margin-top:3px">${extra}</span>` : ''}</span>
       <span class="r">${acts}</span></div>`;
   }).join('');
   return card('ix_fav', 'Tracked items', `<span class="cnt">${S.ixFav.length}${liveN ? ` · ${liveN} live now` : ''}</span>`, body, 'wide');
 }
 function indexView(){
+  loadPrices();
   if (!DROPS){ loadDrops();
     return `<div class="card">${dropsErr ? `Could not load the drop tables (${esc(dropsErr)}). <button class="btn sm" id="ixRetry">Retry</button>` : 'Loading the drop tables… (about 130 KB, only the first time)'}</div>`; }
   const f = S.ix, D = DROPS, groups = ixGroups(), mode = f.mode;
@@ -828,9 +844,235 @@ function ixTask(name){
 }
 const setIx = (k, v) => { S.ix[k] = v; ixLimit = IX_PAGE; save(); render(); };
 
+/* ================== MARKET (warframe.market prices) ================== */
+// prices.json is rebuilt every 4 hours by a GitHub Action (tools/build-prices.js) and published on the market-data branch.
+const PRICES_URLS = ['https://raw.githubusercontent.com/TheSnif/warframe-checklist/market-data/prices.json', 'data/prices.json'];
+const MK_PAGE = 40, BARO_RATIO = 10; // 10+ ducats per platinum = better kept for Baro
+let PRICES = null, pricesErr = null, pricesLoading = false, pricesAt = 0, mkLimit = MK_PAGE, mkMemo = null;
+async function loadPrices(force){
+  if (pricesLoading || (!force && (pricesErr || (PRICES && Date.now() - pricesAt < 30 * 60e3)))) return;
+  pricesLoading = true;
+  let d = null, err = '';
+  for (const u of PRICES_URLS){
+    try { d = await fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); break; }
+    catch (e) { err = err || e.message || 'download failed'; }
+  }
+  if (d?.items){ if (!PRICES || d.built !== PRICES.built){ PRICES = d; mkMemo = null; } pricesErr = null; }
+  else if (!PRICES) pricesErr = err;
+  pricesAt = Date.now(); pricesLoading = false; render();
+}
+// one item: [slug, ducats, sell, buy, med48, vol48, med7, vol7]
+const mkp = name => PRICES?.items[name];
+function plat(name){
+  const p = mkp(name); if (!p) return null;
+  const b = S.mk.basis;
+  return b === 'sell' ? p[2] ?? p[4] ?? p[6] : b === 'buy' ? p[3] ?? 0 : p[4] ?? p[6] ?? p[2];
+}
+const pl = n => n == null ? '–' : (n >= 100 ? Math.round(n) : +n.toFixed(1)) + 'p';
+const platTag = name => { if (!PRICES) return ''; const v = plat(name);
+  return v == null ? '' : ` <span class="plat" title="warframe.market price (${MK_BASIS[S.mk.basis]})">${pl(v)}</span>`; };
+const MK_BASIS = {med:'48h median', sell:'lowest online seller', buy:'highest online buyer'};
+const trend = p => { const a = p[4], b = p[6]; if (a == null || b == null || !b) return '';
+  const d = (a - b) / b; return d > .15 ? ` <span class="up" title="Up from ${pl(b)} (7-day median)">▲</span>` : d < -.15 ? ` <span class="down" title="Down from ${pl(b)} (7-day median)">▼</span>` : ''; };
+
+// Relics, the parts they give and whether they still drop (a relic is "vaulted" when no mission or enemy drops it)
+function mkModel(){
+  const D = DROPS, P = PRICES;
+  if (mkMemo?.D === D && mkMemo.P === P) return mkMemo;
+  const strip = n => n.replace(/ \((?:Intact|Exceptional|Flawless|Radiant)\)$/, '');
+  const live = new Set();
+  for (const r of D.rows) if (D.src[r.src].s !== D.relicSec && / Relic( \(|$)/.test(D.strings[r.it])) live.add(strip(D.strings[r.it]));
+  const relics = [], parts = new Map(), bySrc = new Map();
+  for (const r of D.rows) if (D.src[r.src].s === D.relicSec) (bySrc.get(r.src) || bySrc.set(r.src, []).get(r.src)).push(r);
+  D.src.forEach(s => {
+    if (s.s !== D.relicSec || !s.tier) return;
+    const rel = {i:s.i, n:s.n, tier:s.tier, vaulted:!live.has(s.n), rows:{}};
+    for (const r of bySrc.get(s.i) || []){
+      const ref = subTxt(r), it = D.strings[r.it]; (rel.rows[ref] || (rel.rows[ref] = [])).push({it, c:r.c, r:r.r});
+      if (ref !== 'Intact') continue;
+      let p = parts.get(it); if (!p) parts.set(it, p = {name:it, relics:[], vaulted:true});
+      p.relics.push({n:s.n, tier:s.tier, r:r.r, c:r.c, vaulted:rel.vaulted}); if (!rel.vaulted) p.vaulted = false;
+    }
+    relics.push(rel);
+  });
+  const setOf = new Map();
+  Object.entries(P.sets || {}).forEach(([set, list]) => list.forEach(([n]) => setOf.set(n, set)));
+  parts.forEach(p => { p.relics.sort((a, b) => REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || natCmp(a.n, b.n)); p.set = setOf.get(p.name) || ''; });
+  const names = [...new Set([...parts.keys(), ...Object.keys(P.sets || {})])].sort();
+  return mkMemo = {D, P, relics, parts, names, setOf};
+}
+// Expected platinum from one opening; squad > 1 = everyone shows their reward and you take the best one
+function relicEV(rel, ref, squad){
+  const list = (rel.rows[ref] || []).map(x => ({v:plat(x.it) ?? 0, p:x.c / 100}));
+  if (squad <= 1) return list.reduce((s, x) => s + x.v * x.p, 0);
+  list.sort((a, b) => a.v - b.v);
+  let F = 0, prev = 0, ev = 0;
+  for (const x of list){ F = Math.min(1, F + x.p); const c = Math.pow(F, squad); ev += x.v * (c - prev); prev = c; }
+  return ev;
+}
+const mkWords = () => S.mk.q.toLowerCase().split(/\s+/).filter(Boolean);
+const mkGo = (kind, name) => `data-mkgo="${kind}|${esc(name)}"`;
+const vaultTag = v => v ? ' <span class="tag bad" title="No mission or enemy drops this relic right now">Vaulted</span>' : '';
+const pickBtn = name => { const on = S.mkPick.includes(name);
+  return `<button class="btn sm ${on ? 'gold' : ''}" data-mkpick="${esc(name)}" title="${on ? 'Remove from' : 'Add to'} “Which is worth more?”">⚖</button>`; };
+
+function partInfo(name){
+  const p = mkp(name);
+  if (!p) return {right:'<span class="muted">not tradable</span>', p:null};
+  const v = plat(name), d = p[1];
+  const ratio = d && v ? d / v : 0;
+  const sub = [`sell ${pl(p[2])}`, `buy ${pl(p[3])}`, `${num(p[5])} trade${p[5] === 1 ? '' : 's'} / 48h`].join(' · ');
+  const dc = d ? `<span class="dc" title="${d} ducats${v ? ` – ${+ratio.toFixed(1)} ducats per platinum` : ''}">${d} dc${ratio >= BARO_RATIO ? ' 💰' : ''}</span>` : '';
+  return {p, v, d, ratio, right:`<span class="mkval"><b class="plat big">${pl(v)}</b>${trend(p)} ${dc}<span class="sub">${sub}</span></span>`};
+}
+function partsList(M){
+  const f = S.mk, words = mkWords(), min = +f.min, vol = +f.vol, rar = f.rar === 'all' ? -1 : +f.rar;
+  let list = [...M.parts.values()].filter(p => {
+    if (words.length && !words.every(w => p.name.toLowerCase().includes(w))) return false;
+    if (f.tier !== 'all' && !p.relics.some(r => r.tier === f.tier)) return false;
+    if (rar >= 0 && !p.relics.some(r => r.r === rar)) return false;
+    if (f.vault === 'avail' && p.vaulted) return false;
+    if (f.vault === 'vaulted' && !p.vaulted) return false;
+    const x = mkp(p.name);
+    if (min && !((plat(p.name) ?? 0) >= min)) return false;
+    if (vol && !(x && x[5] >= vol)) return false;
+    return true;
+  }).map(p => ({...p, v:plat(p.name) ?? -1, d:mkp(p.name)?.[1] || 0, vol:mkp(p.name)?.[5] || 0}));
+  const by = {plat:(a, b) => b.v - a.v, ducats:(a, b) => b.d - a.d || a.v - b.v, baro:(a, b) => (b.v > 0 ? b.d / b.v : 0) - (a.v > 0 ? a.d / a.v : 0),
+    vol:(a, b) => b.vol - a.vol, name:() => 0}[f.sort] || ((a, b) => b.v - a.v);
+  return list.sort((a, b) => by(a, b) || natCmp(a.name, b.name));
+}
+function partRow(p){
+  const D = DROPS, i = partInfo(p.name);
+  const rl = p.relics.slice(0, 4).map(r => `<button class="lnk" ${mkGo('source', r.n)} title="${esc(D.rarity[r.r])} ${pct(r.c)} (Intact)${r.vaulted ? ' · vaulted' : ''}">${esc(r.n.replace(/ Relic$/, ''))}</button>`).join(', ');
+  const rars = [...new Set(p.relics.map(r => r.r))].sort().map(r => `<span class="tag ${RAR_CLS[r]}">${esc(D.rarity[r])}</span>`).join(' ');
+  return `<div class="row mkrow"><span>${star(p.name)}<button class="lnk" ${mkGo('item', p.name)} title="Where does it drop?"><b>${esc(p.name)}</b></button>${p.vaulted ? vaultTag(true) : ''}
+    <span class="sub" style="display:block">${rars} ${p.relics.length} relic${p.relics.length > 1 ? 's' : ''}: ${rl}${p.relics.length > 4 ? ` +${p.relics.length - 4}` : ''}${p.set ? ` · set: <button class="lnk" data-mkq="${esc(p.set.replace(/ Set$/, ''))}">${esc(p.set)}</button>` : ''}</span></span>
+    <span class="r">${i.right}${pickBtn(p.name)}</span></div>`;
+}
+function relicsList(M){
+  const f = S.mk, words = mkWords(), sq = +f.squad;
+  return M.relics.filter(r => (f.tier === 'all' || r.tier === f.tier) && (f.vault === 'all' || (f.vault === 'avail') !== r.vaulted)
+      && (!words.length || words.every(w => r.n.toLowerCase().includes(w) || (r.rows.Intact || []).some(x => x.it.toLowerCase().includes(w)))))
+    .map(r => { const ev = Object.fromEntries(REFS.map(k => [k, relicEV(r, k, sq)])); return {...r, ev, gain:ev.Radiant - ev.Intact}; })
+    .filter(r => r.ev[f.ref] >= +f.min)
+    .sort((a, b) => (f.sort === 'name' ? 0 : f.sort === 'gain' ? b.gain - a.gain : b.ev[f.ref] - a.ev[f.ref]) || REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || natCmp(a.n, b.n));
+}
+function relicRow(r){
+  const f = S.mk, best = (r.rows[f.ref] || r.rows.Intact || []).map(x => ({...x, v:plat(x.it) ?? 0})).sort((a, b) => b.v - a.v)[0];
+  const cells = `<span class="refs">${REFS.map(k => `<span class="refc ${k === f.ref ? 'on' : ''}" title="${k}: ${pl(r.ev[k])} per opening"><i>${k[0]}</i>${pl(r.ev[k])}</span>`).join('')}</span>`;
+  return `<div class="row mkrow"><span><button class="lnk" ${mkGo('source', r.n)} title="What does it give?"><b>${esc(r.n)}</b></button>${vaultTag(r.vaulted)}
+    <span class="sub" style="display:block">${best ? `Best: <button class="lnk" ${mkGo('item', best.it)}>${esc(best.it)}</button> ${pl(best.v || null)} (${pct(best.c)})` : ''}
+    · Radiant vs Intact: <b class="${r.gain >= 1 ? 'up' : ''}">${r.gain >= 0 ? '+' : ''}${pl(r.gain)}</b></span></span>
+    <span class="r"><span class="mkval"><b class="plat big" title="Average platinum per opening (${f.ref}${+f.squad > 1 ? ', best of ' + f.squad : ''})">≈ ${pl(r.ev[f.ref])}</b><span class="sub">${cells}</span></span></span></div>`;
+}
+function setsList(M){
+  const f = S.mk, words = mkWords(), min = +f.min, vol = +f.vol;
+  return Object.entries(PRICES.sets || {}).filter(([n]) => !words.length || words.every(w => n.toLowerCase().includes(w))).map(([n, list]) => {
+    const parts = list.map(([pn, q]) => ({n:pn, q, v:plat(pn)}));
+    const sum = parts.reduce((s, x) => s + (x.v ?? 0) * x.q, 0), v = plat(n) ?? null, p = mkp(n);
+    const vaulted = parts.every(x => M.parts.get(x.n)?.vaulted ?? true);
+    return {n, parts, sum, v, diff:(v ?? 0) - sum, vol:p?.[5] || 0, d:parts.reduce((s, x) => s + (mkp(x.n)?.[1] || 0) * x.q, 0), vaulted};
+  }).filter(s => (s.v ?? 0) >= min && s.vol >= vol && (f.vault === 'all' || (f.vault === 'avail') !== s.vaulted))
+    .sort((a, b) => (f.sort === 'name' ? 0 : f.sort === 'diff' ? Math.abs(b.diff) - Math.abs(a.diff) : f.sort === 'ducats' ? b.d - a.d : (b.v ?? 0) - (a.v ?? 0)) || natCmp(a.n, b.n));
+}
+function setRow(s){
+  const short = n => n.replace(s.n.replace(/ Set$/, '') + ' ', '');
+  const tip = s.diff >= 1 ? `<span class="tag ok" title="The full set sells for more than its parts">Sell as set +${pl(s.diff)}</span>`
+    : s.diff <= -1 ? `<span class="tag gold" title="The parts sell for more than the full set">Sell parts +${pl(-s.diff)}</span>` : '<span class="tag">Same price</span>';
+  return `<div class="row mkrow"><span>${star(s.n)}<b>${esc(s.n)}</b>${vaultTag(s.vaulted)} ${tip}
+    <span class="sub" style="display:block">${s.parts.map(x => `${x.q > 1 ? x.q + '× ' : ''}<button class="lnk" ${mkGo('item', x.n)}>${esc(short(x.n))}</button> ${pl(x.v)}`).join(' · ')}</span></span>
+    <span class="r"><span class="mkval"><b class="plat big" title="Set price">${pl(s.v)}</b> <span class="dc" title="Ducats for all parts">${s.d} dc</span>
+    <span class="sub">parts ${pl(s.sum)} · ${num(s.vol)} trades / 48h</span></span>${pickBtn(s.n)}</span></div>`;
+}
+// "Which is worth more?" – compare the rewards you can pick from
+function helperCard(M){
+  const f = S.mk, picks = S.mkPick.filter(n => mkp(n) || M.parts.has(n));
+  const add = `<div class="toolbar" style="margin-bottom:8px">
+      <input type="search" id="mkadd" class="grow" list="mkAll" autocomplete="off" placeholder="＋ Add a part or set, e.g. Ash Prime Systems Blueprint">
+      <datalist id="mkAll">${M.names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <select data-mk="goal" title="What do you want" style="flex:0 1 auto">${opts([['plat', 'I want platinum'], ['ducats', 'I want ducats (Baro)']], f.goal)}</select>
+      ${picks.length ? '<button class="btn sm" id="mkClear">Clear</button>' : ''}</div>`;
+  if (!picks.length) return card('mk_help', 'Which is worth more?', '', add + `<div class="empty" style="padding:6px">Add the rewards you can choose from (e.g. the 4 at the end of a fissure) and see which one is worth more – or press ⚖ on any part below.</div>`, 'wide');
+  const rows = picks.map(n => { const i = partInfo(n); return {n, ...i, key:f.goal === 'ducats' ? i.d || 0 : i.v ?? -1}; }).sort((a, b) => b.key - a.key);
+  const advice = x => {
+    if (!x.p) return '<span class="adv">Not tradable – no market price</span>';
+    const out = [], p = x.p;
+    if (x.ratio >= BARO_RATIO) out.push(['gold', `💰 Better at Baro: ${x.d} ducats is ${+x.ratio.toFixed(1)} per platinum`]);
+    else if (x.v >= 1) out.push(['ok', `Sell for platinum${x.d ? ` (only ${+x.ratio.toFixed(1)} ducats per platinum)` : ''}`]);
+    if (p[5] < 3 && p[7] < 10) out.push(['bad', '⚠ Rarely traded – the price is uncertain and it may take a while to sell']);
+    if (p[2] && p[3] && p[2] > p[3] * 1.6 && p[2] - p[3] >= 5) out.push(['bad', `⚠ Big gap: sellers ask ${pl(p[2])}, buyers offer ${pl(p[3])}`]);
+    if (p[4] != null && p[6]) { const d = (p[4] - p[6]) / p[6]; if (Math.abs(d) > .15) out.push([d > 0 ? 'ok' : 'bad', `${d > 0 ? '▲ Rising' : '▼ Falling'}: ${pl(p[6])} → ${pl(p[4])} vs last week`]); }
+    return out.map(([c, t]) => `<span class="adv ${c}">${esc(t)}</span>`).join('');
+  };
+  const [a, b] = rows, unit = f.goal === 'ducats' ? ' ducats' : 'p';
+  const verdict = a.key <= 0 ? 'None of these has a market value.' : b && Math.abs(a.key - b.key) < 1
+    ? `<b>${esc(a.n)}</b> and <b>${esc(b.n)}</b> are worth about the same – pick the one that is easier to sell.`
+    : `Take <b>${esc(a.n)}</b>${b ? ` – about <b>${f.goal === 'ducats' ? a.key - b.key : pl(a.key - b.key).replace('p', '')}${unit}</b> more than ${esc(b.n)}` : ''}.`;
+  const body = rows.map((x, i) => `<div class="row mkrow ${i === 0 && x.key > 0 ? 'hl' : ''}"><span>${i === 0 && x.key > 0 ? '<span class="tag ok">★ Take this</span> ' : `<span class="muted">#${i + 1}</span> `}<b>${esc(x.n)}</b>
+      <span style="display:block;margin-top:2px">${advice(x)}</span></span>
+      <span class="r">${x.right}<button class="x" data-mkpick="${esc(x.n)}" title="Remove">✕</button></span></div>`).join('');
+  return card('mk_help', 'Which is worth more?', `<span class="cnt">${picks.length} item${picks.length > 1 ? 's' : ''}</span>`,
+    add + `<div class="verdict">${verdict}</div>` + body, 'wide');
+}
+function marketView(){
+  loadPrices();
+  if (!DROPS){ loadDrops(); if (!dropsErr) return '<div class="card">Loading the drop tables…</div>'; }
+  if (!PRICES || !DROPS){
+    const err = pricesErr || dropsErr;
+    return `<div class="card">${err ? `Could not load the market prices (${esc(err)}). <button class="btn sm" id="mkRetry">Retry</button>` : 'Loading the market prices…'}</div>`;
+  }
+  const f = S.mk, M = mkModel(), v = f.view;
+  const fld = (k, label, pairs) => `<label class="fld">${label}<select data-mk="${k}">${opts(pairs, f[k])}</select></label>`;
+  const tierF = fld('tier', 'Relic tier', [['all', 'Any tier'], ...DROPS.tiers.filter(t => M.relics.some(r => r.tier === t)).map(t => [t, t])]);
+  const vaultF = fld('vault', 'Availability', [['all', 'All'], ['avail', 'Still drops (not vaulted)'], ['vaulted', 'Vaulted only']]);
+  const minF = fld('min', v === 'relics' ? 'Minimum value per opening' : 'Minimum price', [['0', 'Any'], ...(v === 'relics' ? [1, 3, 5, 10, 20] : [5, 10, 20, 50, 100]).map(n => [String(n), '≥ ' + n + 'p'])]);
+  const volF = fld('vol', 'Minimum trades (48h)', [['0', 'Any'], ...[1, 5, 20, 50].map(n => [String(n), '≥ ' + n])]);
+  const menu = (v === 'parts' ? tierF + fld('rar', 'Rarity in the relic', [['all', 'Any rarity'], ...[1, 2, 3].map(i => [String(i), DROPS.rarity[i]])]) + vaultF + minF + volF
+    : v === 'relics' ? tierF + fld('ref', 'Refinement', REFS.map(x => [x, x])) + fld('squad', 'Opening', [['1', 'Solo'], ['2', 'Squad of 2 (best reward)'], ['3', 'Squad of 3 (best reward)'], ['4', 'Squad of 4 (best reward)']]) + vaultF + minF
+    : vaultF + minF + volF) + '<hr><div class="acts"><button class="btn sm" id="mkReset">Reset filters</button></div>';
+  const keys = v === 'parts' ? ['tier', 'rar', 'vault', 'min', 'vol'] : v === 'relics' ? ['tier', 'vault', 'min'] : ['vault', 'min', 'vol'];
+  const label = {tier:x => x + ' relics', rar:x => DROPS.rarity[+x], vault:x => x === 'avail' ? 'Not vaulted' : 'Vaulted', min:x => '≥ ' + x + 'p', vol:x => '≥ ' + x + ' trades'};
+  const chips = keys.filter(k => f[k] !== MK_DEFAULT[k]).map(k => [k, label[k](f[k])]);
+  const nF = chips.length; if (f.q) chips.push(['q', `“${f.q}”`]);
+  const sorts = v === 'parts' ? [['plat', 'Most platinum'], ['ducats', 'Most ducats'], ['baro', 'Best for Baro (ducats per plat)'], ['vol', 'Most traded'], ['name', 'Name A–Z']]
+    : v === 'relics' ? [['plat', 'Most platinum per opening'], ['gain', 'Biggest gain from Radiant'], ['name', 'Tier and name']]
+    : [['plat', 'Most platinum'], ['diff', 'Biggest set vs parts difference'], ['ducats', 'Most ducats'], ['name', 'Name A–Z']];
+  const sort = sorts.some(s => s[0] === f.sort) ? f.sort : 'plat';
+  const list = v === 'parts' ? partsList(M) : v === 'relics' ? relicsList(M) : setsList(M);
+  const rowFn = v === 'parts' ? partRow : v === 'relics' ? relicRow : setRow;
+  const title = v === 'parts' ? 'Prime parts' : v === 'relics' ? `Relic value · ${f.ref}${+f.squad > 1 ? ` · best of ${f.squad}` : ''}` : 'Sets vs parts';
+  const age = (Date.now() - Date.parse(PRICES.built)) / 3600e3;
+  const ageTxt = age < 1 ? `${Math.max(1, Math.round(age * 60))} min ago` : `${Math.round(age)} h ago`;
+  const results = card('mk_res', title, `<span class="cnt">${num(list.length)}</span>`,
+    (v === 'relics' ? `<div class="ixbar"><span class="sub">Refinement</span>${REFS.map(x => `<button class="btn sm ${f.ref === x ? 'gold' : ''}" data-mkset="ref|${x}">${x}</button>`).join('')}
+      <span class="sub" style="margin-left:10px">Opening</span>${[['1', 'Solo'], ['4', 'Squad of 4']].map(([k, l]) => `<button class="btn sm ${f.squad === k ? 'gold' : ''}" data-mkset="squad|${k}">${l}</button>`).join('')}</div>` : '')
+    + (list.length ? list.slice(0, mkLimit).map(rowFn).join('') : '<div class="empty">Nothing matches – try fewer words or remove some filters.</div>')
+    + (list.length > mkLimit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="mkMore">Show ${Math.min(MK_PAGE, list.length - mkLimit)} more (${num(list.length - mkLimit)} left)</button></div>` : ''), 'wide');
+  return `<div class="toolbar">
+      <select data-mk="view" title="Show" style="flex:0 1 auto">${opts([['parts', 'Prime parts'], ['relics', 'Relic value'], ['sets', 'Sets vs parts']], v)}</select>
+      <input type="search" id="mkq" class="grow" autocomplete="off" placeholder="🔍 ${v === 'relics' ? 'Relic or part, e.g. Axi A1, Ash Prime…' : 'Name, e.g. Ash Prime, Blueprint, Kronen…'}" value="${esc(f.q)}">
+      ${dd('mkf', 'Filters' + (nF ? ` (${nF})` : ''), menu, true)}
+      <select data-mk="sort" title="Sort by" style="flex:0 1 auto">${opts(sorts, sort)}</select>
+      <select data-mk="basis" title="Which price to use" style="flex:0 1 auto">${opts(Object.entries(MK_BASIS).map(([k, l]) => [k, 'Price: ' + l]), f.basis)}</select>
+    </div>
+    ${chips.length ? `<div class="chips">${chips.map(([k, l]) => `<span class="chip">${esc(l)}<button data-mkclear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
+    <div class="grid">${helperCard(M)}${results}</div>
+    <div class="status" style="margin-top:10px">Prices from <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a> (PC), updated <b class="${age > 9 ? 'warn' : ''}">${ageTxt}</b> – refreshed every 4 hours.
+      <button class="btn sm" id="mkRefresh" title="Download the latest prices">⟳</button> “48h median” is what players actually paid in the last 2 days; sell / buy are the best offers from players online now.
+      💰 = ${BARO_RATIO}+ ducats per platinum, usually better kept for Baro. Relic value uses the official drop chances.</div>`;
+}
+const setMk = (k, v) => { S.mk[k] = v; mkLimit = MK_PAGE; save(); render(); };
+function mkPick(name){
+  const on = S.mkPick.includes(name);
+  if (!on && S.mkPick.length >= 8) return toast('You can compare up to 8 items', false);
+  S.mkPick = on ? S.mkPick.filter(n => n !== name) : [...S.mkPick, name]; save(); render();
+}
+setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); }, 10 * 60e3);
+
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -1121,7 +1363,7 @@ function checkAlertNotifs(){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['index','Index'],['world','World (live)'],['settings','Settings']];
+const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings']];
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
@@ -1134,7 +1376,7 @@ function render(){
     : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : k==='index' && ix ? `${l} (${ix} tracked live)` : l]), S.tab);
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
-    : S.tab === 'world' ? worldView() : settingsView();
+    : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : settingsView();
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
 }
@@ -1321,6 +1563,16 @@ document.addEventListener('click', e => {
   if ((el = g('[data-ixtask]'))) { ixTask(el.dataset.ixtask); return; }
   if ((el = g('[data-ixopen]'))) { const k = el.dataset.ixopen; if (ixOpen.has(k)) ixOpen.delete(k); else ixOpen.add(k); render(); return; }
   if ((el = g('[data-ixq]'))) { const [k, v] = el.dataset.ixq.split('|'); setIx(k, v); return; }
+  if ((el = g('[data-mkgo]'))) { const [m, ...n] = el.dataset.mkgo.split('|');
+    S.tab = 'index'; S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  if ((el = g('[data-mkpick]'))) { mkPick(el.dataset.mkpick); return; }
+  if ((el = g('[data-mkset]'))) { const [k, v] = el.dataset.mkset.split('|'); setMk(k, v); return; }
+  if ((el = g('[data-mkq]'))) { S.mk.view = 'parts'; setMk('q', el.dataset.mkq); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  if ((el = g('[data-mkclear]'))) { setMk(el.dataset.mkclear, MK_DEFAULT[el.dataset.mkclear]); return; }
+  if (e.target.id === 'mkMore'){ mkLimit += MK_PAGE; render(); return; }
+  if (e.target.id === 'mkReset'){ S.mk = {...MK_DEFAULT, q:S.mk.q, view:S.mk.view, sort:S.mk.sort, basis:S.mk.basis, goal:S.mk.goal}; mkLimit = MK_PAGE; openDD = null; save(); render(); return; }
+  if (e.target.id === 'mkRetry' || e.target.id === 'mkRefresh'){ pricesErr = null; if (dropsErr) dropsErr = null; loadPrices(true); render(); return; }
+  if (e.target.id === 'mkClear'){ S.mkPick = []; save(); render(); return; }
   if ((el = g('[data-ixclear]'))) { setIx(el.dataset.ixclear, IX_DEFAULT[el.dataset.ixclear]); return; }
   if ((el = g('[data-ixgo]'))) { const [m, ...n] = el.dataset.ixgo.split('|');
     S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
@@ -1374,12 +1626,16 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'q') setF('q', e.target.value);
   if (e.target.id === 'ixq') setIx('q', e.target.value);
+  if (e.target.id === 'mkq') setMk('q', e.target.value);
+  if (e.target.id === 'mkadd'){ const v = e.target.value.trim().toLowerCase(), n = v && mkMemo?.names.find(x => x.toLowerCase() === v);
+    if (n && !S.mkPick.includes(n)) mkPick(n); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'tabSel'){ S.tab = t.value; save(); render(); return; }
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
+  if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
   if (t.dataset.hlkind){ if (t.checked) delete S.hl.off[t.dataset.hlkind]; else S.hl.off[t.dataset.hlkind] = 1; save(); render(); return; }
   if (t.id === 'hlHideDone'){ S.hl.hideDone = t.checked; save(); render(); return; }
   if (t.id === 'viewSel' && t.value){ const v = [...BUILTIN_VIEWS, ...S.views].find(x => x.id === t.value); if (v){ S.f = {...F_DEFAULT, ...v.f}; S.view = v.id; save(); render(); } return; }

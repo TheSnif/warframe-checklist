@@ -1,6 +1,6 @@
 # CheckFrame
 
-A daily / weekly checklist for Warframe that resets itself at the right time, with live world state (Sortie, Archon Hunt, Arbitrations, alerts, Nightwave, Baro Ki'Teer, Varzia, Teshin, cycles, invasions, fissures), all 9 weekly Kuva vendors sorted by Kuva per week and highlight rules.
+A daily / weekly checklist for Warframe that resets itself at the right time, with live world state (Sortie, Archon Hunt, Arbitrations, alerts, Nightwave, Baro Ki'Teer, Varzia, Teshin, cycles, invasions, fissures), all 9 weekly Kuva vendors sorted by Kuva per week and highlight rules, a searchable index of the official drop tables and warframe.market prices for relic rewards.
 
 **Open the app:** https://thesnif.github.io/warframe-checklist/
 
@@ -20,6 +20,11 @@ The **Index** tab lets you search every drop in DE's [official PC drop tables](h
 
 The data lives in `data/drops.json`, built by `tools/build-drops.js` (no dependencies). The GitHub Action *Update drop tables* (`.github/workflows/drops.yml`) runs it every day at 06:00 UTC and commits the file only when DE's tables changed. To refresh by hand: Actions → *Update drop tables* → **Run workflow**, or locally `node tools/build-drops.js`. If DE changes the page format the script stops without touching the data, and GitHub emails the repo owner about the failed run.
 
+## Market (warframe.market prices)
+The **Market** tab shows the platinum price of every Prime part and set from [warframe.market](https://warframe.market/) (PC): the 48-hour median of real trades, the best online sell / buy offers, trading volume and ducats. It also shows the average platinum each relic gives per opening (Intact → Radiant, solo or squad), sets vs. their parts, and a **Which is worth more?** helper that compares the rewards you can choose from and says whether to sell them or keep them for Baro.
+
+warframe.market can't be called directly from a web page, so the GitHub Action *Update market prices* (`.github/workflows/prices.yml`) runs `tools/build-prices.js` every 4 hours (staying under the site's limit of 3 requests per second) and publishes `prices.json` on the `market-data` branch, which keeps only the latest copy. To refresh by hand: Actions → *Update market prices* → **Run workflow**, or locally `node tools/build-prices.js` (writes `data/prices.json`, which the app uses when the branch is unreachable).
+
 ## Building the Windows app
 ```
 cd desktop
@@ -30,4 +35,4 @@ npm run dist                            # build desktop/dist/CheckFrame-Setup.ex
 ```
 
 ---
-Fan-made tool, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd. Live data from [warframestat.us](https://docs.warframestat.us/), Arbitration schedule from [browse.wf](https://browse.wf/arbys).
+Fan-made tool, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd. Live data from [warframestat.us](https://docs.warframestat.us/), prices from [warframe.market](https://warframe.market/), Arbitration schedule from [browse.wf](https://browse.wf/arbys).
