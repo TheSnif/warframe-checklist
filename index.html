@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.8.0">
+<meta name="app-version" content="1.9.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -152,7 +152,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .lnk:hover{color:var(--gold2);text-decoration:underline}
 button.x.star{font-size:16px;padding:0 4px 0 2px;vertical-align:-1px}
 button.x.star.on,button.x.star:hover{color:var(--gold2)}
-@media (max-width:700px){.ixgrid{grid-template-columns:1fr}}
+.ixsec{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);padding:6px 0 4px}
+.ixsec .cnt{color:var(--muted);font-size:12px}
+.ixsub{font-size:11.5px;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 0}
+.ixbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ixbar .sub{min-width:78px}
+.refs{display:inline-flex;gap:2px}
+.refc{display:inline-block;min-width:54px;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px}
+.refc i{font-style:normal;color:var(--muted);font-size:10.5px;margin-right:3px}
+.refhead .refc{color:var(--muted);font-size:11.5px}
+.rc-ok{color:var(--ok)} .rc-blue{color:var(--blue)} .rc-gold{color:var(--gold2)} .rc-bad{color:var(--bad)}
+.relrow > span:first-child{display:flex;align-items:baseline;min-width:0}
+@media (max-width:700px){.ixgrid{grid-template-columns:1fr}.refc{min-width:41px;font-size:11.5px}.ixbar .sub{min-width:0;width:100%}.ixbar .btn.sm{padding:3px 8px}}
 /* highlights */
 .hlchk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1;min-width:0}
 .hlchk input{accent-color:var(--gold);width:16px;height:16px;margin-top:2px;flex:none;cursor:pointer}
@@ -309,7 +320,7 @@ const ARB_URL = 'https://browse.wf/arbys.txt';
 const NODES_URL = 'https://cdn.jsdelivr.net/npm/warframe-worldstate-data/data/solNodes.json';
 const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
 const HL_DEFAULT = {hideDone:false, off:{}};
-const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot:'all', ref:'all', rar:'all', min:'0', sort:'chance'};
+const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot:'all', ref:'all', tier:'all', rar:'all', min:'0', sort:'chance'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
@@ -599,10 +610,14 @@ async function loadDrops(){
   } catch (e) { dropsErr = e.message || 'download failed'; }
   dropsLoading = false; render();
 }
+const REL_TIERS = ['Lith', 'Meso', 'Neo', 'Axi', 'Requiem', 'Vanguard'], REFS = ['Intact', 'Exceptional', 'Flawless', 'Radiant'];
+const relTier = name => { const m = String(name).match(/^(\w+)\b.* Relic(?: \((?:Intact|Exceptional|Flawless|Radiant)\))?$/); return m && REL_TIERS.includes(m[1]) ? m[1] : ''; };
+const natCmp = (a, b) => a.localeCompare(b, 'en', {numeric:true});
 function buildIndex(d){
   const src = d.sources.map((s, i) => {
     const m = d.sections[s.s] === 'Missions' && s.n.match(/^(?:Event: )?(.+?)\/(.+) \(([^()]+)\)( Extra)?$/);
-    return {i, s:s.s, n:s.n, l:s.n.toLowerCase(), c:s.c, planet:m ? m[1] : '', type:m ? m[3] : '', key:m ? (m[2] + '|' + m[1]).toLowerCase() : ''};
+    return {i, s:s.s, n:s.n, l:s.n.toLowerCase(), c:s.c, planet:m ? m[1] : '', type:m ? m[3] : '', key:m ? (m[2] + '|' + m[1]).toLowerCase() : '',
+      tier:d.sections[s.s] === 'Relics' ? relTier(s.n) : ''};
   });
   const rows = [], byItem = new Map();
   d.sources.forEach((s, i) => {
@@ -620,6 +635,8 @@ function buildIndex(d){
   byItem.forEach(list => list.sort((a, b) => b.e - a.e));
   return {...d, src, rows, byItem, L:d.strings.map(s => s.toLowerCase()), idx:new Map(d.strings.map((s, i) => [s, i])),
     itemIds:[...byItem.keys()], relicSec:d.sections.indexOf('Relics'),
+    itemTier:new Map([...byItem.keys()].map(it => [it, relTier(d.strings[it])]).filter(x => x[1])),
+    tiers:REL_TIERS.filter(t => src.some(x => x.tier === t)),
     planets:[...new Set(src.map(s => s.planet).filter(Boolean))], types:[...new Set(src.map(s => s.type).filter(Boolean))].sort()};
 }
 const pct = n => (n >= 1 ? +n.toFixed(2) : +n.toPrecision(2)) + '%';
@@ -644,7 +661,7 @@ function ixGroups(){
   if (ixMemo?.key === key && ixMemo.D === D) return ixMemo.res;
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean), has = s => words.every(w => s.includes(w));
   const sec = f.sec === 'all' ? -1 : +f.sec, min = +f.min, rar = f.rar === 'all' ? -1 : +f.rar;
-  const rot = f.rot === 'all' ? '' : 'rotation ' + f.rot.toLowerCase(), ref = f.ref === 'all' ? '' : f.ref.toLowerCase();
+  const rot = f.rot === 'all' ? '' : 'rotation ' + f.rot.toLowerCase(), ref = f.ref === 'all' ? '' : f.ref.toLowerCase(), tier = f.tier === 'all' ? '' : f.tier;
   const okSrc = D.src.map(s => (sec < 0 || s.s === sec) && (f.planet === 'all' || s.planet === f.planet)
     && (f.mtype === 'all' || s.type === f.mtype) && (f.mode !== 'source' || !words.length || has(s.l)));
   const okItem = new Map();
@@ -653,18 +670,23 @@ function ixGroups(){
     if (!okSrc[r.src] || r.e < min || (rar >= 0 && r.r !== rar)) continue;
     const sub = r.sub >= 0 ? D.L[r.sub] : '';
     if ((rot && !sub.startsWith(rot)) || (ref && sub !== ref)) continue;
+    if (tier && D.src[r.src].tier !== tier && D.itemTier.get(r.it) !== tier) continue;
     if (byItem && words.length){ let ok = okItem.get(r.it); if (ok === undefined) okItem.set(r.it, ok = has(D.L[r.it])); if (!ok) continue; }
     const k = byItem ? r.it : r.src;
     (groups.get(k) || groups.set(k, []).get(k)).push(r);
   }
   const name = k => byItem ? D.strings[k] : D.src[k].n;
-  const res = [...groups].map(([k, rows]) => ({k, id:(byItem ? 'i' : 's') + k, name:name(k), rows:rows.sort((a, b) => b.e - a.e), best:rows[0].e}));
+  let res = [...groups].map(([k, rows]) => ({k, id:(byItem ? 'i' : 's') + k, name:name(k), rows:rows.sort((a, b) => b.e - a.e), best:rows[0].e,
+    tier:byItem ? D.itemTier.get(k) || '' : D.src[k].tier}));
   if (f.sort === 'name') res.sort((a, b) => a.name.localeCompare(b.name));
   else if (f.sort === 'order') res.sort((a, b) => byItem ? a.rows[0].src - b.rows[0].src : a.k - b.k);
   else res.sort((a, b) => b.best - a.best || a.name.localeCompare(b.name));
   // an exact name match goes first
   const q = f.q.trim().toLowerCase(), ex = q ? res.findIndex(g => g.name.toLowerCase() === q) : -1;
   if (ex > 0) res.unshift(...res.splice(ex, 1));
+  // relics go in blocks by tier (Lith, Meso, Neo, Axi…), in name order A1, A2 … A10
+  if (res.some(g => g.tier)) res = [...res.filter(g => !g.tier), ...res.filter(g => g.tier).sort((a, b) =>
+    REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || (f.sort === 'chance' && byItem ? b.best - a.best : 0) || natCmp(a.name, b.name))];
   ixMemo = {key, D, res};
   return res;
 }
@@ -681,12 +703,41 @@ function ixLine(r, mode){
     : `<span class="sub" title="Chance the enemy drops anything × chance it is this">${pct(s.c)} × ${pct(r.c)} =</span> <b>${pct(r.e)}</b>`;
   return `<div class="row"><span>${what}${info ? `<span class="sub" style="display:block">${info}</span>` : ''}</span><span class="r"><span class="tag ${RAR_CLS[r.r]}">${D.rarity[r.r]}</span> ${ch}</span></div>`;
 }
+// Relic chances side by side: Intact · Exceptional · Flawless · Radiant (only the chosen one when filtered)
+const refCols = () => S.ix.ref === 'all' ? REFS : [S.ix.ref];
+const refCells = (cells, letters) => `<span class="refs">${refCols().map(k => { const r = cells[k];
+  return `<span class="refc ${r ? 'rc-' + RAR_CLS[r.r] : 'muted'}" title="${k}${r ? ': ' + DROPS.rarity[r.r] + ' ' + pct(r.c) : ''}">${letters ? `<i>${k[0]}</i>` : ''}${r ? pct(r.c) : '–'}</span>`; }).join('')}</span>`;
+const ixHead = (name, extra, right) => `<div class="ixh"><span><b>${esc(name)}</b>${extra}</span><span class="r">${right}</span></div>`;
+const moreBtn = (g, n) => n > 5 ? `<button class="btn sm" style="margin-top:6px" data-ixopen="${g.id}">${ixOpen.has(g.id) ? 'Show less' : `Show all ${n}`}</button>` : '';
+// "What does this relic give": items × refinements
+function relicCard(g, s){
+  const D = DROPS, items = new Map();
+  g.rows.forEach(r => { const it = D.strings[r.it]; (items.get(it) || items.set(it, {}).get(it))[subTxt(r)] = r; });
+  const first = c => REFS.map(k => c[k]).find(Boolean)?.c || 0;
+  const list = [...items].sort((a, b) => first(b[1]) - first(a[1]) || natCmp(a[0], b[0]));
+  const head = `<div class="row refhead"><span class="sub">Item</span><span class="r"><span class="refs">${refCols().map(k => `<span class="refc" title="${k}">${k.slice(0, 3)}</span>`).join('')}</span></span></div>`;
+  return `<div class="ixg">${ixHead(g.name, ` <span class="tag">${esc(s.tier)}</span>`, `${items.size} item${items.size > 1 ? 's' : ''}`)}${head}
+    ${list.map(([it, c]) => `<div class="row relrow"><span>${star(it)}<button class="lnk" data-ixgo="item|${esc(it)}" title="See where else it drops">${esc(it)}</button></span><span class="r">${refCells(c, false)}</span></div>`).join('')}</div>`;
+}
 function ixGroup(g, mode){
-  const D = DROPS, open = ixOpen.has(g.id), n = g.rows.length, s = mode === 'source' && D.src[g.k];
-  const head = `<div class="ixh"><span><b>${esc(g.name)}</b>${s ? ` <span class="tag">${esc(D.sections[s.s])}</span>${liveTag(s)}${s.c != null ? ` <span class="sub">${s.c > 100 ? `${+(s.c / 100).toFixed(2)} rolls` : `drops something ${pct(s.c)} of the time`}</span>` : ''}` : ''}</span>
-    <span class="r">${n} ${mode === 'item' ? 'source' : 'drop'}${n > 1 ? 's' : ''}${mode === 'item' ? star(g.name) : ''}</span></div>`;
-  return `<div class="ixg">${head}${(open ? g.rows : g.rows.slice(0, 5)).map(r => ixLine(r, mode)).join('')}
-    ${n > 5 ? `<button class="btn sm" style="margin-top:6px" data-ixopen="${g.id}">${open ? 'Show less' : `Show all ${n}`}</button>` : ''}</div>`;
+  const D = DROPS, s = mode === 'source' && D.src[g.k];
+  if (s && s.tier) return relicCard(g, s);
+  // "Where does it drop": one line per relic with its 4 refinements, relics grouped by tier
+  const lines = [], relic = new Map();
+  for (const r of g.rows){ const rs = D.src[r.src];
+    if (mode === 'item' && rs.tier){ let x = relic.get(r.src); if (!x) relic.set(r.src, x = {s:rs, cells:{}, e:0}); x.cells[subTxt(r)] = r; x.e = Math.max(x.e, r.e); }
+    else lines.push(r); }
+  const rel = [...relic.values()].sort((a, b) => REL_TIERS.indexOf(a.s.tier) - REL_TIERS.indexOf(b.s.tier) || b.e - a.e || natCmp(a.s.n, b.s.n));
+  const all = [...lines.map(r => ({r})), ...rel], n = all.length;
+  let prev = null;
+  const body = (ixOpen.has(g.id) ? all : all.slice(0, 5)).map(x => {
+    if (x.r) return ixLine(x.r, mode);
+    const h = x.s.tier !== prev ? `<div class="ixsub">${esc(x.s.tier)} relics · ${rel.filter(y => y.s.tier === x.s.tier).length}</div>` : ''; prev = x.s.tier;
+    return h + `<div class="row"><span><button class="lnk" data-ixgo="source|${esc(x.s.n)}" title="See everything this relic gives">${esc(x.s.n)}</button></span><span class="r">${refCells(x.cells, true)}</span></div>`;
+  }).join('');
+  const extra = s ? ` <span class="tag">${esc(D.sections[s.s])}</span>${liveTag(s)}${s.c != null ? ` <span class="sub">${s.c > 100 ? `${+(s.c / 100).toFixed(2)} rolls` : `drops something ${pct(s.c)} of the time`}</span>` : ''}` : '';
+  const right = `${n} ${mode === 'item' ? (rel.length && !lines.length ? 'relic' : 'source') : 'drop'}${n > 1 ? 's' : ''}${mode === 'item' ? star(g.name) : ''}`;
+  return `<div class="ixg">${ixHead(g.name, extra, right)}${body}${moreBtn(g, n)}</div>`;
 }
 // Tracked items: best source, live nodes and open fissures for relics that contain them
 function favInfo(name){
@@ -721,11 +772,12 @@ function indexView(){
     + fld('planet', 'Planet (missions)', [['all', 'Any planet'], ...D.planets.map(p => [p, p])])
     + fld('mtype', 'Mission type', [['all', 'Any mission'], ...D.types.map(t => [t, t])])
     + fld('rot', 'Rotation', [['all', 'Any rotation'], ...['A', 'B', 'C'].map(x => [x, 'Rotation ' + x])])
+    + fld('tier', 'Relic tier', [['all', 'Any tier'], ...D.tiers.map(t => [t, t])])
     + fld('ref', 'Relic refinement', [['all', 'Any refinement'], ...['Intact', 'Exceptional', 'Flawless', 'Radiant'].map(x => [x, x])])
     + fld('rar', 'Rarity', [['all', 'Any rarity'], ...D.rarity.map((r, i) => [String(i), r])])
     + fld('min', 'Minimum chance', [['0', 'Any'], ...[1, 5, 10, 25, 50].map(n => [String(n), '≥ ' + n + '%'])])
     + '<hr><div class="acts"><button class="btn sm" id="ixReset">Reset filters</button></div>';
-  const label = {sec:v => D.sections[+v], planet:v => v, mtype:v => v, rot:v => 'Rotation ' + v, ref:v => v, rar:v => D.rarity[+v], min:v => '≥ ' + v + '%'};
+  const label = {sec:v => D.sections[+v], planet:v => v, mtype:v => v, rot:v => 'Rotation ' + v, ref:v => v, tier:v => v + ' relics', rar:v => D.rarity[+v], min:v => '≥ ' + v + '%'};
   const chips = Object.keys(label).filter(k => f[k] !== IX_DEFAULT[k]).map(k => [k, label[k](f[k])]);
   const nF = chips.length;
   if (f.q) chips.push(['q', `“${f.q}”`]);
@@ -735,10 +787,19 @@ function indexView(){
   const sug = [...new Set(pool.filter(n => n.toLowerCase().includes(q)))]
     .sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q) || a.length - b.length).slice(0, 15);
   const drops = groups.reduce((n, g) => n + g.rows.length, 0);
-  const res = groups.slice(0, ixLimit).map(g => ixGroup(g, mode)).join('');
+  const vis = groups.slice(0, ixLimit), tierN = {};
+  groups.forEach(g => { if (g.tier) tierN[g.tier] = (tierN[g.tier] || 0) + 1; });
+  let prevT = '';
+  const res = vis.map(g => { const h = g.tier && g.tier !== prevT ? `<div class="ixsec">${esc(g.tier)} relics <span class="cnt">${tierN[g.tier]}</span></div>` : '';
+    prevT = g.tier; return h + ixGroup(g, mode); }).join('');
+  // quick buttons for relic tier / refinement, shown when relics are on screen
+  const relicsShown = f.tier !== 'all' || f.ref !== 'all' || vis.some(g => g.tier || g.rows.some(r => D.src[r.src].tier));
+  const qbar = (key, label, vals) => `<div class="ixbar"><span class="sub">${label}</span>${[['all', 'All'], ...vals.map(v => [v, v])].map(([v, l]) =>
+    `<button class="btn sm ${f[key] === v ? 'gold' : ''}" data-ixq="${key}|${v}">${l}</button>`).join('')}</div>`;
+  const bars = relicsShown ? qbar('tier', 'Relic tier', D.tiers) + qbar('ref', 'Refinement', REFS) : '';
   const results = card('ix_res', mode === 'item' ? 'Where does it drop?' : 'What does it drop?',
     `<span class="cnt">${num(groups.length)} ${mode === 'item' ? 'items' : 'sources'} · ${num(drops)} drops</span>`,
-    (res ? `<div class="ixgrid">${res}</div>` : '<div class="empty">Nothing matches – try fewer words or remove some filters.</div>')
+    bars + (res ? `<div class="ixgrid">${res}</div>` : '<div class="empty">Nothing matches – try fewer words or remove some filters.</div>')
     + (groups.length > ixLimit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="ixMore">Show ${Math.min(IX_PAGE, groups.length - ixLimit)} more (${num(groups.length - ixLimit)} left)</button></div>` : ''), 'wide');
   return `<div class="toolbar">
       <select data-ix="mode" title="Search by" style="flex:0 1 auto">${opts([['item', 'Where does an item drop?'], ['source', 'What does a mission / enemy / relic drop?']], mode)}</select>
@@ -1252,6 +1313,7 @@ document.addEventListener('click', e => {
   if ((el = g('[data-ixfav]'))) { ixFav(el.dataset.ixfav); return; }
   if ((el = g('[data-ixtask]'))) { ixTask(el.dataset.ixtask); return; }
   if ((el = g('[data-ixopen]'))) { const k = el.dataset.ixopen; if (ixOpen.has(k)) ixOpen.delete(k); else ixOpen.add(k); render(); return; }
+  if ((el = g('[data-ixq]'))) { const [k, v] = el.dataset.ixq.split('|'); setIx(k, v); return; }
   if ((el = g('[data-ixclear]'))) { setIx(el.dataset.ixclear, IX_DEFAULT[el.dataset.ixclear]); return; }
   if ((el = g('[data-ixgo]'))) { const [m, ...n] = el.dataset.ixgo.split('|');
     S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
