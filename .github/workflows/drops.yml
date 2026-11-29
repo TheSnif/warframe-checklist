@@ -1,0 +1,39 @@
+# Checks DE's official drop tables every day and republishes data/drops.json when they change.
+name: Update drop tables
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # every day at 06:00 UTC
+  workflow_dispatch:       # "Run workflow" button on the Actions page
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: drops
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build data/drops.json
+        run: node tools/build-drops.js
+      - name: Publish if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/drops.json; then echo "Drop tables unchanged."; exit 0; fi
+          DATE=$(node -p "require('./data/drops.json').date")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/drops.json
+          git commit -m "Drop tables: data of $DATE"
+          git push
+          # pushes made with the workflow token may not start a Pages build by themselves
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

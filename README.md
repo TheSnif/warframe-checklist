@@ -15,6 +15,11 @@ Works offline once installed. Your checkmarks are saved only on your own device;
 ## Updating
 The app checks for a new version each time it opens: when one is available a green **⟳ Update** button appears at the top. You can also go to **Settings → App version → Check for updates**. The Windows app loads the online version, so it gets the same updates.
 
+## Index (drop tables)
+The **Index** tab lets you search every drop in DE's [official PC drop tables](https://warframe-web-assets.nyc3.cdn.digitaloceanspaces.com/uploads/cms/hnfvc0o3jnfvc873njb03enrf56.html): where an item drops, or what a mission / enemy / relic / bounty drops, with filters and tracked items.
+
+The data lives in `data/drops.json`, built by `tools/build-drops.js` (no dependencies). The GitHub Action *Update drop tables* (`.github/workflows/drops.yml`) runs it every day at 06:00 UTC and commits the file only when DE's tables changed. To refresh by hand: Actions → *Update drop tables* → **Run workflow**, or locally `node tools/build-drops.js`. If DE changes the page format the script stops without touching the data, and GitHub emails the repo owner about the failed run.
+
 ## Building the Windows app
 ```
 cd desktop

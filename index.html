@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.6.0">
+<meta name="app-version" content="1.7.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -142,6 +142,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .krow.skipped{opacity:.65}
 .kskip{font-size:14px}
 @media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 110px)}.kstep{margin-left:auto}.grip{display:none}}
+/* index (drop tables) */
+.ixgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.ixg{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.ixh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.ixh .r{color:var(--muted);white-space:nowrap;font-size:12.5px}
+.ixg .row{font-size:13.5px;padding:4px 0;align-items:baseline}
+.lnk{background:none;border:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.lnk:hover{color:var(--gold2);text-decoration:underline}
+button.x.star{font-size:16px;padding:0 4px 0 2px;vertical-align:-1px}
+button.x.star.on,button.x.star:hover{color:var(--gold2)}
+@media (max-width:700px){.ixgrid{grid-template-columns:1fr}}
 /* undo */
 #undoBtn{margin-left:auto}
 #undoBtn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
@@ -296,6 +307,7 @@ const ARCHON_SHARD ={Amar:['Crimson','#e05a5a'], Nira:['Amber','#e0a24a'], Borea
 const ARB_URL = 'https://browse.wf/arbys.txt';
 const NODES_URL = 'https://cdn.jsdelivr.net/npm/warframe-worldstate-data/data/solNodes.json';
 const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
+const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot:'all', ref:'all', rar:'all', min:'0', sort:'chance'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
@@ -310,12 +322,12 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], foundry:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[]};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[]};
 let S;
 function normalize(o){
   const s = Object.assign({}, def, o);
-  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})};
-  if (!['list','missions','sortie','kuva','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})};
+  if (!['list','missions','sortie','kuva','index','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -525,9 +537,191 @@ function kuvaView(){
   return bar + `<div class="grid">${main}${skip}</div>`;
 }
 
+/* ================== INDEX: official drop tables ================== */
+// data/drops.json is rebuilt daily from DE's drop tables page by a GitHub Action (tools/build-drops.js).
+const RAR_CLS = ['ok', 'ok', 'blue', 'gold', 'bad', 'bad'];
+const IX_PAGE = 30;
+let DROPS = null, dropsErr = null, dropsLoading = false, ixLimit = IX_PAGE, ixOpen = new Set(), ixMemo = null, lnMemo = null;
+
+async function loadDrops(){
+  if (DROPS || dropsLoading) return; dropsLoading = true;
+  try {
+    const d = await fetch('data/drops.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    DROPS = buildIndex(d); dropsErr = null;
+  } catch (e) { dropsErr = e.message || 'download failed'; }
+  dropsLoading = false; render();
+}
+function buildIndex(d){
+  const src = d.sources.map((s, i) => {
+    const m = d.sections[s.s] === 'Missions' && s.n.match(/^(?:Event: )?(.+?)\/(.+) \(([^()]+)\)( Extra)?$/);
+    return {i, s:s.s, n:s.n, l:s.n.toLowerCase(), c:s.c, planet:m ? m[1] : '', type:m ? m[3] : '', key:m ? (m[2] + '|' + m[1]).toLowerCase() : ''};
+  });
+  const rows = [], byItem = new Map();
+  d.sources.forEach((s, i) => {
+    // the same item listed twice in one rotation = the chances add up
+    const merged = new Map();
+    s.d.forEach(([sub, it, r, c]) => { const k = sub + '|' + it, m = merged.get(k);
+      if (m) { m.c = Math.min(100, m.c + c); if (r < m.r) m.r = r; } else merged.set(k, {src:i, sub, it, r, c}); });
+    merged.forEach(row => {
+      // enemies: chance per kill; containers with more than 100% roll several times → chance of getting at least one
+      row.c = +row.c.toFixed(4);
+      row.e = s.c == null ? row.c : s.c <= 100 ? s.c * row.c / 100 : (1 - Math.pow(1 - row.c / 100, s.c / 100)) * 100;
+      rows.push(row); (byItem.get(row.it) || byItem.set(row.it, []).get(row.it)).push(row);
+    });
+  });
+  byItem.forEach(list => list.sort((a, b) => b.e - a.e));
+  return {...d, src, rows, byItem, L:d.strings.map(s => s.toLowerCase()), idx:new Map(d.strings.map((s, i) => [s, i])),
+    itemIds:[...byItem.keys()], relicSec:d.sections.indexOf('Relics'),
+    planets:[...new Set(src.map(s => s.planet).filter(Boolean))], types:[...new Set(src.map(s => s.type).filter(Boolean))].sort()};
+}
+const pct = n => (n >= 1 ? +n.toFixed(2) : +n.toPrecision(2)) + '%';
+const subTxt = r => r.sub >= 0 ? DROPS.strings[r.sub] : '';
+
+// Nodes that are live right now (fissures, alerts, invasions, Arbitration), keyed "node|planet"
+function liveNodes(){
+  const a = arbNow(), k = wsTime + '|' + (a?.t || 0);
+  if (lnMemo?.k === k) return lnMemo.m;
+  const m = new Map(), add = (node, label) => { const x = String(node || '').match(/^(.+) \(([^()]+)\)$/); if (!x) return;
+    const key = (x[1] + '|' + x[2]).toLowerCase(); (m.get(key) || m.set(key, new Set()).get(key)).add(label); };
+  liveFissures().forEach(f => add(f.node, `${f.tier} Fissure${f.isHard ? ' (SP)' : f.isStorm ? ' (Storm)' : ''}`));
+  liveAlerts().forEach(x => add(x.mission?.node, 'Alert'));
+  liveInvasions().forEach(i => add(i.node, 'Invasion'));
+  if (a) add(a.node, 'Arbitration');
+  lnMemo = {k, m}; return m;
+}
+const liveTag = s => { const l = s.key && liveNodes().get(s.key); return l ? ` <span class="tag ok" title="Live right now">● ${esc([...l].join(', '))}</span>` : ''; };
+
+function ixGroups(){
+  const f = S.ix, D = DROPS, key = JSON.stringify(f);
+  if (ixMemo?.key === key && ixMemo.D === D) return ixMemo.res;
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean), has = s => words.every(w => s.includes(w));
+  const sec = f.sec === 'all' ? -1 : +f.sec, min = +f.min, rar = f.rar === 'all' ? -1 : +f.rar;
+  const rot = f.rot === 'all' ? '' : 'rotation ' + f.rot.toLowerCase(), ref = f.ref === 'all' ? '' : f.ref.toLowerCase();
+  const okSrc = D.src.map(s => (sec < 0 || s.s === sec) && (f.planet === 'all' || s.planet === f.planet)
+    && (f.mtype === 'all' || s.type === f.mtype) && (f.mode !== 'source' || !words.length || has(s.l)));
+  const okItem = new Map();
+  const byItem = f.mode === 'item', groups = new Map();
+  for (const r of D.rows){
+    if (!okSrc[r.src] || r.e < min || (rar >= 0 && r.r !== rar)) continue;
+    const sub = r.sub >= 0 ? D.L[r.sub] : '';
+    if ((rot && !sub.startsWith(rot)) || (ref && sub !== ref)) continue;
+    if (byItem && words.length){ let ok = okItem.get(r.it); if (ok === undefined) okItem.set(r.it, ok = has(D.L[r.it])); if (!ok) continue; }
+    const k = byItem ? r.it : r.src;
+    (groups.get(k) || groups.set(k, []).get(k)).push(r);
+  }
+  const name = k => byItem ? D.strings[k] : D.src[k].n;
+  const res = [...groups].map(([k, rows]) => ({k, id:(byItem ? 'i' : 's') + k, name:name(k), rows:rows.sort((a, b) => b.e - a.e), best:rows[0].e}));
+  if (f.sort === 'name') res.sort((a, b) => a.name.localeCompare(b.name));
+  else if (f.sort === 'order') res.sort((a, b) => byItem ? a.rows[0].src - b.rows[0].src : a.k - b.k);
+  else res.sort((a, b) => b.best - a.best || a.name.localeCompare(b.name));
+  // an exact name match goes first
+  const q = f.q.trim().toLowerCase(), ex = q ? res.findIndex(g => g.name.toLowerCase() === q) : -1;
+  if (ex > 0) res.unshift(...res.splice(ex, 1));
+  ixMemo = {key, D, res};
+  return res;
+}
+const star = name => { const on = S.ixFav.includes(name);
+  return `<button class="x star ${on ? 'on' : ''}" data-ixfav="${esc(name)}" title="${on ? 'Stop tracking' : 'Track this item'}">${on ? '★' : '☆'}</button>`; };
+function ixLine(r, mode){
+  const D = DROPS, s = D.src[r.src], sub = subTxt(r), item = D.strings[r.it];
+  const what = mode === 'item'
+    ? `<button class="lnk" data-ixgo="source|${esc(s.n)}" title="See everything this drops">${esc(s.n)}</button>${liveTag(s)}`
+    : `${star(item)}<button class="lnk" data-ixgo="item|${esc(item)}" title="See where else it drops">${esc(item)}</button>`;
+  const info = [mode === 'item' && D.sections[s.s], sub].filter(Boolean).map(esc).join(' · ');
+  const ch = s.c == null ? `<b>${pct(r.c)}</b>` : s.c > 100
+    ? `<span class="sub" title="Rolls ${+(s.c / 100).toFixed(2)} times, ${pct(r.c)} each – chance of at least one">${+(s.c / 100).toFixed(2)} rolls × ${pct(r.c)} →</span> <b>${pct(r.e)}</b>`
+    : `<span class="sub" title="Chance the enemy drops anything × chance it is this">${pct(s.c)} × ${pct(r.c)} =</span> <b>${pct(r.e)}</b>`;
+  return `<div class="row"><span>${what}${info ? `<span class="sub" style="display:block">${info}</span>` : ''}</span><span class="r"><span class="tag ${RAR_CLS[r.r]}">${D.rarity[r.r]}</span> ${ch}</span></div>`;
+}
+function ixGroup(g, mode){
+  const D = DROPS, open = ixOpen.has(g.id), n = g.rows.length, s = mode === 'source' && D.src[g.k];
+  const head = `<div class="ixh"><span><b>${esc(g.name)}</b>${s ? ` <span class="tag">${esc(D.sections[s.s])}</span>${liveTag(s)}${s.c != null ? ` <span class="sub">${s.c > 100 ? `${+(s.c / 100).toFixed(2)} rolls` : `drops something ${pct(s.c)} of the time`}</span>` : ''}` : ''}</span>
+    <span class="r">${n} ${mode === 'item' ? 'source' : 'drop'}${n > 1 ? 's' : ''}${mode === 'item' ? star(g.name) : ''}</span></div>`;
+  return `<div class="ixg">${head}${(open ? g.rows : g.rows.slice(0, 5)).map(r => ixLine(r, mode)).join('')}
+    ${n > 5 ? `<button class="btn sm" style="margin-top:6px" data-ixopen="${g.id}">${open ? 'Show less' : `Show all ${n}`}</button>` : ''}</div>`;
+}
+// Tracked items: best source, live nodes and open fissures for relics that contain them
+function favInfo(name){
+  const D = DROPS, idx = D.idx.get(name), rows = (idx != null && D.byItem.get(idx)) || [];
+  const ln = liveNodes(), live = [...new Set(rows.map(r => D.src[r.src]).filter(s => s.key && ln.has(s.key)))];
+  const tiers = [...new Set(rows.filter(r => D.src[r.src].s === D.relicSec).map(r => D.src[r.src].n.split(' ')[0]))];
+  const fis = tiers.map(t => [t, liveFissures().filter(f => f.tier === t).length]).filter(x => x[1]);
+  return {rows, live, fis};
+}
+const favLiveCount = () => DROPS ? S.ixFav.filter(n => { const i = favInfo(n); return i.live.length || i.fis.length; }).length : 0;
+function favCard(){
+  const D = DROPS, liveN = favLiveCount();
+  const body = S.ixFav.map(name => {
+    const {rows, live, fis} = favInfo(name), b = rows[0];
+    const acts = `<button class="btn sm" data-ixtask="${esc(name)}" title="Add a farming task to your checklist">＋ Checklist</button><button class="x" data-ixfav="${esc(name)}" title="Stop tracking">✕</button>`;
+    if (!b) return `<div class="row"><span><b>${esc(name)}</b> <span class="muted">– not in the current drop tables</span></span><span class="r">${acts}</span></div>`;
+    const sub = subTxt(b), s = D.src[b.src];
+    const extra = [...live.map(s => `<span class="tag ok">● ${esc(s.n)}: ${esc([...liveNodes().get(s.key)].join(', '))}</span>`),
+      ...fis.map(([t, n]) => `<span class="tag ok">● ${n} ${esc(t)} fissure${n > 1 ? 's' : ''} open</span>`)].join(' ');
+    return `<div class="row ${extra ? 'hl' : ''}"><span><button class="lnk" data-ixgo="item|${esc(name)}"><b>${esc(name)}</b></button>
+      <span class="sub" style="display:block">Best: ${esc(s.n)}${sub ? ' · ' + esc(sub) : ''} – <b>${pct(b.e)}</b> · ${rows.length} source${rows.length > 1 ? 's' : ''}</span>${extra ? `<span style="display:block;margin-top:3px">${extra}</span>` : ''}</span>
+      <span class="r">${acts}</span></div>`;
+  }).join('');
+  return card('ix_fav', 'Tracked items', `<span class="cnt">${S.ixFav.length}${liveN ? ` · ${liveN} live now` : ''}</span>`, body, 'wide');
+}
+function indexView(){
+  if (!DROPS){ loadDrops();
+    return `<div class="card">${dropsErr ? `Could not load the drop tables (${esc(dropsErr)}). <button class="btn sm" id="ixRetry">Retry</button>` : 'Loading the drop tables… (about 130 KB, only the first time)'}</div>`; }
+  const f = S.ix, D = DROPS, groups = ixGroups(), mode = f.mode;
+  const fld = (k, label, pairs) => `<label class="fld">${label}<select data-ix="${k}">${opts(pairs, f[k])}</select></label>`;
+  const menu = fld('sec', 'Category', [['all', 'All categories'], ...D.sections.map((s, i) => [String(i), s])])
+    + fld('planet', 'Planet (missions)', [['all', 'Any planet'], ...D.planets.map(p => [p, p])])
+    + fld('mtype', 'Mission type', [['all', 'Any mission'], ...D.types.map(t => [t, t])])
+    + fld('rot', 'Rotation', [['all', 'Any rotation'], ...['A', 'B', 'C'].map(x => [x, 'Rotation ' + x])])
+    + fld('ref', 'Relic refinement', [['all', 'Any refinement'], ...['Intact', 'Exceptional', 'Flawless', 'Radiant'].map(x => [x, x])])
+    + fld('rar', 'Rarity', [['all', 'Any rarity'], ...D.rarity.map((r, i) => [String(i), r])])
+    + fld('min', 'Minimum chance', [['0', 'Any'], ...[1, 5, 10, 25, 50].map(n => [String(n), '≥ ' + n + '%'])])
+    + '<hr><div class="acts"><button class="btn sm" id="ixReset">Reset filters</button></div>';
+  const label = {sec:v => D.sections[+v], planet:v => v, mtype:v => v, rot:v => 'Rotation ' + v, ref:v => v, rar:v => D.rarity[+v], min:v => '≥ ' + v + '%'};
+  const chips = Object.keys(label).filter(k => f[k] !== IX_DEFAULT[k]).map(k => [k, label[k](f[k])]);
+  const nF = chips.length;
+  if (f.q) chips.push(['q', `“${f.q}”`]);
+  // search suggestions
+  const q = f.q.trim().toLowerCase();
+  const pool = q.length < 2 ? [] : mode === 'item' ? D.itemIds.map(i => D.strings[i]) : D.src.map(s => s.n);
+  const sug = [...new Set(pool.filter(n => n.toLowerCase().includes(q)))]
+    .sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q) || a.length - b.length).slice(0, 15);
+  const drops = groups.reduce((n, g) => n + g.rows.length, 0);
+  const res = groups.slice(0, ixLimit).map(g => ixGroup(g, mode)).join('');
+  const results = card('ix_res', mode === 'item' ? 'Where does it drop?' : 'What does it drop?',
+    `<span class="cnt">${num(groups.length)} ${mode === 'item' ? 'items' : 'sources'} · ${num(drops)} drops</span>`,
+    (res ? `<div class="ixgrid">${res}</div>` : '<div class="empty">Nothing matches – try fewer words or remove some filters.</div>')
+    + (groups.length > ixLimit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="ixMore">Show ${Math.min(IX_PAGE, groups.length - ixLimit)} more (${num(groups.length - ixLimit)} left)</button></div>` : ''), 'wide');
+  return `<div class="toolbar">
+      <select data-ix="mode" title="Search by" style="flex:0 1 auto">${opts([['item', 'Where does an item drop?'], ['source', 'What does a mission / enemy / relic drop?']], mode)}</select>
+      <input type="search" id="ixq" class="grow" list="ixSug" autocomplete="off" placeholder="${mode === 'item' ? '🔍 Item, e.g. Serration, Lith G14, Neurodes…' : '🔍 Source, e.g. Apollodorus, Axi A1 Relic, Arbitrations…'}" value="${esc(f.q)}">
+      <datalist id="ixSug">${sug.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      ${dd('ixf', 'Filters' + (nF ? ` (${nF})` : ''), menu, true)}
+      <select data-ix="sort" title="Sort by" style="flex:0 1 auto">${opts([['chance', 'Highest chance first'], ['name', 'Name A–Z'], ['order', 'Game order (planets)']], f.sort)}</select>
+    </div>
+    ${chips.length ? `<div class="chips">${chips.map(([k, l]) => `<span class="chip">${esc(l)}<button data-ixclear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
+    <div class="grid">${S.ixFav.length ? favCard() : ''}${results}</div>
+    <div class="status" style="margin-top:10px">${S.ixFav.length ? '' : 'Tip: press ☆ on an item to track it – you will see its best source and when it is live. · '}Drop data of <b>${esc(D.date)}</b> from the
+      <a href="https://warframe-web-assets.nyc3.cdn.digitaloceanspaces.com/uploads/cms/hnfvc0o3jnfvc873njb03enrf56.html" target="_blank" rel="noopener">official Warframe PC drop tables</a> (checked for changes every day). Enemy chances are per kill.</div>`;
+}
+function ixFav(name){
+  const on = S.ixFav.includes(name);
+  remember(`${on ? 'Stopped tracking' : 'Tracking'} ${name}`);
+  S.ixFav = on ? S.ixFav.filter(n => n !== name) : [...S.ixFav, name]; save(); render();
+}
+function ixTask(name){
+  const t = `Farm ${name}`;
+  if (S.custom.some(c => c.name === t)) return toast(`“${t}” is already in your checklist`, false);
+  const b = favInfo(name).rows[0], s = b && DROPS.src[b.src];
+  remember(`Added “${t}” to the checklist`);
+  S.custom.push({id:'c' + Date.now(), name:t, desc:b ? `Best: ${s.n}${subTxt(b) ? ' · ' + subTxt(b) : ''} – ${pct(b.e)}` : '', reset:'manual', hours:24, grp:'personal'});
+  save(); render();
+}
+const setIx = (k, v) => { S.ix[k] = v; ixLimit = IX_PAGE; save(); render(); };
+
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','foundry','rules','views'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','foundry','rules','views','ixFav'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -813,19 +1007,19 @@ function checkAlertNotifs(){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
+const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['index','Index'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
   const pend = pendingCount(), hl = hlCount();
-  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending();
+  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending(), ix = favLiveCount();
   const badge = k => k==='list' && pend ? `<span class="badge">${pend}</span>` : k==='missions' && hl ? `<span class="badge blue">🎯${hl}</span>`
-    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : '';
+    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : k==='index' && ix ? `<span class="badge blue">● ${ix}</span>` : '';
   document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${badge(k)}</button>`).join('');
   document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : k==='missions' && hl ? `${l} (${hl} highlighted)`
-    : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : l]), S.tab);
+    : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : k==='index' && ix ? `${l} (${ix} tracked live)` : l]), S.tab);
   const v = document.getElementById('view');
-  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView()
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
     : S.tab === 'world' ? worldView() : S.tab === 'foundry' ? foundryView() : settingsView();
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
@@ -995,6 +1189,15 @@ document.addEventListener('click', e => {
   if (e.target.id === 'kuvaSort'){ remember('Sorted Kuva vendors by most Kuva'); S.kuvaOrder = []; save(); render(); return; }
   if ((el = g('[data-kuva]'))) { const [id, d] = el.dataset.kuva.split('|'), v = KUVA_VENDORS.find(x => x.id === id), n = kuvaN(v);
     setKuva(id, d === 'all' ? (n >= v.max ? 0 : v.max) : n + (+d)); return; }
+  if ((el = g('[data-ixfav]'))) { ixFav(el.dataset.ixfav); return; }
+  if ((el = g('[data-ixtask]'))) { ixTask(el.dataset.ixtask); return; }
+  if ((el = g('[data-ixopen]'))) { const k = el.dataset.ixopen; if (ixOpen.has(k)) ixOpen.delete(k); else ixOpen.add(k); render(); return; }
+  if ((el = g('[data-ixclear]'))) { setIx(el.dataset.ixclear, IX_DEFAULT[el.dataset.ixclear]); return; }
+  if ((el = g('[data-ixgo]'))) { const [m, ...n] = el.dataset.ixgo.split('|');
+    S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  if (e.target.id === 'ixMore'){ ixLimit += IX_PAGE; render(); return; }
+  if (e.target.id === 'ixReset'){ S.ix = {...IX_DEFAULT, q:S.ix.q, mode:S.ix.mode, sort:S.ix.sort}; ixLimit = IX_PAGE; openDD = null; save(); render(); return; }
+  if (e.target.id === 'ixRetry'){ dropsErr = null; render(); return; }
   if ((el = g('[data-step]'))) { e.preventDefault(); const [tid, oid, i, n] = el.dataset.step.split('|'); toggleStep(tid, oid, +i, +n); return; }
   if (e.target.id === 'goRules'){ delete S.collapsed.m_rules; save(); render(); document.querySelector('[data-coll=m_rules]')?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
   if ((el = g('[data-delrule]'))) { if (confirm('Delete this highlight rule?')){ remember('Deleted a highlight rule'); S.rules = S.rules.filter(r => r.id !== el.dataset.delrule); save(); render(); } return; }
@@ -1047,11 +1250,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') setF('q', e.target.value);
+  if (e.target.id === 'ixq') setIx('q', e.target.value);
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'tabSel'){ S.tab = t.value; save(); render(); return; }
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
+  if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.id === 'viewSel' && t.value){ const v = [...BUILTIN_VIEWS, ...S.views].find(x => x.id === t.value); if (v){ S.f = {...F_DEFAULT, ...v.f}; S.view = v.id; save(); render(); } return; }
   if (t.dataset.wf){ S.wf[t.dataset.wf] = t.value; save(); render(); return; }
   if (t.dataset.wsec){ if (t.checked) delete S.worldHide[t.dataset.wsec]; else S.worldHide[t.dataset.wsec] = 1; save(); render(); return; }
