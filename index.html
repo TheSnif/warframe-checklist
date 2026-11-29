@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.4.0">
+<meta name="app-version" content="1.5.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -122,6 +122,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .rulebox select,.rulebox input[type=text]{width:100%}
 .badge.blue{background:var(--blue)}
 #updBtn{border-color:var(--ok);color:var(--ok)}
+/* kuva vendors */
+.krow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.krow:last-of-type{border-bottom:none}
+.krow .t{flex:1;min-width:0}
+.krow.done .t b{text-decoration:line-through;color:var(--muted)}
+.krank{color:var(--gold);font-weight:700;min-width:28px}
+.kstep{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.kstep b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.ktot{min-width:90px;text-align:right;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+@media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 40px)}.kstep{margin-left:40px}.ktot{margin-left:auto}}
 /* install guide */
 .modal{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -204,7 +214,6 @@ const DEFAULT_TASKS = [
   {id:'d_holdfasts',cat:'daily', grp:'progress', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
   {id:'d_simaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
   {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
-  {id:'d_acrithis',cat:'daily',  grp:'vendors',  reset:'daily',  name:'Acrithis (Duviri) – daily wares', desc:'Check today\'s offers'},
   {id:'d_darvo',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Darvo\'s Deal', desc:'Check today\'s discount'},
   {id:'d_alerts',  cat:'daily',  grp:'missions', reset:'daily',  name:'Check Alerts and Invasions', desc:'See the Missions tab'},
   {id:'d_foundry', cat:'daily',  grp:'routine',  reset:'daily',  name:'Collect from Foundry', desc:'Claim finished builds and start new ones'},
@@ -223,10 +232,10 @@ const DEFAULT_TASKS = [
   {id:'w_clem',    cat:'weekly', grp:'missions', reset:'weekly', name:'Help Clem', desc:'Clem\'s weekly mission'},
   {id:'w_helminth',cat:'weekly', grp:'progress', reset:'weekly', name:'Helminth – Invigorations', desc:'New invigorations every week'},
   {id:'w_teshin',  cat:'weekly', grp:'vendors',  reset:'weekly', name:'Teshin – Steel Path Honors', desc:'Rotating item (see World tab)'},
-  {id:'w_palla',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Palladino (Iron Wake) – Riven', desc:'Weekly Riven'},
-  {id:'w_yonta',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Archimedean Yonta – Kuva', desc:'Weekly Kuva offer'},
+  {id:'w_palla',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Palladino (Iron Wake) – Riven', desc:'Weekly Riven (Kuva: see Kuva tab)'},
   {id:'w_bird3',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Bird 3 – Archon Shard', desc:'Weekly shard in the Sanctum'},
-  {id:'w_acrithisw',cat:'weekly',grp:'vendors',  reset:'weekly', name:'Acrithis – weekly offers', desc:'Duviri'},
+  {id:'w_acrithisw',cat:'weekly',grp:'vendors',  reset:'weekly', name:'Acrithis (Duviri) – weekly offers', desc:'Weekly rotation in the Dormizone (Kuva: see Kuva tab)'},
+  {id:'w_nightcap',cat:'weekly', grp:'vendors',  reset:'weekly', name:'Nightcap (Fortuna) – weekly wares', desc:'Ayatan Chattraka Sculpture (1/week), Vapor Specters (7/week) for Fergolyte'},
   // --- Events / rotating vendors
   {id:'e_baro',    cat:'event',  grp:'vendors',  reset:'baro',   name:'Baro Ki\'Teer', desc:'Every 2 weeks, on Friday, for 48h'},
   {id:'e_varzia',  cat:'event',  grp:'vendors',  reset:'weekly', name:'Varzia – Prime Resurgence', desc:'Check the available Primes'},
@@ -251,7 +260,20 @@ const BUILTIN_VIEWS = [
 const WORLD_SECTIONS = [['nightwave','Nightwave'],['baro','Baro Ki\'Teer'],
   ['varzia','Varzia'],['vendors','Rotating vendors'],['cycles','Cycles']];
 const MISSION_SECTIONS = ['m_fissures','m_alerts','m_arb','m_invasions','m_rules'];
-const ARCHON_SHARD = {Amar:['Crimson','#e05a5a'], Nira:['Amber','#e0a24a'], Boreal:['Azure','#5aa9e0']};
+// Weekly-capped Kuva vendors (Warframe wiki, Update 44.1). amount = Kuva per purchase, max = purchases per week.
+const KUVA_VENDORS = [
+  {id:'k_teshin',   name:'Teshin',            where:'Conclave room – any Relay',                 amount:10000, max:25, cost:'15 Steel Essence',              unlock:'The Steel Path'},
+  {id:'k_hunhow',   name:'Hunhow',            where:'Pontis Tower',                              amount:17000, max:3,  cost:'35 Crimson Talent + 35 Emerald Talent', unlock:'Jade Shadows: Constellations'},
+  {id:'k_acrithis', name:'Acrithis',          where:'Dormizone (Duviri)',                        amount:14000, max:3,  cost:'25 Scuttler Husks',             unlock:'The Hex quest',
+    extra:'+10,000 for 10 Pathos Clamps when it is in her weekly rotation'},
+  {id:'k_melica',   name:'Cephalon Melica',   where:'Yuvan Peak (Earth) or the Chrysalith',      amount:10500, max:4,  cost:'150 Entropic Kuva',             unlock:'Angels of the Zariman + Whispers in the Walls'},
+  {id:'k_flare',    name:'Flare',             where:'Höllvania Central Mall',                    amount:14000, max:3,  cost:'100 Beating Heartstrings',      unlock:'The Hex rank 4 (Hot & Fresh)'},
+  {id:'k_nightcap', name:'Nightcap',          where:'Fortuna (vent near the entrance)',          amount:14000, max:3,  cost:'75 Fergolyte',                  unlock:'Nightcap rank 3 (Seeker)'},
+  {id:'k_zorba',    name:'Aspirant Zorba',    where:'Relays',                                    amount:6000,  max:7,  cost:'500 Atramentum',                unlock:''},
+  {id:'k_yonta',    name:'Archimedean Yonta', where:'Chrysalith (Zariman)',                      amount:35000, max:1,  cost:'5 Voidplume Pinions',           unlock:'Angels of the Zariman'},
+  {id:'k_palladino',name:'Palladino',         where:'Iron Wake (Earth)',                         amount:35000, max:1,  cost:'10 Riven Slivers',              unlock:'Chains of Harrow'},
+].sort((a, b) => b.amount*b.max - a.amount*a.max);   // most Kuva per week first
+const ARCHON_SHARD ={Amar:['Crimson','#e05a5a'], Nira:['Amber','#e0a24a'], Boreal:['Azure','#5aa9e0']};
 const ARB_URL = 'https://browse.wf/arbys.txt';
 const NODES_URL = 'https://cdn.jsdelivr.net/npm/warframe-worldstate-data/data/solNodes.json';
 const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
@@ -269,12 +291,12 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], foundry:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}};
 let S;
 function normalize(o){
   const s = Object.assign({}, def, o);
   s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})};
-  if (!['list','missions','sortie','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
+  if (!['list','missions','sortie','kuva','world','foundry','settings'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -412,6 +434,38 @@ function stepsCard(key, title, taskId, obj, steps, header){
     `<div class="status" style="margin-top:8px">${taskDone ? '✓ Marked as done in your Checklist' : 'Tick all missions to mark it done in your Checklist.'}</div>`)
     .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done/steps.length*100}%"></i></div>`);
 }
+/* ================== KUVA VENDORS ================== */
+const kuvaN = v => { const k = S.kuva[v.id]; return k && k.at >= boundary('weekly') ? k.n : 0; };
+const kuvaVisible = () => KUVA_VENDORS.filter(v => !S.hidden[v.id]);
+const kuvaPending = () => kuvaVisible().filter(v => kuvaN(v) < v.max).length;
+const num = n => n.toLocaleString('en');
+function setKuva(id, n){
+  const v = KUVA_VENDORS.find(x => x.id === id);
+  S.kuva[id] = {n:Math.max(0, Math.min(v.max, n)), at:Date.now()}; save(); render();
+}
+function kuvaView(){
+  const vis = kuvaVisible();
+  const got = vis.reduce((s, v) => s + kuvaN(v)*v.amount, 0), total = vis.reduce((s, v) => s + v.max*v.amount, 0);
+  const menu = KUVA_VENDORS.map(v => `<label class="chk"><input type="checkbox" data-khide="${v.id}" ${S.hidden[v.id]?'':'checked'}> ${esc(v.name)} <span class="muted">(${num(v.amount*v.max)})</span></label>`).join('')
+    + '<hr><div class="sub">Untick the vendors you haven’t unlocked yet.</div>';
+  const rows = vis.map((v, i) => {
+    const n = kuvaN(v), full = n >= v.max;
+    return `<div class="krow ${full?'done':''}">
+      <span class="krank">#${i+1}</span>
+      <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>
+        <span class="sub" style="display:block">${v.max > 1 ? `${v.max} × ` : ''}${num(v.amount)} Kuva for ${esc(v.cost)}${v.max > 1 ? ' each' : ''}${v.unlock ? ` · needs ${esc(v.unlock)}` : ''}${v.extra ? `<br>${esc(v.extra)}` : ''}</span></span>
+      <span class="kstep">${v.max > 1 ? `<button class="btn sm" data-kuva="${v.id}|-1" title="One less">−</button><b>${n}/${v.max}</b><button class="btn sm" data-kuva="${v.id}|1" title="One more">+</button>` : ''}
+        <button class="btn sm ${full?'gold':''}" data-kuva="${v.id}|all" title="${full?'Reset':'Bought all'}">${full ? '✓ Done' : '✓ All'}</button></span>
+      <span class="ktot">${num(v.amount*v.max)}<span class="sub" style="display:block">${n && !full ? num(n*v.amount)+' so far' : 'per week'}</span></span>
+    </div>`; }).join('');
+  return `<div class="toolbar">${dd('kuvaVendors', `Vendors (${vis.length}/${KUVA_VENDORS.length})`, menu)}</div>
+    <div class="grid">${card('kuva', 'Weekly Kuva vendors',
+      `<span class="cnt">${num(got)} / ${num(total)} Kuva · resets in <span data-exp="${nextReset('weekly')}">${fmt(nextReset('weekly')-Date.now())}</span></span>`,
+      (rows || '<div class="empty">All vendors are hidden – use the Vendors menu.</div>')
+      + '<div class="status" style="margin-top:8px">Sorted by Kuva per week. Amounts from the <a href="https://wiki.warframe.com/w/Kuva" target="_blank" rel="noopener">Warframe wiki</a> (Update 44.1) – DE may change them.</div>', 'wide')
+      .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${total ? got/total*100 : 0}%"></i></div>`)}</div>`;
+}
+
 function sortieView(){
   if (!WS) return `<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div>`;
   const c = [], so = WS.sortie, ah = WS.archonHunt;
@@ -672,19 +726,19 @@ function checkAlertNotifs(){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
+const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['world','World (live)'],['foundry','Foundry & Timers'],['settings','Settings']];
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
   const pend = pendingCount(), hl = hlCount();
-  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length;
+  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending();
   const badge = k => k==='list' && pend ? `<span class="badge">${pend}</span>` : k==='missions' && hl ? `<span class="badge blue">🎯${hl}</span>`
-    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : '';
+    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : '';
   document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${badge(k)}</button>`).join('');
   document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : k==='missions' && hl ? `${l} (${hl} highlighted)`
-    : k==='sortie' && sx ? `${l} (${sx} to do)` : l]), S.tab);
+    : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : l]), S.tab);
   const v = document.getElementById('view');
-  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView()
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView()
     : S.tab === 'world' ? worldView() : S.tab === 'foundry' ? foundryView() : settingsView();
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
@@ -847,6 +901,8 @@ document.addEventListener('click', e => {
   if ((el = g('[data-wsecall]'))) { S.worldHide = el.dataset.wsecall === '1' ? {} : Object.fromEntries(WORLD_SECTIONS.map(([k]) => [k,1])); save(); render(); return; }
   if ((el = g('[data-delf]'))) { S.foundry = S.foundry.filter(f => f.id !== el.dataset.delf); save(); render(); return; }
   if ((el = g('[data-delc]'))) { S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; save(); render(); return; }
+  if ((el = g('[data-kuva]'))) { const [id, d] = el.dataset.kuva.split('|'), v = KUVA_VENDORS.find(x => x.id === id), n = kuvaN(v);
+    setKuva(id, d === 'all' ? (n >= v.max ? 0 : v.max) : n + (+d)); return; }
   if ((el = g('[data-step]'))) { e.preventDefault(); const [tid, oid, i, n] = el.dataset.step.split('|'); toggleStep(tid, oid, +i, +n); return; }
   if (e.target.id === 'goRules'){ delete S.collapsed.m_rules; save(); render(); document.querySelector('[data-coll=m_rules]')?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
   if ((el = g('[data-delrule]'))) { if (confirm('Delete this highlight rule?')){ S.rules = S.rules.filter(r => r.id !== el.dataset.delrule); save(); render(); } return; }
@@ -912,6 +968,7 @@ document.addEventListener('change', e => {
   if (t.id === 'mShow'){ S.wf.show = t.value; save(); render(); return; }
   if (t.dataset.ruleon){ const r = S.rules.find(r => r.id === t.dataset.ruleon); r.on = t.checked; save(); render(); return; }
   if (t.dataset.hide){ if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); render(); }
+  if (t.dataset.khide){ if (t.checked) delete S.hidden[t.dataset.khide]; else S.hidden[t.dataset.khide] = 1; save(); render(); return; }
   if (t.id === 'kw'){ S.keywords = t.value.split(',').map(s=>s.trim()).filter(Boolean); save(); }
   if (t.id === 'plat'){ S.platform = t.value; save(); WS = null; fetchWS(); }
   if (t.id === 'fPreset' && t.value){ document.getElementById('fH').value = t.value; document.getElementById('fName').value = t.selectedOptions[0].text.replace(/ \(\d+h\)$/, ''); }

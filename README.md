@@ -1,6 +1,6 @@
 # CheckFrame
 
-A daily / weekly checklist for Warframe that resets itself at the right time, with live world state (Sortie, Archon Hunt, Arbitrations, alerts, Nightwave, Baro Ki'Teer, Varzia, Teshin, cycles, invasions, fissures), highlight rules and foundry timers.
+A daily / weekly checklist for Warframe that resets itself at the right time, with live world state (Sortie, Archon Hunt, Arbitrations, alerts, Nightwave, Baro Ki'Teer, Varzia, Teshin, cycles, invasions, fissures), all 9 weekly Kuva vendors sorted by Kuva per week, highlight rules and foundry timers.
 
 **Open the app:** https://thesnif.github.io/warframe-checklist/
 
