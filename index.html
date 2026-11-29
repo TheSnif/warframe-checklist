@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.5.0">
+<meta name="app-version" content="1.6.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -131,7 +131,24 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .kstep{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .kstep b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
 .ktot{min-width:90px;text-align:right;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
-@media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 40px)}.kstep{margin-left:40px}.ktot{margin-left:auto}}
+.kmove{display:flex;align-items:center;gap:2px;color:var(--muted)}
+.kmove .x{font-size:11px;padding:2px 3px}
+.kmove .x:disabled{opacity:.25;cursor:default}
+.grip{cursor:grab;font-size:16px;padding:0 4px;user-select:none}
+.krow[draggable=true]:active .grip{cursor:grabbing}
+.krow.dragging{opacity:.4}
+.krow.dropbefore{box-shadow:inset 0 3px 0 var(--gold)}
+.krow.dropafter{box-shadow:inset 0 -3px 0 var(--gold)}
+.krow.skipped{opacity:.65}
+.kskip{font-size:14px}
+@media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 110px)}.kstep{margin-left:auto}.grip{display:none}}
+/* undo */
+#undoBtn{margin-left:auto}
+#undoBtn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--panel);border:1px solid var(--gold);border-radius:10px;
+  padding:8px 10px 8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #000c;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}
+#toast span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* install guide */
 .modal{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -182,10 +199,12 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px
     <div class="navrow">
       <nav class="tabs" id="tabs"></nav>
       <select id="tabSel" aria-label="Section"></select>
+      <button class="btn sm" id="undoBtn" disabled title="Nothing to undo">↶ Undo</button>
     </div>
   </div>
 </header>
 <main id="view"></main>
+<div id="toast" role="status" hidden></div>
 <div class="modal" id="instDlg" hidden>
   <div class="mbox" role="dialog" aria-label="Install CheckFrame">
     <h2>Install CheckFrame <button class="x" id="instClose" title="Close">✕</button></h2>
@@ -291,7 +310,7 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], foundry:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[]};
 let S;
 function normalize(o){
   const s = Object.assign({}, def, o);
@@ -360,6 +379,7 @@ function isDone(t){
 }
 function toggle(id){
   const t = allTasks().find(x => x.id === id);
+  remember(`${isDone(t) ? 'Unticked' : 'Ticked'} “${t.name}”`);
   if (isDone(t)) delete S.checked[id]; else S.checked[id] = Date.now();
   save(); render();
 }
@@ -436,34 +456,100 @@ function stepsCard(key, title, taskId, obj, steps, header){
 }
 /* ================== KUVA VENDORS ================== */
 const kuvaN = v => { const k = S.kuva[v.id]; return k && k.at >= boundary('weekly') ? k.n : 0; };
-const kuvaVisible = () => KUVA_VENDORS.filter(v => !S.hidden[v.id]);
+// The user's own order (S.kuvaOrder); vendors not placed yet fall back to "most Kuva first".
+function kuvaOrdered(){
+  const idx = id => { const i = (S.kuvaOrder || []).indexOf(id); return i < 0 ? 1e9 : i; };
+  return [...KUVA_VENDORS].sort((a, b) => idx(a.id) - idx(b.id) || b.amount*b.max - a.amount*a.max);
+}
+const kuvaVisible = () => kuvaOrdered().filter(v => !S.hidden[v.id]);   // "skipped" vendors use S.hidden
 const kuvaPending = () => kuvaVisible().filter(v => kuvaN(v) < v.max).length;
 const num = n => n.toLocaleString('en');
+const kName = id => KUVA_VENDORS.find(x => x.id === id).name;
 function setKuva(id, n){
-  const v = KUVA_VENDORS.find(x => x.id === id);
-  S.kuva[id] = {n:Math.max(0, Math.min(v.max, n)), at:Date.now()}; save(); render();
+  const v = KUVA_VENDORS.find(x => x.id === id), m = Math.max(0, Math.min(v.max, n)), was = kuvaN(v);
+  if (m === was) return;
+  remember(`${v.name}: ${was}/${v.max} → ${m}/${v.max}`);
+  S.kuva[id] = {n:m, at:Date.now()}; save(); render();
 }
-function kuvaView(){
-  const vis = kuvaVisible();
-  const got = vis.reduce((s, v) => s + kuvaN(v)*v.amount, 0), total = vis.reduce((s, v) => s + v.max*v.amount, 0);
-  const menu = KUVA_VENDORS.map(v => `<label class="chk"><input type="checkbox" data-khide="${v.id}" ${S.hidden[v.id]?'':'checked'}> ${esc(v.name)} <span class="muted">(${num(v.amount*v.max)})</span></label>`).join('')
-    + '<hr><div class="sub">Untick the vendors you haven’t unlocked yet.</div>';
-  const rows = vis.map((v, i) => {
-    const n = kuvaN(v), full = n >= v.max;
-    return `<div class="krow ${full?'done':''}">
+// Move a vendor up/down among the active ones, or drop it before another vendor
+function moveKuva(id, delta, beforeId){
+  const active = kuvaVisible().map(v => v.id), skipped = kuvaOrdered().filter(v => S.hidden[v.id]).map(v => v.id);
+  const from = active.indexOf(id); if (from < 0) return;
+  active.splice(from, 1);
+  let to = beforeId !== undefined ? (beforeId === null ? active.length : active.indexOf(beforeId)) : from + delta;
+  to = Math.max(0, Math.min(active.length, to));
+  if (to === from && beforeId === undefined) { active.splice(from, 0, id); return; }
+  active.splice(to, 0, id);
+  remember(`Moved ${kName(id)}`);
+  S.kuvaOrder = [...active, ...skipped]; save(); render();
+}
+function skipKuva(id, skip){
+  remember(`${skip ? 'Skipped' : 'Restored'} ${kName(id)}`);
+  if (skip) S.hidden[id] = 1; else delete S.hidden[id];
+  save(); render();
+}
+function kuvaRow(v, i, skipped){
+  const n = kuvaN(v), full = n >= v.max;
+  const detail = `<span class="sub" style="display:block">${v.max > 1 ? `${v.max} × ` : ''}${num(v.amount)} Kuva for ${esc(v.cost)}${v.max > 1 ? ' each' : ''}${v.unlock ? ` · needs ${esc(v.unlock)}` : ''}${v.extra ? `<br>${esc(v.extra)}` : ''}</span>`;
+  if (skipped) return `<div class="krow skipped">
+      <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>${detail}</span>
+      <span class="ktot">${num(v.amount*v.max)}<span class="sub" style="display:block">per week</span></span>
+      <button class="btn sm" data-kskip="${v.id}|0" title="Put it back in my list">↩ Restore</button></div>`;
+  return `<div class="krow ${full?'done':''}" draggable="true" data-kid="${v.id}">
+      <span class="kmove"><span class="grip" title="Drag to reorder">⠿</span>
+        <button class="x" data-kmove="${v.id}|-1" title="Move up" ${i===0?'disabled':''}>▲</button>
+        <button class="x" data-kmove="${v.id}|1" title="Move down">▼</button></span>
       <span class="krank">#${i+1}</span>
-      <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>
-        <span class="sub" style="display:block">${v.max > 1 ? `${v.max} × ` : ''}${num(v.amount)} Kuva for ${esc(v.cost)}${v.max > 1 ? ' each' : ''}${v.unlock ? ` · needs ${esc(v.unlock)}` : ''}${v.extra ? `<br>${esc(v.extra)}` : ''}</span></span>
+      <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>${detail}</span>
       <span class="kstep">${v.max > 1 ? `<button class="btn sm" data-kuva="${v.id}|-1" title="One less">−</button><b>${n}/${v.max}</b><button class="btn sm" data-kuva="${v.id}|1" title="One more">+</button>` : ''}
         <button class="btn sm ${full?'gold':''}" data-kuva="${v.id}|all" title="${full?'Reset':'Bought all'}">${full ? '✓ Done' : '✓ All'}</button></span>
       <span class="ktot">${num(v.amount*v.max)}<span class="sub" style="display:block">${n && !full ? num(n*v.amount)+' so far' : 'per week'}</span></span>
-    </div>`; }).join('');
-  return `<div class="toolbar">${dd('kuvaVendors', `Vendors (${vis.length}/${KUVA_VENDORS.length})`, menu)}</div>
-    <div class="grid">${card('kuva', 'Weekly Kuva vendors',
+      <button class="x kskip" data-kskip="${v.id}|1" title="Not useful for me – move to Skipped">✕</button>
+    </div>`;
+}
+function kuvaView(){
+  const vis = kuvaVisible(), skipped = kuvaOrdered().filter(v => S.hidden[v.id]);
+  const got = vis.reduce((s, v) => s + kuvaN(v)*v.amount, 0), total = vis.reduce((s, v) => s + v.max*v.amount, 0);
+  const custom = (S.kuvaOrder || []).length > 0;
+  const bar = `<div class="toolbar">
+      <span class="status grow">${custom ? '✎ Your custom order' : '★ Sorted by most Kuva per week'} · drag <b>⠿</b> or use ▲▼ to reorder · ✕ moves a vendor to <i>Skipped</i></span>
+      ${custom ? '<button class="btn" id="kuvaSort">↺ Sort by most Kuva</button>' : ''}
+    </div>`;
+  const main = card('kuva', 'My Kuva vendors',
       `<span class="cnt">${num(got)} / ${num(total)} Kuva · resets in <span data-exp="${nextReset('weekly')}">${fmt(nextReset('weekly')-Date.now())}</span></span>`,
-      (rows || '<div class="empty">All vendors are hidden – use the Vendors menu.</div>')
-      + '<div class="status" style="margin-top:8px">Sorted by Kuva per week. Amounts from the <a href="https://wiki.warframe.com/w/Kuva" target="_blank" rel="noopener">Warframe wiki</a> (Update 44.1) – DE may change them.</div>', 'wide')
-      .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${total ? got/total*100 : 0}%"></i></div>`)}</div>`;
+      `<div id="klist">${vis.map((v, i) => kuvaRow(v, i, false)).join('') || '<div class="empty">No vendors in your list – restore some from Skipped.</div>'}</div>`
+      + '<div class="status" style="margin-top:8px">Amounts from the <a href="https://wiki.warframe.com/w/Kuva" target="_blank" rel="noopener">Warframe wiki</a> (Update 44.1) – DE may change them.</div>', 'wide')
+    .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${total ? got/total*100 : 0}%"></i></div>`);
+  const skip = skipped.length ? card('kuva_skip', 'Skipped', `<span class="cnt">${skipped.length} · not counted in totals</span>`,
+      skipped.map(v => kuvaRow(v, 0, true)).join(''), 'wide') : '';
+  return bar + `<div class="grid">${main}${skip}</div>`;
+}
+
+/* ================== UNDO ================== */
+// Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','foundry','rules','views'];
+const undoStack = [];
+let toastTimer = null;
+function remember(label){
+  undoStack.push({label, snap:JSON.stringify(Object.fromEntries(UNDO_KEYS.map(k => [k, S[k]])))});
+  if (undoStack.length > 50) undoStack.shift();
+  toast(label, true);
+}
+function undo(){
+  const u = undoStack.pop(); if (!u) return;
+  Object.assign(S, JSON.parse(u.snap)); save(); render();
+  toast(`Undone: ${u.label}`, false);
+}
+function toast(text, canUndo){
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${esc(text)}</span>${canUndo ? '<button class="btn sm gold" data-undo="1">↶ Undo</button>' : ''}`;
+  t.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, canUndo ? 7000 : 2500);
+  updateUndoBtn();
+}
+function updateUndoBtn(){
+  const b = document.getElementById('undoBtn'), last = undoStack[undoStack.length - 1];
+  b.disabled = !last; b.title = last ? `Undo: ${last.label} (Ctrl+Z)` : 'Nothing to undo';
 }
 
 function sortieView(){
@@ -483,6 +569,7 @@ function sortieView(){
 }
 function toggleStep(taskId, objId, i, n){
   const keys = [...Array(n).keys()].map(k => `${objId}:${k}`);
+  remember(`${taskId === 'd_sortie' ? 'Sortie' : 'Archon Hunt'} mission ${i+1}`);
   if (S.checked[taskId] && isDone(DEFAULT_TASKS.find(t => t.id === taskId))){
     // task was done: untick it and keep the other missions ticked
     delete S.checked[taskId]; keys.forEach(k => S.steps[k] = 1); delete S.steps[`${objId}:${i}`];
@@ -896,24 +983,29 @@ document.addEventListener('click', e => {
     keys.forEach(k => { if (allC) delete S.collapsed[k]; else S.collapsed[k] = 1; }); save(); render(); return;
   }
   if ((el = g('[data-toggle]'))) { e.preventDefault(); toggle(el.dataset.toggle); return; }
-  if ((el = g('[data-nw]'))) { e.preventDefault(); const id = el.dataset.nw; if (S.nw[id]) delete S.nw[id]; else S.nw[id] = 1; save(); render(); return; }
+  if ((el = g('[data-nw]'))) { e.preventDefault(); const id = el.dataset.nw, ch = (WS?.nightwave?.activeChallenges||[]).find(x => x.id === id);
+    remember(`${S.nw[id] ? 'Unticked' : 'Ticked'} Nightwave “${ch?.title || 'challenge'}”`); if (S.nw[id]) delete S.nw[id]; else S.nw[id] = 1; save(); render(); return; }
   if ((el = g('[data-clear]'))) { const k = el.dataset.clear; setF(k, k === 'q' ? '' : 'all'); return; }
   if ((el = g('[data-wsecall]'))) { S.worldHide = el.dataset.wsecall === '1' ? {} : Object.fromEntries(WORLD_SECTIONS.map(([k]) => [k,1])); save(); render(); return; }
-  if ((el = g('[data-delf]'))) { S.foundry = S.foundry.filter(f => f.id !== el.dataset.delf); save(); render(); return; }
-  if ((el = g('[data-delc]'))) { S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; save(); render(); return; }
+  if ((el = g('[data-delf]'))) { remember(`Removed timer “${S.foundry.find(f => f.id === el.dataset.delf)?.name}”`); S.foundry = S.foundry.filter(f => f.id !== el.dataset.delf); save(); render(); return; }
+  if ((el = g('[data-delc]'))) { remember(`Deleted task “${S.custom.find(t => t.id === el.dataset.delc)?.name}”`); S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; save(); render(); return; }
+  if ((el = g('[data-undo]')) || e.target.id === 'undoBtn') { undo(); return; }
+  if ((el = g('[data-kmove]'))) { const [id, d] = el.dataset.kmove.split('|'); moveKuva(id, +d); return; }
+  if ((el = g('[data-kskip]'))) { const [id, s] = el.dataset.kskip.split('|'); skipKuva(id, s === '1'); return; }
+  if (e.target.id === 'kuvaSort'){ remember('Sorted Kuva vendors by most Kuva'); S.kuvaOrder = []; save(); render(); return; }
   if ((el = g('[data-kuva]'))) { const [id, d] = el.dataset.kuva.split('|'), v = KUVA_VENDORS.find(x => x.id === id), n = kuvaN(v);
     setKuva(id, d === 'all' ? (n >= v.max ? 0 : v.max) : n + (+d)); return; }
   if ((el = g('[data-step]'))) { e.preventDefault(); const [tid, oid, i, n] = el.dataset.step.split('|'); toggleStep(tid, oid, +i, +n); return; }
   if (e.target.id === 'goRules'){ delete S.collapsed.m_rules; save(); render(); document.querySelector('[data-coll=m_rules]')?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
-  if ((el = g('[data-delrule]'))) { if (confirm('Delete this highlight rule?')){ S.rules = S.rules.filter(r => r.id !== el.dataset.delrule); save(); render(); } return; }
+  if ((el = g('[data-delrule]'))) { if (confirm('Delete this highlight rule?')){ remember('Deleted a highlight rule'); S.rules = S.rules.filter(r => r.id !== el.dataset.delrule); save(); render(); } return; }
   if ((el = g('[data-rulebell]'))) { const r = S.rules.find(r => r.id === el.dataset.rulebell); r.notify = !r.notify; save(); render(); return; }
-  if ((el = g('[data-delview]'))) { S.views = S.views.filter(x => x.id !== el.dataset.delview); if (S.view === el.dataset.delview) S.view = ''; save(); render(); return; }
+  if ((el = g('[data-delview]'))) { remember('Deleted a saved view'); S.views = S.views.filter(x => x.id !== el.dataset.delview); if (S.view === el.dataset.delview) S.view = ''; save(); render(); return; }
   const id = e.target.id;
   if (id === 'saveView'){
     const name = prompt('Name for this view (e.g. "Quick daily run"):'); if (!name?.trim()) return;
     const v = {id:'u'+Date.now(), name:name.trim(), f:{...S.f}}; S.views.push(v); S.view = v.id; openDD = null; save(); render();
   }
-  if (id === 'delView' && confirm('Delete this saved view?')){ S.views = S.views.filter(x => x.id !== S.view); S.view = ''; save(); render(); }
+  if (id === 'delView' && confirm('Delete this saved view?')){ remember('Deleted a saved view'); S.views = S.views.filter(x => x.id !== S.view); S.view = ''; save(); render(); }
   if (id === 'rAdd'){
     const val = k => document.getElementById(k).value;
     const r = {id:'r'+Date.now(), on:true, kind:val('rKind'), mtype:val('rMtype'), tier:val('rTier'), mode:val('rMode'), faction:val('rFaction'),
@@ -951,7 +1043,7 @@ document.addEventListener('click', e => {
     a.download = 'checkframe-backup.json'; a.click();
   }
   if (id === 'imp') document.getElementById('impFile').click();
-  if (id === 'rst' && confirm('Clear all checkmarks?')){ S.checked = {}; S.nw = {}; save(); render(); }
+  if (id === 'rst' && confirm('Clear all checkmarks?')){ remember('Cleared all checkmarks'); S.checked = {}; S.nw = {}; S.steps = {}; S.kuva = {}; save(); render(); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') setF('q', e.target.value);
@@ -967,7 +1059,7 @@ document.addEventListener('change', e => {
   if (t.id === 'baroKw'){ S.wf.baroKw = t.checked; save(); render(); return; }
   if (t.id === 'mShow'){ S.wf.show = t.value; save(); render(); return; }
   if (t.dataset.ruleon){ const r = S.rules.find(r => r.id === t.dataset.ruleon); r.on = t.checked; save(); render(); return; }
-  if (t.dataset.hide){ if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); render(); }
+  if (t.dataset.hide){ remember(`${t.checked ? 'Showed' : 'Hid'} “${DEFAULT_TASKS.find(x => x.id === t.dataset.hide)?.name}”`); if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); render(); }
   if (t.dataset.khide){ if (t.checked) delete S.hidden[t.dataset.khide]; else S.hidden[t.dataset.khide] = 1; save(); render(); return; }
   if (t.id === 'kw'){ S.keywords = t.value.split(',').map(s=>s.trim()).filter(Boolean); save(); }
   if (t.id === 'plat'){ S.platform = t.value; save(); WS = null; fetchWS(); }
@@ -1047,7 +1139,29 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'pwaInstall' && installEvt){ installEvt.prompt(); await installEvt.userChoice; installEvt = null; closeInstall(); }
   if (e.target.id === 'openInstall') openInstall();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInstall(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeInstall();
+  // Ctrl+Z = Undo (but not while typing in a text field)
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input, textarea, select')){ e.preventDefault(); undo(); }
+});
+// Drag & drop to reorder Kuva vendors
+let dragKid = null;
+document.addEventListener('dragstart', e => { const r = e.target.closest?.('.krow[data-kid]'); if (!r) return; dragKid = r.dataset.kid; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+document.addEventListener('dragend', () => { dragKid = null; document.querySelectorAll('.krow.dragging, .krow.dropbefore, .krow.dropafter').forEach(r => r.classList.remove('dragging','dropbefore','dropafter')); });
+document.addEventListener('dragover', e => {
+  const r = e.target.closest?.('.krow[data-kid]'); if (!dragKid || !r) return;
+  e.preventDefault(); const after = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2;
+  document.querySelectorAll('.krow.dropbefore, .krow.dropafter').forEach(x => x.classList.remove('dropbefore','dropafter'));
+  r.classList.add(after ? 'dropafter' : 'dropbefore');
+});
+document.addEventListener('drop', e => {
+  const r = e.target.closest?.('.krow[data-kid]'); if (!dragKid || !r) return;
+  e.preventDefault(); const after = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2;
+  const ids = kuvaVisible().map(v => v.id), target = r.dataset.kid;
+  let before = after ? (ids[ids.indexOf(target) + 1] ?? null) : target;
+  if (before === dragKid) return;
+  moveKuva(dragKid, 0, before);
+});
 
 /* ================== UPDATES ================== */
 let updState = '', latestVer = '';
