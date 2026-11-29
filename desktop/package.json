@@ -1,0 +1,53 @@
+{
+  "name": "checkframe",
+  "productName": "CheckFrame",
+  "version": "1.0.0",
+  "description": "CheckFrame – daily and weekly Warframe checklist (fan-made, not affiliated with Digital Extremes)",
+  "author": "TheSnif",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "copy-web": "node copy-web.js",
+    "start": "npm run copy-web && electron .",
+    "dist": "npm run copy-web && electron-builder --win"
+  },
+  "build": {
+    "appId": "io.github.thesnif.checkframe",
+    "productName": "CheckFrame",
+    "copyright": "Fan-made, not affiliated with Digital Extremes",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "app/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "app/icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CheckFrame",
+      "uninstallDisplayName": "CheckFrame",
+      "artifactName": "CheckFrame-Setup.exe",
+      "runAfterFinish": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warframe Checklist</title>
+<title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.3.0">
-<meta name="description" content="Daily and weekly Warframe checklist with live world state and timers">
+<meta name="app-version" content="1.4.0">
+<meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -122,6 +122,22 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .rulebox select,.rulebox input[type=text]{width:100%}
 .badge.blue{background:var(--blue)}
 #updBtn{border-color:var(--ok);color:var(--ok)}
+/* install guide */
+.modal{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);border:1px solid var(--gold);border-radius:12px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;box-shadow:0 20px 60px #000c}
+.mbox h2{margin:0 0 10px;color:var(--gold2);font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.isec{border-top:1px solid var(--line);padding:12px 0}
+.isec.first{order:-1}
+.isec h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.isec p{margin:4px 0 10px}
+.isec ol,.isec ul{margin:10px 0 0;padding-left:20px}
+.isec li{margin:4px 0}
+.isec a.btn{display:inline-block;text-decoration:none;background:var(--panel2);border:1px solid var(--gold);color:var(--gold2);border-radius:6px;padding:8px 14px;font-weight:600}
+.isec a.btn:hover{background:#d4b25f22}
+.mbox{overflow-x:hidden;overflow-wrap:anywhere}
+.note{order:-2;background:#e0a24a1a;border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 6px}
+code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px}
 
 @media (max-width:700px){
   header{padding:8px 10px}
@@ -140,11 +156,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 <header>
   <div class="hd">
     <div class="top">
-      <h1>Warframe Checklist</h1>
+      <h1>CheckFrame</h1>
       <span id="netStatus">connecting…</span>
       <span style="margin-left:auto;display:flex;gap:6px">
         <button class="btn sm" id="updBtn" hidden>⟳ Update available</button>
-        <button class="btn gold sm" id="installBtn" hidden>⬇ Install app</button>
+        <button class="btn gold sm" id="installBtn" hidden>⬇ Install</button>
       </span>
     </div>
     <div class="timers">
@@ -160,6 +176,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   </div>
 </header>
 <main id="view"></main>
+<div class="modal" id="instDlg" hidden>
+  <div class="mbox" role="dialog" aria-label="Install CheckFrame">
+    <h2>Install CheckFrame <button class="x" id="instClose" title="Close">✕</button></h2>
+    <div id="instBody" style="display:flex;flex-direction:column"></div>
+  </div>
+</div>
 <footer>
   Fan-made tool, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.
   Live data from <a href="https://docs.warframestat.us/" target="_blank" rel="noopener">warframestat.us</a>.
@@ -770,6 +792,10 @@ function settingsView(){
       <button class="btn" id="chkUpd">Check for updates</button>
       <button class="btn ${updState==='available'?'gold':''}" id="doUpd">${updState==='available' ? '⟳ Update to v'+esc(latestVer) : '⟳ Reload latest version'}</button>
       <div class="status" style="margin-top:8px;${updState==='available'?'color:var(--ok)':''}">${updMsg}</div>`)}
+    ${card('s_get', 'Get the app', '',
+      ENV.electron ? '<p class="muted" style="margin:0">✓ You are using the <b>CheckFrame</b> Windows app.</p>'
+      : ENV.standalone ? '<p class="muted" style="margin:0">✓ CheckFrame is installed on this device.</p>'
+      : `<p class="muted" style="margin-top:0">Install CheckFrame on Windows (any browser, Firefox too), Android or iPhone.</p><button class="btn gold" id="openInstall">⬇ Install CheckFrame</button>`)}
     ${card('s_notif', 'Notifications', `<span class="cnt">${S.notify ? 'on' : 'off'}</span>`,
       `<p class="muted" style="margin-top:0">Get alerts for resets, Baro's arrival, finished Foundry builds and alerts/invasions with rewards you care about. They work as long as the app is open (even minimized).</p>
       <button class="btn gold" id="nToggle">${S.notify ? 'Disable notifications' : 'Enable notifications'}</button>
@@ -862,11 +888,11 @@ document.addEventListener('click', e => {
     if (!('Notification' in window)) return alert('Notifications are not supported by this browser');
     Notification.requestPermission().then(p => { S.notify = p === 'granted'; save(); render(); });
   }
-  if (id === 'nTest'){ const o = S.notify; S.notify = true; notify('Warframe Checklist', 'Notifications are working!'); S.notify = o; }
+  if (id === 'nTest'){ const o = S.notify; S.notify = true; notify('CheckFrame', 'Notifications are working!'); S.notify = o; }
   if (id === 'exp'){
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type:'application/json'}));
-    a.download = 'warframe-checklist-backup.json'; a.click();
+    a.download = 'checkframe-backup.json'; a.click();
   }
   if (id === 'imp') document.getElementById('impFile').click();
   if (id === 'rst' && confirm('Clear all checkmarks?')){ S.checked = {}; S.nw = {}; save(); render(); }
@@ -913,14 +939,58 @@ function tick(){
 
 /* ================== INSTALLABLE APP (PWA) ================== */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+const UA = navigator.userAgent;
+const ENV = {
+  electron: /Electron\//.test(UA),
+  standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  firefox: /Firefox\//.test(UA),
+  android: /Android/.test(UA),
+  ios: /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  windows: /Windows/.test(UA),
+};
+ENV.installed = ENV.electron || ENV.standalone;
+const SETUP_URL = 'https://github.com/TheSnif/warframe-checklist/releases/latest/download/CheckFrame-Setup.exe';
 let installEvt = null;
 const installBtn = document.getElementById('installBtn');
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installBtn.hidden = false; });
-window.addEventListener('appinstalled', () => { installEvt = null; installBtn.hidden = true; });
-installBtn.addEventListener('click', async () => {
-  if (!installEvt) return;
-  installEvt.prompt(); await installEvt.userChoice; installEvt = null; installBtn.hidden = true;
+installBtn.hidden = ENV.installed;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installEvt = null; installBtn.hidden = true; closeInstall(); });
+installBtn.addEventListener('click', openInstall);
+
+// Install guide: the right instructions for this device / browser
+function openInstall(){
+  const mobile = ENV.android || ENV.ios;
+  const win = `<div class="isec ${!mobile ? 'first' : ''}">
+      <h3>🪟 Windows app <span class="tag ok">any browser – Firefox too</span></h3>
+      <p>A real program with its own window, Start-menu and desktop shortcuts. It updates itself.</p>
+      <a class="btn gold" href="${SETUP_URL}" rel="noopener">⬇ Download CheckFrame-Setup.exe</a>
+      <ol class="sub">
+        <li>Open the downloaded file. The installer lets you <b>choose the folder</b> (default: <code>…\\AppData\\Local\\Programs\\CheckFrame</code>).</li>
+        <li>If Windows shows <i>“Windows protected your PC”</i>, click <b>More info → Run anyway</b> (the app isn't code-signed, it's a free fan project).</li>
+        <li>Your checkmarks don't move by themselves: use Settings → Backup → Export here, then Import in the app.</li>
+      </ol></div>`;
+  const browser = ENV.firefox ? '' : `<div class="isec">
+      <h3>🌐 Install from this browser <span class="tag">Chrome / Edge</span></h3>
+      ${installEvt ? '<button class="btn gold" id="pwaInstall">⬇ Install in this browser</button>'
+        : '<p class="sub">Use the install icon at the right of the address bar (or menu → <i>Install CheckFrame</i>).</p>'}</div>`;
+  const phone = `<div class="isec ${mobile ? 'first' : ''}">
+      <h3>📱 Phone</h3>
+      <ul class="sub">
+        <li><b>Android – Chrome:</b> menu ⋮ → <i>Install app</i></li>
+        <li><b>Android – Firefox:</b> menu ⋮ → <i>Add app to Home screen</i></li>
+        <li><b>iPhone / iPad:</b> open in <b>Safari</b> → Share → <i>Add to Home Screen</i></li>
+      </ul></div>`;
+  const ff = ENV.firefox && !mobile ? '<p class="note">🦊 Firefox on PC can’t install web apps, so use the Windows app below.</p>' : '';
+  document.getElementById('instBody').innerHTML = ff + (mobile ? phone + win : win + browser + phone);
+  document.getElementById('instDlg').hidden = false;
+}
+function closeInstall(){ document.getElementById('instDlg').hidden = true; }
+document.addEventListener('click', async e => {
+  if (e.target.id === 'instDlg' || e.target.closest('#instClose')) closeInstall();
+  if (e.target.id === 'pwaInstall' && installEvt){ installEvt.prompt(); await installEvt.userChoice; installEvt = null; closeInstall(); }
+  if (e.target.id === 'openInstall') openInstall();
 });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInstall(); });
 
 /* ================== UPDATES ================== */
 let updState = '', latestVer = '';

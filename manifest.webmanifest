@@ -1,7 +1,7 @@
 {
-  "name": "Warframe Checklist",
-  "short_name": "WF Checklist",
-  "description": "Daily and weekly Warframe checklist with live world state, vendor timers and foundry timers.",
+  "name": "CheckFrame",
+  "short_name": "CheckFrame",
+  "description": "CheckFrame – daily and weekly Warframe checklist with live world state, vendor timers and foundry timers.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
