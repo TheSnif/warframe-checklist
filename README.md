@@ -15,6 +15,12 @@ Works offline once installed. Your checkmarks are saved only on your own device;
 ## Updating
 The app checks for a new version each time it opens: when one is available a green **⟳ Update** button appears at the top. You can also go to **Settings → App version → Check for updates**. The Windows app loads the online version, so it gets the same updates.
 
+## Favorites and weapons
+- **☆ on any task** pins it to the **Favorites** tab (ticks are shared with the Checklist).
+- **Lich Weapons**: Kuva, Tenet and Coda weapons – tick the ones you own and set the bonus element and % (25–60%).
+- **Incarnon**: every Incarnon Genesis adapter and built-in Incarnon weapon, with ownership ticks. This week's Steel Path Circuit choices (live) are also shown at the top of the Checklist.
+- Weapon lists come from the [WFCD warframe-items](https://github.com/WFCD/warframe-items) data and are updated with new app versions.
+
 ## Index (drop tables)
 The **Index** tab lets you search every drop in DE's [official PC drop tables](https://warframe-web-assets.nyc3.cdn.digitaloceanspaces.com/uploads/cms/hnfvc0o3jnfvc873njb03enrf56.html): where an item drops, or what a mission / enemy / relic / bounty drops, with filters and tracked items.
 

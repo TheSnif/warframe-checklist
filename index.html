@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.11.0">
+<meta name="app-version" content="1.12.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -36,7 +36,7 @@ h1{margin:0;font-size:18px;letter-spacing:.08em;color:var(--gold2);text-transfor
 .timer span{font-size:15px;font-variant-numeric:tabular-nums;color:var(--gold2);white-space:nowrap}
 .timer.soon span{color:var(--warn)}
 .navrow{display:flex;align-items:center;gap:6px;margin-top:8px}
-nav.tabs{display:flex;gap:4px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
 nav.tabs button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
 nav.tabs button:hover{color:var(--text)}
 nav.tabs button.on{color:var(--gold2);border-color:var(--gold);background:#d4b25f14}
@@ -163,6 +163,14 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .refhead .refc{color:var(--muted);font-size:11.5px}
 .rc-ok{color:var(--ok)} .rc-blue{color:var(--blue)} .rc-gold{color:var(--gold2)} .rc-bad{color:var(--bad)}
 .relrow > span:first-child{display:flex;align-items:baseline;min-width:0}
+/* weapons */
+.task .star{align-self:center;font-size:15px}
+.wrow{align-items:center}
+.wrow.wmiss .hlchk b{color:var(--muted)}
+.wctl{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.wctl select{padding:3px 6px;font-size:12.5px}
+.wctl input[type=number]{width:64px;padding:3px 6px;font-size:12.5px}
+@media (max-width:700px){.wrow{flex-wrap:wrap}.wctl{margin-left:auto}}
 /* market */
 .plat{color:#9fd3ff;font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px;margin-left:4px}
 .plat.big{font-size:16px;margin-left:0}
@@ -274,6 +282,7 @@ const DEFAULT_TASKS = [
   {id:'d_holdfasts',cat:'daily', grp:'progress', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
   {id:'d_simaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
   {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
+  {id:'d_marie',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Marie (La Cathédrale) – daily shop', desc:'Sanctum Anatomica, after The Old Peace: Tektolyst Artifact mods and arcanes, Perita and Descendia resource bundles'},
   {id:'d_darvo',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Darvo\'s Deal', desc:'Check today\'s discount'},
   {id:'d_alerts',  cat:'daily',  grp:'missions', reset:'daily',  name:'Check Alerts and Invasions', desc:'See the Missions tab'},
   {id:'d_foundry', cat:'daily',  grp:'routine',  reset:'daily',  name:'Collect from Foundry', desc:'Claim finished builds and start new ones'},
@@ -335,6 +344,10 @@ const NODES_URL = 'https://cdn.jsdelivr.net/npm/warframe-worldstate-data/data/so
 const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
 const HL_DEFAULT = {hideDone:false, off:{}};
 const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot:'all', ref:'all', tier:'all', rar:'all', min:'0', sort:'chance'};
+// Adversary weapons (bonus element 25–60%) and Incarnon weapons. P = Primary, S = Secondary, M = Melee, A = Arch-gun
+const LICH_WEAPONS = {Kuva:'Kuva Ayanga:A,Kuva Brakk:S,Kuva Bramma:P,Kuva Chakkhurr:P,Kuva Drakgoon:P,Kuva Ghoulsaw:M,Kuva Grattler:A,Kuva Hek:P,Kuva Hind:P,Kuva Karak:P,Kuva Kohm:P,Kuva Kraken:S,Kuva Nukor:S,Kuva Ogris:P,Kuva Quartakk:P,Kuva Seer:S,Kuva Shildeg:M,Kuva Sobek:P,Kuva Tonkor:P,Kuva Twin Stubbas:S,Kuva Zarr:P', Tenet:'Tenet Agendus:M,Tenet Arca Plasmor:P,Tenet Cycron:S,Tenet Detron:S,Tenet Diplos:S,Tenet Envoy:P,Tenet Exec:M,Tenet Ferrox:P,Tenet Flux Rifle:P,Tenet Glaxion:P,Tenet Grigori:M,Tenet Livia:M,Tenet Plinx:S,Tenet Quanta:P,Tenet Spirex:S,Tenet Tetra:P', Coda:'Coda Bassocyst:P,Coda Bubonico:P,Coda Catabolyst:S,Coda Caustacyst:M,Coda Hema:P,Coda Hirudo:M,Coda Mire:M,Coda Motovore:M,Coda Pathocyst:M,Coda Pox:S,Coda Sporothrix:P,Coda Synapse:P,Coda Tysis:S'};
+const INCARNON = {genesis:'Ack & Brunt:M,Angstrum:S,Anku:M,Atomos:S,Ballistica:S,Bo:M,Boar:P,Boltor:P,Braton:P,Bronco:S,Burston:P,Ceramic Dagger:M,Cestra:S,Dera:P,Despair:S,Destreza:M,Dread:P,Dual Ichor:M,Dual Toxocyst:S,Furax:M,Furis:S,Gammacor:S,Gorgon:P,Hate:M,Kunai:S,Lato:S,Latron:P,Lex:S,Magistar:M,Miter:P,Nami Solo:M,Obex:M,Okina:M,Paris:P,Sibear:M,Sicarus:S,Skana:M,Soma:P,Strun:P,Stug:S,Sybaris:P,Torid:P,Vasto:S,Vectis:P,Zylok:S', native:'Felarx:P,Innodem:M,Laetum:S,Onos:S,Phenmor:P,Praedos:M,Ruvox:M,Thalys:M'};
+const WP_DEFAULT = {lwQ:'', lwShow:'all', incQ:'', incShow:'all'};
 const MK_DEFAULT = {view:'parts', q:'', tier:'all', rar:'all', vault:'all', min:'0', vol:'0', sort:'plat', basis:'med', ref:'Intact', squad:'1', goal:'plat'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
@@ -350,12 +363,12 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[]};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}};
 let S;
 function normalize(o){
   const s = Object.assign({}, def, o);
-  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
-  if (!['list','missions','sortie','kuva','index','market','world','settings'].includes(s.tab)) s.tab = 'list';
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','index','market','world','settings'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -423,17 +436,18 @@ function toggle(id){
   if (isDone(t)) delete S.checked[id]; else S.checked[id] = Date.now();
   save(); render();
 }
-function taskHTML(t){
-  const done = isDone(t);
+function taskHTML(t, showCat){
+  const done = isDone(t), fav = S.favT.includes(t.id);
   let extra = '';
   if (t.reset === 'hours' && done) extra = ` · available again in <span data-exp="${S.checked[t.id] + t.hours*H}">${fmt(S.checked[t.id] + t.hours*H - Date.now())}</span>`;
   if (t.id === 'e_baro') extra = WS?.voidTrader ? (baroActive() ? ` · <b style="color:var(--ok)">here at ${esc(WS.voidTrader.location)}</b>` : ' · not here') : '';
   const tags = [`<span class="tag">${t.reset==='hours' ? t.hours+'h' : RESET_LABEL[t.reset]}</span>`];
-  if (S.f.by === 'group') tags.unshift(`<span class="tag">${CATS[t.cat]}</span>`);
+  if (t.id === 'w_circuitsp'){ const w = circuitWeek(); if (w?.inc.length) extra = ` · this week: ${esc(w.inc.join(', '))}`; }
+  if (showCat || S.f.by === 'group') tags.unshift(`<span class="tag">${CATS[t.cat]}</span>`);
   return `<label class="task ${done?'done':''}" data-toggle="${t.id}">
     <input type="checkbox" ${done?'checked':''} tabindex="-1">
     <span class="t"><span class="n">${esc(t.name)}</span><span class="d">${esc(t.desc||'')}${extra}</span></span>
-    <span class="tags">${tags.join('')}</span></label>`;
+    <span class="tags">${tags.join('')}</span><button class="x star ${fav ? 'on' : ''}" data-tfav="${t.id}" title="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${fav ? '★' : '☆'}</button></label>`;
 }
 function filteredTasks(){
   const f = S.f, q = f.q.trim().toLowerCase();
@@ -1072,7 +1086,7 @@ setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); },
 
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -1359,23 +1373,119 @@ function checkAlertNotifs(){
   // clean up old notifications (> 14 days)
   for (const k in S.notified) if (typeof S.notified[k]==='number' && S.notified[k] > 1 && Date.now()-S.notified[k] > 14*D) delete S.notified[k];
   for (const k in S.hlDone) if (Date.now() - S.hlDone[k] > 14*D) delete S.hlDone[k];
+  for (const k in S.hlGone) if (Date.now() - S.hlGone[k] > 14*D) delete S.hlGone[k];
   save();
 }
 
+/* ================== FAVORITES / WEAPONS ================== */
+function tFav(id){
+  const on = S.favT.includes(id), t = allTasks().find(x => x.id === id);
+  remember(`${on ? 'Removed' : 'Added'} “${t?.name}” ${on ? 'from' : 'to'} Favorites`);
+  S.favT = on ? S.favT.filter(x => x !== id) : [...S.favT, id]; save(); render();
+}
+const favTasks = () => S.favT.map(id => allTasks().find(t => t.id === id)).filter(Boolean);
+function favView(){
+  const list = favTasks();
+  if (!list.length) return `<div class="grid"><div class="card wide empty">No favorites yet – press ☆ on any task in the Checklist to pin it here.</div></div>`;
+  const done = list.filter(isDone);
+  const body = [...list.filter(t => !isDone(t)), ...done].map(t => taskHTML(t, true)).join('');
+  const c = card('fav', '★ Favorites', `<span class="cnt">${done.length}/${list.length}${done.length === list.length ? ' · all done 🎉' : ''}</span>`, body, 'wide');
+  return `<div class="grid">${c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done.length / list.length * 100}%"></i></div>`)}</div>
+    <div class="status" style="margin-top:10px">Press ★ again (here or in the Checklist) to remove a task from Favorites. Ticks are shared with the Checklist.</div>`;
+}
+const SLOT = {P:'Primary', S:'Secondary', M:'Melee', A:'Arch-gun'};
+const ELEMENTS = ['Heat', 'Cold', 'Electricity', 'Toxin', 'Impact', 'Magnetic', 'Radiation'];
+const parseW = str => str.split(',').map(x => { const i = x.lastIndexOf(':'); return {n:x.slice(0, i), k:x.slice(i + 1)}; });
+const LW = Object.fromEntries(Object.entries(LICH_WEAPONS).map(([g, str]) => [g, parseW(str)]));
+const INC_LIST = [...parseW(INCARNON.genesis).map(w => ({...w, g:true})), ...parseW(INCARNON.native).map(w => ({...w, g:false}))];
+const nkey = x => String(x).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+// Steel Path Circuit: this week's Incarnon Genesis choices (from the live Duviri data)
+function circuitWeek(){
+  const c = WS?.duviriCycle?.choices; if (!c) return null;
+  const get = k => c.find(x => x.category === k)?.choices || [];
+  const byKey = new Map(INC_LIST.map(w => [nkey(w.n), w.n])), nice = n => byKey.get(nkey(n)) || String(n).replace(/([a-z])([A-Z])/g, '$1 $2');
+  return {inc:get('hard').map(nice), frames:get('normal').map(n => String(n).replace(/([a-z])([A-Z])/g, '$1 $2'))};
+}
+const incMissingWeek = () => (circuitWeek()?.inc || []).filter(n => !S.inc[n]).length;
+function incWeekCard(){
+  const w = circuitWeek(), reset = nextReset('weekly');
+  const right = `<span class="cnt">${w ? `${incMissingWeek()} missing · ` : ''}resets in <span data-exp="${reset}">${fmt(reset - Date.now())}</span></span>`;
+  if (!w) return card('incweek', 'Incarnon this week – Steel Path Circuit', right,
+    `<div class="empty">${WS ? 'The live data has no Duviri rotation right now' + (wsSrc ? ' (backup source in use)' : '') + '.' : 'Loading live data…'}</div>`);
+  const slot = n => INC_LIST.find(x => x.n === n);
+  const rows = w.inc.map(n => { const x = slot(n), own = !!S.inc[n];
+    return `<div class="row ${own ? '' : 'hl'}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-inc="${esc(n)}" ${own ? 'checked' : ''}>
+      <span><b>${esc(n)}</b>${x ? ` <span class="tag">${SLOT[x.k]}</span>` : ''}</span></label><span class="r">${own ? '<span class="tag ok">✓ owned</span>' : '<span class="tag gold">missing</span>'}</span></div>`; }).join('');
+  return card('incweek', 'Incarnon this week – Steel Path Circuit', right, rows
+    + `<div class="status" style="margin-top:6px">${w.frames.length ? `Normal Circuit Warframes: ${esc(w.frames.join(', '))} · ` : ''}<button class="btn sm" data-tab="incarnon">All Incarnon weapons</button></div>`);
+}
+const wShowOpts = (key, extra) => `<select data-wp="${key}" style="flex:0 1 auto">${opts([['all', 'Show all'], ['owned', 'Owned'], ['missing', 'Missing'], ...extra], S.wp[key])}</select>`;
+function lichView(){
+  const f = S.wp, words = f.lwQ.toLowerCase().split(/\s+/).filter(Boolean);
+  let idx = 0;
+  const all = Object.values(LW).flat(), ownN = all.filter(w => S.lw[w.n]?.o).length, maxN = all.filter(w => S.lw[w.n]?.o && S.lw[w.n].p >= 60).length;
+  const cards = Object.entries(LW).map(([g, list]) => {
+    const owned = list.filter(w => S.lw[w.n]?.o), maxed = owned.filter(w => S.lw[w.n].p >= 60).length;
+    const rows = list.filter(w => { const x = S.lw[w.n] || {};
+      return words.every(q => w.n.toLowerCase().includes(q)) && (f.lwShow === 'all' || (f.lwShow === 'owned' && x.o) || (f.lwShow === 'missing' && !x.o) || (f.lwShow === 'low' && x.o && !(x.p >= 60))); })
+      .map(w => { const x = S.lw[w.n] || {}, i = idx++;
+        return `<div class="row wrow ${x.o ? '' : 'wmiss'}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-lwo="${esc(w.n)}" ${x.o ? 'checked' : ''}>
+          <span><b>${esc(w.n)}</b> <span class="tag">${SLOT[w.k]}</span></span></label>
+          <span class="r wctl"><select id="lwe${i}" data-lwe="${esc(w.n)}" title="Bonus element">${opts([['', 'Element…'], ...ELEMENTS.map(e => [e, e])], x.e || '')}</select>
+          <input type="number" id="lwp${i}" min="25" max="60" step="1" inputmode="numeric" data-lwp="${esc(w.n)}" value="${x.p ?? ''}" placeholder="25–60" title="Bonus damage %"><span class="muted">%</span>
+          ${x.p >= 60 ? '<span class="tag ok">MAX</span>' : x.p ? `<span class="tag" title="Missing to 60%">+${60 - x.p}</span>` : ''}</span></div>`; }).join('');
+    const c = card('lw_' + g, `${g} weapons`, `<span class="cnt">${owned.length}/${list.length} owned · ${maxed} at 60%</span>`,
+      rows || '<div class="empty">Nothing matches.</div>', 'wide');
+    return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${owned.length / list.length * 100}%"></i></div>`);
+  }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="lwq" class="grow" placeholder="🔍 Weapon, e.g. Bramma, Glaxion, Hema…" value="${esc(f.lwQ)}">
+      ${wShowOpts('lwShow', [['low', 'Owned, below 60%']])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${ownN}/${all.length}</b> · at 60%: <b>${maxN}</b>. Tick the weapons you own and set the bonus element and its % (25–60%, raised by Valence / Progenitor fusion).</div>
+    <div class="grid">${cards}</div>`;
+}
+function incView(){
+  const f = S.wp, words = f.incQ.toLowerCase().split(/\s+/).filter(Boolean), wk = new Set(circuitWeek()?.inc || []);
+  const groups = [['Genesis adapters – Primary', w => w.g && w.k === 'P'], ['Genesis adapters – Secondary', w => w.g && w.k === 'S'],
+    ['Genesis adapters – Melee', w => w.g && w.k === 'M'], ['Incarnon weapons (built-in)', w => !w.g]];
+  const ownN = INC_LIST.filter(w => S.inc[w.n]).length;
+  const cards = groups.map(([title, fn], gi) => {
+    const list = INC_LIST.filter(fn), owned = list.filter(w => S.inc[w.n]).length;
+    const rows = list.filter(w => words.every(q => w.n.toLowerCase().includes(q))
+        && ({all:true, owned:!!S.inc[w.n], missing:!S.inc[w.n], week:wk.has(w.n)})[f.incShow] !== false)
+      .map(w => `<div class="row ${wk.has(w.n) && !S.inc[w.n] ? 'hl' : ''}"><label class="hlchk"><input type="checkbox" data-inc="${esc(w.n)}" ${S.inc[w.n] ? 'checked' : ''}>
+        <span><b>${esc(w.n)}</b>${w.g ? '' : ` <span class="tag">${SLOT[w.k]}</span>`}</span></label>
+        <span class="r">${wk.has(w.n) ? '<span class="tag ok" title="Available in the Steel Path Circuit this week">● This week</span>' : ''}</span></div>`).join('');
+    const c = card('inc_' + gi, title, `<span class="cnt">${owned}/${list.length}</span>`, rows || '<div class="empty">Nothing matches.</div>');
+    return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${owned / list.length * 100}%"></i></div>`);
+  }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="incq" class="grow" placeholder="🔍 Weapon, e.g. Braton, Torid, Laetum…" value="${esc(f.incQ)}">
+      ${wShowOpts('incShow', [['week', 'In this week\'s Circuit']])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${ownN}/${INC_LIST.length}</b>. Genesis adapters rotate weekly in the Steel Path Circuit (Duviri); the built-in Incarnon weapons come from the Zariman, Albrecht's Laboratories and other sources.</div>
+    <div class="grid">${incWeekCard()}${cards}</div>`;
+}
+function setLw(name, patch, label){
+  remember(label); const x = {...(S.lw[name] || {}), ...patch};
+  if (!x.o && !x.e && x.p == null) delete S.lw[name]; else S.lw[name] = x; save(); render();
+}
+
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings']];
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
   const pend = pendingCount(), hl = hlCount();
-  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending(), ix = favLiveCount();
+  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending(), ix = favLiveCount(), fx = favTasks().filter(t => !isDone(t)).length, inx = incMissingWeek();
   const badge = k => k==='list' && pend ? `<span class="badge">${pend}</span>` : k==='missions' && hl ? `<span class="badge blue">🎯${hl}</span>`
-    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : k==='index' && ix ? `<span class="badge blue">● ${ix}</span>` : '';
+    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : k==='index' && ix ? `<span class="badge blue">● ${ix}</span>` : k==='fav' && fx ? `<span class="badge">${fx}</span>` : k==='incarnon' && inx ? `<span class="badge blue">● ${inx}</span>` : '';
   document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${badge(k)}</button>`).join('');
   document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : k==='missions' && hl ? `${l} (${hl} highlighted)`
-    : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : k==='index' && ix ? `${l} (${ix} tracked live)` : l]), S.tab);
+    : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : k==='index' && ix ? `${l} (${ix} tracked live)` : k==='fav' && fx ? `${l} (${fx} to do)` : k==='incarnon' && inx ? `${l} (${inx} new this week)` : l]), S.tab);
   const v = document.getElementById('view');
-  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
     : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : settingsView();
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
@@ -1385,7 +1495,8 @@ function render(){
 const HL_KINDS = {alert:'⚡ Alerts', invasion:'⚔️ Invasions', baro:"💰 Baro Ki'Teer", fissure:'🎯 Fissures (rules)', arbitration:'🎯 Arbitrations (rules)'};
 function highlights(){
   const items = [], ruleC = it => HL_COLORS[rulesFor(it)[0].color];
-  const add = (kind, id, label, inner, right, color) => { if (!S.hl.off[kind]) items.push({kind, id, label, inner, right, color}); };
+  const add = (kind, id, label, inner, right, color) => { if (S.hl.off[kind]) return; if (S.hlGone[id]) { gone++; return; } items.push({kind, id, label, inner, right, color}); };
+  let gone = 0;
   let fisMore = 0;
   if (WS){
     liveAlerts().filter(a => matchKw(rwStr(a.mission?.reward))).forEach(a => add('alert', 'a_'+a.id, 'Alert: '+rwStr(a.mission.reward),
@@ -1398,6 +1509,7 @@ function highlights(){
     if (baroActive()) add('baro', 'b_'+WS.voidTrader.activation, "Baro Ki'Teer", `💰 Baro Ki'Teer is at <b>${esc(WS.voidTrader.location)}</b>`, cd(WS.voidTrader.expiry));
     let openF = 0;
     liveFissures().filter(f => rulesFor(asItem.fissure(f)).length).forEach(f => {
+      if (S.hlGone['f_'+f.id]) { gone++; return; }
       if (!S.hlDone['f_'+f.id] && ++openF > 5) { if (!S.hl.off.fissure) fisMore++; return; }
       add('fissure', 'f_'+f.id, `Fissure: ${f.tier} ${f.missionType} – ${f.node}`,
         `🎯 Fissure: <b>${esc(f.tier)} ${esc(f.missionType)}</b>${f.isHard?' <span class="tag bad">SP</span>':f.isStorm?' <span class="tag blue">Storm</span>':''} <span class="muted">– ${esc(f.node)}</span>`,
@@ -1410,15 +1522,16 @@ function highlights(){
   const rows = [...open, ...(S.hl.hideDone ? [] : ticked)].map(it =>
     `<div class="row ${it.color ? 'rule' : 'hl'} ${isT(it) ? 'hldone' : ''}" ${it.color ? `style="--hc:${it.color}"` : ''}>
       <label class="hlchk" title="${isT(it) ? 'Untick' : 'Tick – done / not interested'}"><input type="checkbox" data-hl="${esc(it.id)}" data-hll="${esc(it.label)}" ${isT(it) ? 'checked' : ''}><span>${it.inner}</span></label>
-      <span class="r">${it.right}</span></div>`).join('')
+      <span class="r">${it.right}${isT(it) ? `<button class="x" data-hlgone="${esc(it.id)}" title="Remove from Highlights">✕</button>` : ''}</span></div>`).join('')
     + (fisMore ? `<div class="row"><span class="muted">+${fisMore} more highlighted fissures</span><button class="btn sm" data-tab="missions">Open Missions</button></div>` : '');
   const offN = Object.keys(S.hl.off).length;
   const menu = `<div class="sub">Show in Highlights</div>`
     + Object.entries(HL_KINDS).map(([k, l]) => `<label class="chk"><input type="checkbox" data-hlkind="${k}" ${S.hl.off[k] ? '' : 'checked'}> ${l}</label>`).join('')
     + `<hr><label class="chk"><input type="checkbox" id="hlHideDone" ${S.hl.hideDone ? 'checked' : ''}> Hide ticked highlights</label>
-    <div class="acts"><button class="btn sm" id="hlUntick" ${ticked.length ? '' : 'disabled'}>Untick all</button></div>
+    <div class="acts"><button class="btn sm" id="hlUntick" ${ticked.length ? '' : 'disabled'}>Untick all</button>
+    <button class="btn sm" id="hlRestore" ${gone ? '' : 'disabled'}>Restore removed${gone ? ` (${gone})` : ''}</button></div>
     <div class="status">Alerts, invasions and Baro use your reward keywords (Settings); fissures and Arbitrations use your highlight rules (Missions).</div>`;
-  const tools = `<div class="toolbar" style="margin-bottom:6px"><span class="status grow">Tick a highlight when it's done or you're not interested.</span>${dd('hlcfg', '⚙ Customize' + (offN ? ` (${offN} hidden)` : ''), menu, true)}</div>`;
+  const tools = `<div class="toolbar" style="margin-bottom:6px"><span class="status grow">Tick a highlight when it's done or you're not interested, then ✕ to remove it.</span>${ticked.length ? `<button class="btn sm" id="hlClearDone" title="Remove all ticked highlights">✕ Remove ticked (${ticked.length})</button>` : ''}${dd('hlcfg', '⚙ Customize' + (offN ? ` (${offN} hidden)` : ''), menu, true)}</div>`;
   return card('hl', 'Highlights', `<span class="cnt">${open.length}${ticked.length ? ` · ${ticked.length} ticked` : ''}</span>`,
     tools + (rows || `<div class="empty">${ticked.length ? 'All highlights ticked ✓' : 'Nothing urgent. Rewards matching your keywords will show up here.'}</div>`), 'wide');
 }
@@ -1466,7 +1579,7 @@ function checklistView(){
       ${dd('filters', 'Filters' + (activeN ? ` (${activeN})` : ''), filterMenu, true)}
     </div>
     ${chips.length ? `<div class="chips">${chips.map(([k,l]) => `<span class="chip">${esc(l)}<button data-clear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
-    <div class="grid">${highlights()}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
+    <div class="grid">${highlights()}${incWeekCard()}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
 }
 
 function personalCard(){
@@ -1543,6 +1656,10 @@ document.addEventListener('click', e => {
     const keys = el.dataset.collall === 'missions' ? MISSION_SECTIONS : WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);
     keys.forEach(k => { if (allC) delete S.collapsed[k]; else S.collapsed[k] = 1; }); save(); render(); return;
   }
+  if ((el = g('[data-tfav]'))) { e.preventDefault(); tFav(el.dataset.tfav); return; }
+  if ((el = g('[data-hlgone]'))) { const id = el.dataset.hlgone; remember('Removed a highlight'); S.hlGone[id] = Date.now(); save(); render(); return; }
+  if (e.target.id === 'hlClearDone'){ remember('Removed ticked highlights'); Object.keys(S.hlDone).forEach(k => S.hlGone[k] = Date.now()); save(); render(); return; }
+  if (e.target.id === 'hlRestore'){ remember('Restored removed highlights'); S.hlGone = {}; save(); render(); return; }
   if ((el = g('[data-toggle]'))) { e.preventDefault(); toggle(el.dataset.toggle); return; }
   if ((el = g('[data-nw]'))) { e.preventDefault(); const id = el.dataset.nw, ch = (WS?.nightwave?.activeChallenges||[]).find(x => x.id === id);
     remember(`${S.nw[id] ? 'Unticked' : 'Ticked'} Nightwave “${ch?.title || 'challenge'}”`); if (S.nw[id]) delete S.nw[id]; else S.nw[id] = 1; save(); render(); return; }
@@ -1627,6 +1744,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'q') setF('q', e.target.value);
   if (e.target.id === 'ixq') setIx('q', e.target.value);
   if (e.target.id === 'mkq') setMk('q', e.target.value);
+  if (e.target.id === 'lwq'){ S.wp.lwQ = e.target.value; save(); render(); }
+  if (e.target.id === 'incq'){ S.wp.incQ = e.target.value; save(); render(); }
   if (e.target.id === 'mkadd'){ const v = e.target.value.trim().toLowerCase(), n = v && mkMemo?.names.find(x => x.toLowerCase() === v);
     if (n && !S.mkPick.includes(n)) mkPick(n); }
 });
@@ -1636,6 +1755,12 @@ document.addEventListener('change', e => {
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
+  if (t.dataset.wp) { S.wp[t.dataset.wp] = t.value; save(); render(); return; }
+  if (t.dataset.inc){ const n = t.dataset.inc; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n}`); if (t.checked) S.inc[n] = Date.now(); else delete S.inc[n]; save(); render(); return; }
+  if (t.dataset.lwo){ setLw(t.dataset.lwo, {o:t.checked ? 1 : 0}, `${t.checked ? 'Owned' : 'Not owned'}: ${t.dataset.lwo}`); return; }
+  if (t.dataset.lwe){ setLw(t.dataset.lwe, {e:t.value || undefined, o:1}, `${t.dataset.lwe}: element ${t.value || 'cleared'}`); return; }
+  if (t.dataset.lwp){ const v = t.value === '' ? undefined : Math.max(25, Math.min(60, Math.round(+t.value)));
+    setLw(t.dataset.lwp, {p:v, ...(v != null ? {o:1} : {})}, `${t.dataset.lwp}: ${v != null ? v + '%' : 'bonus cleared'}`); return; }
   if (t.dataset.hlkind){ if (t.checked) delete S.hl.off[t.dataset.hlkind]; else S.hl.off[t.dataset.hlkind] = 1; save(); render(); return; }
   if (t.id === 'hlHideDone'){ S.hl.hideDone = t.checked; save(); render(); return; }
   if (t.id === 'viewSel' && t.value){ const v = [...BUILTIN_VIEWS, ...S.views].find(x => x.id === t.value); if (v){ S.f = {...F_DEFAULT, ...v.f}; S.view = v.id; save(); render(); } return; }
