@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.12.0">
+<meta name="app-version" content="1.12.1">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -632,7 +632,8 @@ const IX_PAGE = 30;
 let DROPS = null, dropsErr = null, dropsLoading = false, ixLimit = IX_PAGE, ixOpen = new Set(), ixMemo = null, lnMemo = null;
 
 async function loadDrops(){
-  if (DROPS || dropsLoading) return; dropsLoading = true;
+  // after a failure, wait for the Retry button (it clears dropsErr) instead of trying again on every render
+  if (DROPS || dropsLoading || dropsErr) return; dropsLoading = true;
   try {
     const d = await fetch('data/drops.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     DROPS = buildIndex(d); dropsErr = null;
@@ -967,7 +968,7 @@ function partRow(p){
 function relicsList(M){
   const f = S.mk, words = mkWords(), sq = +f.squad;
   return M.relics.filter(r => (f.tier === 'all' || r.tier === f.tier) && (f.vault === 'all' || (f.vault === 'avail') !== r.vaulted)
-      && (!words.length || words.every(w => r.n.toLowerCase().includes(w) || (r.rows.Intact || []).some(x => x.it.toLowerCase().includes(w)))))
+      && (!words.length || [r.n, ...(r.rows.Intact || []).map(x => x.it)].some(n => words.every(w => n.toLowerCase().includes(w)))))
     .map(r => { const ev = Object.fromEntries(REFS.map(k => [k, relicEV(r, k, sq)])); return {...r, ev, gain:ev.Radiant - ev.Intact}; })
     .filter(r => r.ev[f.ref] >= +f.min)
     .sort((a, b) => (f.sort === 'name' ? 0 : f.sort === 'gain' ? b.gain - a.gain : b.ev[f.ref] - a.ev[f.ref]) || REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || natCmp(a.n, b.n));
@@ -1080,6 +1081,7 @@ const setMk = (k, v) => { S.mk[k] = v; mkLimit = MK_PAGE; save(); render(); };
 function mkPick(name){
   const on = S.mkPick.includes(name);
   if (!on && S.mkPick.length >= 8) return toast('You can compare up to 8 items', false);
+  remember(`${on ? 'Removed' : 'Added'} “${name}” ${on ? 'from' : 'to'} the comparison`);
   S.mkPick = on ? S.mkPick.filter(n => n !== name) : [...S.mkPick, name]; save(); render();
 }
 setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); }, 10 * 60e3);
@@ -1665,7 +1667,7 @@ document.addEventListener('click', e => {
     remember(`${S.nw[id] ? 'Unticked' : 'Ticked'} Nightwave “${ch?.title || 'challenge'}”`); if (S.nw[id]) delete S.nw[id]; else S.nw[id] = 1; save(); render(); return; }
   if ((el = g('[data-clear]'))) { const k = el.dataset.clear; setF(k, k === 'q' ? '' : 'all'); return; }
   if ((el = g('[data-wsecall]'))) { S.worldHide = el.dataset.wsecall === '1' ? {} : Object.fromEntries(WORLD_SECTIONS.map(([k]) => [k,1])); save(); render(); return; }
-  if ((el = g('[data-delc]'))) { remember(`Deleted task “${S.custom.find(t => t.id === el.dataset.delc)?.name}”`); S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; save(); render(); return; }
+  if ((el = g('[data-delc]'))) { remember(`Deleted task “${S.custom.find(t => t.id === el.dataset.delc)?.name}”`); S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; S.favT = S.favT.filter(id => id !== el.dataset.delc); save(); render(); return; }
   if ((el = g('[data-undo]')) || e.target.id === 'undoBtn') { undo(); return; }
   if ((el = g('[data-kmove]'))) { const [id, d] = el.dataset.kmove.split('|'); moveKuva(id, +d); return; }
   if ((el = g('[data-kskip]'))) { const [id, s] = el.dataset.kskip.split('|'); skipKuva(id, s === '1'); return; }
@@ -1689,7 +1691,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'mkMore'){ mkLimit += MK_PAGE; render(); return; }
   if (e.target.id === 'mkReset'){ S.mk = {...MK_DEFAULT, q:S.mk.q, view:S.mk.view, sort:S.mk.sort, basis:S.mk.basis, goal:S.mk.goal}; mkLimit = MK_PAGE; openDD = null; save(); render(); return; }
   if (e.target.id === 'mkRetry' || e.target.id === 'mkRefresh'){ pricesErr = null; if (dropsErr) dropsErr = null; loadPrices(true); render(); return; }
-  if (e.target.id === 'mkClear'){ S.mkPick = []; save(); render(); return; }
+  if (e.target.id === 'mkClear'){ remember('Cleared the comparison'); S.mkPick = []; save(); render(); return; }
   if ((el = g('[data-ixclear]'))) { setIx(el.dataset.ixclear, IX_DEFAULT[el.dataset.ixclear]); return; }
   if ((el = g('[data-ixgo]'))) { const [m, ...n] = el.dataset.ixgo.split('|');
     S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }

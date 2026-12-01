@@ -3,7 +3,7 @@ name: Update drop tables
 
 on:
   schedule:
-    - cron: '0 6 * * *'   # every day at 06:00 UTC
+    - cron: '0 6,18 * * *'   # twice a day (GitHub sometimes skips scheduled runs); writes only when DE's tables changed
   workflow_dispatch:       # "Run workflow" button on the Actions page
 
 permissions:

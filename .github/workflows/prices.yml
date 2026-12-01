@@ -1,11 +1,13 @@
-# Downloads warframe.market prices for every Prime part and set every 4 hours.
+# Keeps warframe.market prices for every Prime part and set at most ~4 hours old.
 # The result is published as prices.json on the "market-data" branch (one commit, replaced each time,
 # so the main history doesn't grow). The app reads it from raw.githubusercontent.com.
 name: Update market prices
 
 on:
   schedule:
-    - cron: '17 */4 * * *'   # every 4 hours (GitHub may start it a few minutes late)
+    # GitHub often skips scheduled runs when it is busy, so check every hour and only
+    # rebuild when the published prices are older than 3.5 hours (keeps them under 5 hours old)
+    - cron: '17 * * * *'
   workflow_dispatch:          # "Run workflow" button on the Actions page
 
 permissions:
@@ -20,17 +22,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Skip if the prices are recent
+        id: age
+        run: |
+          BUILT=$(curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/market-data/prices.json?t=$(date +%s)" | node -e "let s='';process.stdin.on('data',c=>s+=c).on('end',()=>{try{console.log(JSON.parse(s).built)}catch{console.log('')}})" || true)
+          AGE=999999
+          if [ -n "$BUILT" ]; then AGE=$(( $(date +%s) - $(date -d "$BUILT" +%s) )); fi
+          echo "Published prices: ${BUILT:-none} (age ${AGE}s)"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$AGE" -lt 12600 ]; then echo "fresh=1" >> "$GITHUB_OUTPUT"; echo "Recent enough, nothing to do."; fi
       - uses: actions/checkout@v4
+        if: steps.age.outputs.fresh != '1'
       - uses: actions/setup-node@v4
+        if: steps.age.outputs.fresh != '1'
         with:
           node-version: 22
       - name: Previous prices (kept for items that fail to download)
+        if: steps.age.outputs.fresh != '1'
         run: |
           mkdir -p out
           curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/market-data/prices.json" -o out/prices.json || true
       - name: Build prices.json
+        if: steps.age.outputs.fresh != '1'
         run: node tools/build-prices.js out/prices.json
       - name: Publish on the market-data branch
+        if: steps.age.outputs.fresh != '1'
         run: |
           cd out
           git init -q -b market-data
