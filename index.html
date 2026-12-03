@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.16.0">
+<meta name="app-version" content="1.16.1">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -259,6 +259,7 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .row.hldone .hlchk > span{text-decoration:line-through}
 /* undo */
 
+#verTag{align-self:center;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #undoBtn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--panel);border:1px solid var(--gold);border-radius:10px;
   padding:8px 10px 8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #000c;max-width:calc(100vw - 24px)}
@@ -304,6 +305,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px
         <button class="btn sm" id="updBtn" hidden>⟳ Update available</button>
         <button class="btn gold sm" id="installBtn" hidden>⬇ Install</button>
         <button class="btn sm" id="undoBtn" disabled title="Nothing to undo">↶ Undo</button>
+        <span id="verTag" title="Installed version"></span>
       </span>
     </div>
     <div class="timers">
@@ -472,6 +474,7 @@ const KINDS = {any:'Any kind', fissure:'Void Fissures', alert:'Alerts', arbitrat
 const MODES = {any:'Any mode', normal:'Normal', sp:'Steel Path', storm:'Void Storm (Railjack)'};
 const HL_COLORS = {gold:'#f0d78c', green:'#4fbf7f', blue:'#5aa9e0', red:'#e05a5a', purple:'#b48cf0'};
 const APP_VERSION = document.querySelector('meta[name=app-version]').content;
+document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 
 /* ================== STATE ================== */
 const LS = 'wfchk_v1';
