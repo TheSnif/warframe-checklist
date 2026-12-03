@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.13.0">
+<meta name="app-version" content="1.14.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -165,6 +165,7 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .relrow > span:first-child{display:flex;align-items:baseline;min-width:0}
 /* weapons */
 .vb{font-size:12.5px;white-space:nowrap;margin-right:4px} .vb.mid b{color:var(--gold2)} .vb.hi b{color:var(--ok)}
+.ephsub{display:block;font-size:12px;margin-top:2px}
 .task .star{align-self:center;font-size:15px}
 .wrow{align-items:center}
 .wrow.wmiss .hlchk b{color:var(--muted)}
@@ -346,7 +347,59 @@ const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot
 // Adversary weapons (bonus element 25–60%) and Incarnon weapons. P = Primary, S = Secondary, M = Melee, A = Arch-gun
 const LICH_WEAPONS = {Kuva:'Kuva Ayanga:A,Kuva Brakk:S,Kuva Bramma:P,Kuva Chakkhurr:P,Kuva Drakgoon:P,Kuva Ghoulsaw:M,Kuva Grattler:A,Kuva Hek:P,Kuva Hind:P,Kuva Karak:P,Kuva Kohm:P,Kuva Kraken:S,Kuva Nukor:S,Kuva Ogris:P,Kuva Quartakk:P,Kuva Seer:S,Kuva Shildeg:M,Kuva Sobek:P,Kuva Tonkor:P,Kuva Twin Stubbas:S,Kuva Zarr:P', Tenet:'Tenet Agendus:M,Tenet Arca Plasmor:P,Tenet Cycron:S,Tenet Detron:S,Tenet Diplos:S,Tenet Envoy:P,Tenet Exec:M,Tenet Ferrox:P,Tenet Flux Rifle:P,Tenet Glaxion:P,Tenet Grigori:M,Tenet Livia:M,Tenet Plinx:S,Tenet Quanta:P,Tenet Spirex:S,Tenet Tetra:P', Coda:'Coda Bassocyst:P,Coda Bubonico:P,Coda Catabolyst:S,Coda Caustacyst:M,Dual Coda Torxica:S,Coda Hema:P,Coda Hirudo:M,Coda Mire:M,Coda Motovore:M,Coda Pathocyst:M,Coda Pox:S,Coda Sporothrix:P,Coda Synapse:P,Coda Tysis:S'};
 const INCARNON = {genesis:'Ack & Brunt:M,Angstrum:S,Anku:M,Atomos:S,Ballistica:S,Bo:M,Boar:P,Boltor:P,Braton:P,Bronco:S,Burston:P,Ceramic Dagger:M,Cestra:S,Dera:P,Despair:S,Destreza:M,Dread:P,Dual Ichor:M,Dual Toxocyst:S,Furax:M,Furis:S,Gammacor:S,Gorgon:P,Hate:M,Kunai:S,Lato:S,Latron:P,Lex:S,Magistar:M,Miter:P,Nami Solo:M,Obex:M,Okina:M,Paris:P,Sibear:M,Sicarus:S,Skana:M,Soma:P,Strun:P,Stug:S,Sybaris:P,Torid:P,Vasto:S,Vectis:P,Zylok:S', native:'Felarx:P,Innodem:M,Laetum:S,Onos:S,Phenmor:P,Praedos:M,Ruvox:M,Thalys:M'};
-const WP_DEFAULT = {lwQ:'', lwShow:'all', incQ:'', incShow:'all'};
+const WP_DEFAULT = {lwQ:'', lwShow:'all', incQ:'', incShow:'all', ephQ:'', ephShow:'all', aeQ:'', aeShow:'all'};
+// Adversary Ephemera (WARFRAME Wiki). Kuva Liches and Sisters: 20% chance to carry one, set by the progenitor's element.
+const PROGENITORS = {Impact:'Baruuk, Dante, Gauss, Grendel, Rhino, Sevagoth, Sirius & Orion, Wukong, Zephyr',
+  Heat:'Chroma, Ember, Inaros, Jade, Kullervo, Nezha, Protea, Temple, Uriel, Vauban, Wisp',
+  Cold:'Frost, Gara, Hildryn, Koumei, Narin, Revenant, Styanax, Titania, Trinity',
+  Electricity:'Banshee, Caliban, Excalibur, Follie, Gyre, Limbo, Nova, Valkyr, Volt',
+  Toxin:'Atlas, Dagath, Ivara, Khora, Nekros, Nidus, Nokko, Oberon, Oraxia, Saryn',
+  Magnetic:'Citrine, Cyte-09, Harrow, Hydroid, Lavos, Mag, Mesa, Xaku, Yareli',
+  Radiation:'Ash, Equinox, Garuda, Loki, Mirage, Nyx, Octavia, Qorvex, Voruna'};
+const ADV_EPH = [
+  {g:'kuva', t:'Kuva Liches – Vengeful series', note:'20% of Liches carry one; its type follows the Lich\'s element. Yours when the Lich is vanquished or converted.',
+   list:[['Vengeful Flame','Heat'],['Vengeful Chill','Cold'],['Vengeful Charge','Electricity'],['Vengeful Toxin','Toxin'],['Vengeful Pull','Magnetic'],['Vengeful Shockwave','Impact'],['Vengeful Trickster','Radiation']]},
+  {g:'sister', t:'Sisters of Parvos', note:'20% of Sisters carry one; its type follows the Sister\'s element. Yours when she is vanquished or converted.',
+   list:[['Zarina','Heat'],['Gloriana','Cold'],['Sybillina','Electricity'],['Lucretia','Toxin'],['Solena','Magnetic'],['Kyruna','Impact'],['Hypatia','Radiation']]},
+  {g:'coda', t:'Technocyte Coda', note:'About 57% of Codas carry one (the others carry an emote or a Captura scene) – check the Coda\'s profile before you fight it.',
+   list:[['Tail Feather'],['Heart-Beat'],['Pins-N-Needles'],['Embracer'],['Soul-Eye'],['Lovestruck'],['Heart-Throb'],['Luv-Byte']]}];
+// Ephemera that never need platinum, by how you get them: [name, how]
+const FREE_EPH = [
+  ['baro', 'Baro Ki\'Teer – Ducats', 'Only when Baro brings them (except Fae Path, always in stock).', [
+    ['Ki\'Teer', 'Ducats + credits'], ['Ki\'Teer Reverence', 'Ducats + credits'], ['Eskhatos Ki\'Teer', 'Ducats + credits'],
+    ['Fae Path', '15 Ducats + 1,000 cr, always in stock · PC: free in the inbox after enabling 2FA']]],
+  ['sp', 'Teshin – Steel Path Honors', 'Any Relay, Conclave room.', [['Trio Orbit', '3 Steel Essence'], ['Crania', '85 Steel Essence']]],
+  ['arb', 'Arbitration Honors – Vitus Essence', 'Blueprints from the Arbitrations Honors (any Relay).', [
+    ['Bleeding Body', 'Blueprint: 30 Vitus Essence'], ['Seeding Step', 'Blueprint: 30 Vitus Essence'],
+    ['Blazing Step', 'Blueprint: 30 Vitus Essence · also drops from Pyr Captain, Glacik / Lektro Commander, Blite Captain (0.39%)']]],
+  ['drop', 'Boss drops', 'Blueprints with a 5% drop chance.', [
+    ['Smoking Body', 'Blueprint: Shadow Stalker or Protector Stalker (5%)'], ['Freezing Step', 'Blueprint: Exploiter Orb, Orb Vallis (5%)'],
+    ['Shocking Step', 'Blueprint: Exploiter Orb, Orb Vallis (5%)']]],
+  ['vendor', 'Syndicates and vendors', 'Standing or local resources.', [
+    ['Raptwing', 'Blueprint: Cavalero (Chrysalith) – 30,000 Holdfasts standing, rank 5 Angel'],
+    ['Seraphayre', 'Blueprint: Cavalero (Chrysalith) – 30,000 Holdfasts standing, rank 5 Angel'],
+    ['Waveform', 'Amir – Fables & Frontiers shop, 55,000 standing'],
+    ['Fog Of War', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'], ['Shard Hex', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'],
+    ['Shard Bane', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'], ['Rizoma', 'Nightcap, Fortuna – 150 Fergolyte, rank 5 Steward'],
+    ['Tenebrous', 'Little Duck, Fortuna – 15 Anomaly Shards (Sentient Anomaly, Veil Proxima)'],
+    ['Seonang', 'Cephalon Melica, Yuvan Peak or Chrysalith – 500 Entropic Kuva'],
+    ['Syndir', 'Pontis Tower – 100 Emerald Talent'], ['Viserakta', 'Pontis Tower – 100 Crimson Talent']]],
+  ['aya', 'Varzia – Aya', 'Aya drops from relics and missions (not Regal Aya).', [['Kudzon', '10 Aya'], ['Opula', '10 Aya']]],
+  ['nw', 'Nightwave – when the season returns', 'Rank rewards of past seasons; they come back when DE reruns them.', [
+    ['Eidolon', 'Intermission I / II rank 15, Nora\'s Mix Vol. 5 rank 17'],
+    ['Spore', 'Series 2 rank 19, Intermission III rank 18, Nora\'s Mix Vol. 4 rank 27, Dreams of the Dead rank 7'],
+    ['Wirematrix', 'Nora\'s Mix Vol. 8 rank 28, Amir\'s Shockwave rank 23'], ['Raya Aurora', 'Nora\'s Mix Vol. 9 rank 28'],
+    ['Tealtrian', 'Nora\'s Mix: Time Tempests rank 28']]],
+  ['event', 'Seasonal events and operations – limited time', 'Only while the event or operation is running.', [
+    ['Naberus', 'Blueprint: Daughter – 45 Mother Tokens (Nights of Naberus)'], ['Spinneret', 'Daughter – 150 Mother Tokens (Nights of Naberus)'],
+    ['Nyctalus', 'Daughter – 200 Mother Tokens (Nights of Naberus)'], ['Soaker', 'Nakak – 700 Nakak Pearls (Dog Days)'],
+    ['Eros Wings', 'Ticker, Fortuna – 35 Training Debt-Bonds (Star Days)'],
+    ['Aspirus', 'Operation: Atramentum (Zorba, 15 Nightmare Tatters) or Belly of the Beast (Ordis, 40 Volatile Motes)'],
+    ['Aspirus Emergent', 'Operation: Atramentum (Zorba, 20 Nightmare Tatters) or Belly of the Beast (Ordis, 40 Volatile Motes)'],
+    ['Aspirus Apex', 'Operation: Atramentum (Zorba, 40 Nightmare Tatters) or Belly of the Beast (Ordis)'],
+    ['Primatura', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 30%)'],
+    ['Pareidola', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 60%)'],
+    ['Liftbalon', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 90%)']]]];
 const MK_DEFAULT = {view:'parts', q:'', tier:'all', rar:'all', vault:'all', min:'0', vol:'0', sort:'plat', basis:'med', ref:'Intact', squad:'1', goal:'plat'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
@@ -362,12 +415,12 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}};
 let S;
 function normalize(o){
-  const s = Object.assign({}, def, o);
+  const s = Object.assign(structuredClone(def), o);
   s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
-  if (!['list','fav','missions','sortie','kuva','lich','incarnon','index','market','world','settings'].includes(s.tab)) s.tab = 'list';
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','world','settings'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -1086,7 +1139,7 @@ setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); },
 
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -1524,13 +1577,54 @@ function incView(){
     <div class="status" style="margin-bottom:10px">Owned <b>${ownN}/${INC_LIST.length}</b>. Genesis adapters rotate weekly in the Steel Path Circuit (Duviri); the built-in Incarnon weapons come from the Zariman, Albrecht's Laboratories and other sources.</div>
     <div class="grid">${incWeekCard()}${cards}</div>`;
 }
+/* ================== EPHEMERA ================== */
+const ephShow = (key, n) => ({all:true, owned:!!S.eph[n], missing:!S.eph[n]})[S.wp[key]] !== false;
+const ephRow = (n, sub, tags = '') => `<div class="row ${S.eph[n] ? '' : 'wmiss'}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-eph="${esc(n)}" ${S.eph[n] ? 'checked' : ''}>
+  <span><b>${esc(n)}</b>${tags}${sub ? `<span class="sub ephsub">${sub}</span>` : ''}</span></label><span class="r">${S.eph[n] ? '<span class="tag ok">✓ owned</span>' : ''}</span></div>`;
+const ephCard = (key, title, list, rows, cls = '') => { const own = list.filter(n => S.eph[n]).length;
+  return card(key, title, `<span class="cnt">${own}/${list.length}${own === list.length ? ' ✓' : ''}</span>`, rows || '<div class="empty">Nothing matches.</div>', cls)
+    .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${own / list.length * 100}%"></i></div>`); };
+const ephWords = key => S.wp[key].toLowerCase().split(/\s+/).filter(Boolean);
+function advEphView(){
+  const words = ephWords('aeQ'), all = ADV_EPH.flatMap(g => g.list.map(x => x[0])), own = all.filter(n => S.eph[n]).length;
+  // what to hunt next: elements that still miss a Lich or a Sister Ephemera
+  const need = Object.keys(PROGENITORS).map(el => [el, ADV_EPH.slice(0, 2).map(g => g.list.find(x => x[1] === el)).filter(x => x && !S.eph[x[0]]).map(x => x[0])]).filter(x => x[1].length);
+  const hunt = card('ae_next', 'What to hunt next', `<span class="cnt">${need.length ? need.length + ' elements' : 'all done'}</span>`,
+    need.length ? need.map(([el, l]) => `<div class="row"><span><b>${el}</b> <span class="muted">→ ${esc(l.join(' · '))}</span><span class="sub ephsub">Progenitor: ${esc(PROGENITORS[el])}</span></span></div>`).join('')
+      + '<div class="status" style="margin-top:6px">The Warframe that kills the Larva / Candidate sets the element. Only 20% of Liches and Sisters carry an Ephemera: check their profile before you hunt them.</div>'
+      : '<div class="empty">You have every Lich and Sister Ephemera 🎉</div>', 'wide');
+  const cards = ADV_EPH.map(g => { const list = g.list.map(x => x[0]);
+    const rows = g.list.filter(([n]) => words.every(q => (n + ' ' + g.t).toLowerCase().includes(q)) && ephShow('aeShow', n))
+      .map(([n, el]) => ephRow(n, el ? `Progenitor: ${esc(PROGENITORS[el])}` : '', el ? ` <span class="tag">${el}</span>` : '')).join('');
+    return ephCard('ae_' + g.g, g.t, list, rows + `<div class="status" style="margin-top:6px">${esc(g.note)}</div>`); }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="aeq" class="grow" placeholder="🔍 Ephemera, e.g. Vengeful, Zarina, Luv-Byte…" value="${esc(S.wp.aeQ)}">
+      ${wShowOpts('aeShow', [])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${own}/${all.length}</b> adversary Ephemera. Tick them as you get them.</div>
+    <div class="grid">${need.length && S.wp.aeShow !== 'owned' ? hunt : ''}${cards}</div>`;
+}
+function ephView(){
+  const words = ephWords('ephQ'), all = FREE_EPH.flatMap(g => g[3].map(x => x[0])), own = all.filter(n => S.eph[n]).length;
+  const baroInv = baroActive() ? (WS.voidTrader.inventory || []).map(i => nkey(i.item)) : [];
+  const cards = FREE_EPH.map(([k, title, note, list]) => {
+    const rows = list.filter(([n, how]) => words.every(q => (n + ' ' + how + ' ' + title).toLowerCase().includes(q)) && ephShow('ephShow', n))
+      .map(([n, how]) => ephRow(n, esc(how), k === 'baro' && baroInv.includes(nkey(n + ' Ephemera')) ? ' <span class="tag ok">● Baro has it now</span>' : '')).join('');
+    return ephCard('eph_' + k, title, list.map(x => x[0]), rows + `<div class="status" style="margin-top:6px">${esc(note)}</div>`); }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="ephq" class="grow" placeholder="🔍 Ephemera, vendor or resource, e.g. Baro, Vitus, Fortuna…" value="${esc(S.wp.ephQ)}">
+      ${wShowOpts('ephShow', [])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${own}/${all.length}</b> Ephemera you can get without platinum, grouped by how you get them. Liches, Sisters and Codas: <button class="btn sm" data-tab="adveph">Adversary Ephemera</button></div>
+    <div class="grid">${cards}</div>`;
+}
 function setLw(name, patch, label){
   remember(label); const x = {...(S.lw[name] || {}), ...patch};
   if (!x.o && !x.e && x.p == null) delete S.lw[name]; else S.lw[name] = x; save(); render();
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings']];
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
@@ -1542,7 +1636,7 @@ function render(){
   document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : k==='missions' && hl ? `${l} (${hl} highlighted)`
     : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : k==='index' && ix ? `${l} (${ix} tracked live)` : k==='fav' && fx ? `${l} (${fx} to do)` : k==='incarnon' && inx ? `${l} (${inx} new this week)` : l]), S.tab);
   const v = document.getElementById('view');
-  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
     : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : settingsView();
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
@@ -1803,6 +1897,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'mkq') setMk('q', e.target.value);
   if (e.target.id === 'lwq'){ S.wp.lwQ = e.target.value; save(); render(); }
   if (e.target.id === 'incq'){ S.wp.incQ = e.target.value; save(); render(); }
+  if (e.target.id === 'ephq'){ S.wp.ephQ = e.target.value; save(); render(); }
+  if (e.target.id === 'aeq'){ S.wp.aeQ = e.target.value; save(); render(); }
   if (e.target.id === 'mkadd'){ const v = e.target.value.trim().toLowerCase(), n = v && mkMemo?.names.find(x => x.toLowerCase() === v);
     if (n && !S.mkPick.includes(n)) mkPick(n); }
 });
@@ -1813,6 +1909,7 @@ document.addEventListener('change', e => {
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
   if (t.dataset.wp) { S.wp[t.dataset.wp] = t.value; save(); render(); return; }
+  if (t.dataset.eph){ const n = t.dataset.eph; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n} Ephemera`); if (t.checked) S.eph[n] = Date.now(); else delete S.eph[n]; save(); render(); return; }
   if (t.dataset.inc){ const n = t.dataset.inc; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n}`); if (t.checked) S.inc[n] = Date.now(); else delete S.inc[n]; save(); render(); return; }
   if (t.dataset.lwo){ setLw(t.dataset.lwo, {o:t.checked ? 1 : 0}, `${t.checked ? 'Owned' : 'Not owned'}: ${t.dataset.lwo}`); return; }
   if (t.dataset.lwe){ setLw(t.dataset.lwe, {e:t.value || undefined, o:1}, `${t.dataset.lwe}: element ${t.value || 'cleared'}`); return; }

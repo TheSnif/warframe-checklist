@@ -18,6 +18,8 @@ The app checks for a new version each time it opens: when one is available a gre
 ## Favorites and weapons
 - **☆ on any task** pins it to the **Favorites** tab (ticks are shared with the Checklist).
 - **Lich Weapons**: Kuva, Tenet and Coda weapons – tick the ones you own and set the bonus element and % (25–60%).
+- **Adversary Ephemera**: checklist of the Kuva Lich (Vengeful), Sisters of Parvos and Technocyte Coda Ephemera, with the element and progenitor Warframes to hunt for the ones you miss.
+- **Ephemera**: every Ephemera you can get without platinum, grouped by how you get it (Baro, Steel Path, Arbitrations, boss drops, vendors, Varzia Aya, Nightwave, seasonal events).
 - **Weapon vendors** (first screen and Lich Weapons tab): what Eleanor (Coda, Batch A/B every 4 days) and Ergo Glast (Tenet, new bonuses every 4 days) are selling now, with the bonus element and % reported by players on the [WARFRAME Wiki](https://wiki.warframe.com/w/Tenet_Weapons) and a note when an offer beats the copy you own.
 - **Incarnon**: every Incarnon Genesis adapter and built-in Incarnon weapon, with ownership ticks. This week's Steel Path Circuit choices (live) are also shown at the top of the Checklist.
 - Weapon lists come from the [WFCD warframe-items](https://github.com/WFCD/warframe-items) data and are updated with new app versions.
