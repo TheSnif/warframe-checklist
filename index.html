@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.15.0">
+<meta name="app-version" content="1.16.0">
+<script>
+// Phones use the frozen mobile version; PCs (and ?pc) stay here
+if (!/[?&]pc/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
+  location.replace('mobile.html' + location.search + location.hash);
+</script>
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -68,7 +73,12 @@ body.ic-off .tile,body.ic-tabs .card .tile{display:none}
 .grip:hover{opacity:1;color:var(--gold2)}
 .grip .ic{width:14px;height:14px}
 .card h2 .grip{display:none}
-.grid[data-sort] > .card > h2 .grip{display:inline-flex;margin-right:4px}
+.board [data-sort] > .card > h2 .grip,[data-sort] > .card > h2 .grip{display:inline-flex;margin-right:4px}
+.grid.boarded{display:flex;flex-direction:column;gap:var(--gap)}
+.board{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--gap);align-items:stretch}
+.bcol,.bwide{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.bcol{min-height:60px;border-radius:var(--radius)}
+body.dragging .bcol{outline:1px dashed color-mix(in srgb,var(--gold) 40%,transparent);outline-offset:3px}
 .task .grip{align-self:center;margin:0 -4px 0 -4px}
 .row > .grip{align-self:center;margin-right:-2px}
 .sorting{opacity:.55;outline:1px dashed var(--gold);outline-offset:-1px;border-radius:6px}
@@ -467,7 +477,7 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, lastTab:{}, ui:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
@@ -648,32 +658,71 @@ function saveOrder(k, seq){
   else S.ord[k] = mergeOrder(S.ord[k]?.length ? S.ord[k] : k === 'tasks' ? allTasks().map(t => t.id) : [], seq);
   save(); render();
 }
+// Board: each page's cards sit in columns like a pinboard (no gaps under short cards).
+// The column of every card is kept per column count, so a wider or narrower window has its own layout.
+const BOARD_MIN = 330;
+function boardCols(g){ const gap = parseFloat(getComputedStyle(g).columnGap) || 12; return Math.max(1, Math.floor((g.clientWidth + gap) / (BOARD_MIN + gap))); }
+function boardify(g){
+  const key = g.dataset.sort, kids = [...g.children], isCard = el => el.dataset.sid != null && !el.classList.contains('wide');
+  const first = kids.findIndex(isCard); if (first < 0) return;   // only full-width cards: keep the plain list
+  const n = boardCols(g), map = S.bcol[key + '@' + n] ||= {}, ord = S.ord[key] || [], pos = new Map(ord.map((id, i) => [id, i]));
+  const top = kids.slice(0, first), rest = kids.slice(first), bot = rest.filter(el => !isCard(el));
+  const cards = rest.filter(isCard).map((el, i) => [el, pos.has(el.dataset.sid) ? pos.get(el.dataset.sid) : ord.length + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const strip = (list, k) => { const d = document.createElement('div'); d.className = 'bwide'; if (list.filter(x => x.dataset.sid != null).length > 1) d.dataset.sort = k; d.append(...list); return d; };
+  const board = document.createElement('div'); board.className = 'board'; board.style.setProperty('--n', n);
+  const cols = Array.from({length:n}, () => { const c = document.createElement('div'); c.className = 'bcol'; c.dataset.sort = key; return c; });
+  board.append(...cols); g.removeAttribute('data-sort'); g.classList.add('boarded');
+  g.replaceChildren(...(top.length ? [strip(top, 'top:' + key)] : []), board, ...(bot.length ? [strip(bot, 'bot:' + key)] : []));
+  let added = false;
+  for (const el of cards){
+    let c = map[el.dataset.sid];
+    if (!(c >= 0 && c < n)){ const h = cols.map(col => col.lastElementChild ? col.lastElementChild.getBoundingClientRect().bottom - col.getBoundingClientRect().top : 0); c = h.indexOf(Math.min(...h)); map[el.dataset.sid] = c; added = true; }   // new card: shortest column
+    cols[c].appendChild(el);
+  }
+  if (added) save();
+}
+function saveBoard(key, board){
+  remember('Moved a card');
+  const cols = [...board.children], map = S.bcol[key + '@' + cols.length] = {};
+  cols.forEach((c, i) => [...c.children].forEach(x => map[x.dataset.sid] = i));
+  S.ord[key] = mergeOrder(S.ord[key] || [], cols.flatMap(c => [...c.children].map(x => x.dataset.sid)));
+  save(); render();
+}
+// a different window width can fit a different number of columns
+let boardT; new ResizeObserver(() => { clearTimeout(boardT); boardT = setTimeout(() => {
+  const g = document.querySelector('#view .grid.boarded'), b = g?.querySelector(':scope > .board');
+  if (b && !DRAG && +b.style.getPropertyValue('--n') !== boardCols(g)) render(); }, 150); }).observe(document.getElementById('view'));
 let DRAG = null, dragEnd = 0;
 window.addEventListener('pointerdown', e => {
   const g = e.target.closest?.('.grip[data-grip]'); if (!g || e.button > 0) return;
   const item = g.closest('[data-sid]'), box = item?.parentElement; if (!box?.dataset.sort) return;
-  e.preventDefault(); DRAG = {item, box, x:e.clientX, y:e.clientY, on:false};
+  e.preventDefault(); DRAG = {item, box, key:box.dataset.sort, root:box.classList.contains('bcol') ? box.parentElement : box, x:e.clientX, y:e.clientY, on:false};
 }, true);
 window.addEventListener('pointermove', e => {
   if (!DRAG) return;
   if (!DRAG.on){ if (Math.hypot(e.clientX - DRAG.x, e.clientY - DRAG.y) < 5) return;
     DRAG.on = true; DRAG.item.classList.add('sorting'); document.body.classList.add('dragging'); openDD = null; }
   e.preventDefault();
-  let t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-sid]');
-  while (t && t.parentElement !== DRAG.box) t = t.parentElement?.closest('[data-sid]');
+  const hit = document.elementFromPoint(e.clientX, e.clientY), ok = el => el.parentElement?.dataset.sort === DRAG.key && DRAG.root.contains(el);
+  let t = hit?.closest('[data-sid]');
+  while (t && !ok(t)) t = t.parentElement?.closest('[data-sid]');
   if (t && t !== DRAG.item){
-    const r = t.getBoundingClientRect(), ir = DRAG.item.getBoundingClientRect(), grid = getComputedStyle(DRAG.box).display === 'grid';
+    const p = t.parentElement, r = t.getBoundingClientRect(), ir = DRAG.item.getBoundingClientRect(), grid = getComputedStyle(p).display === 'grid';
     const side = grid && Math.abs(r.top - ir.top) < Math.min(r.height, ir.height) / 2;
     const after = side ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
-    const ref = after ? t.nextSibling : t; if (ref !== DRAG.item) DRAG.box.insertBefore(DRAG.item, ref);
+    const ref = after ? t.nextSibling : t; if (ref !== DRAG.item) p.insertBefore(DRAG.item, ref);
+  } else if (!t){
+    // board: empty space in a column (below its last card) drops the card at the end of that column
+    const col = hit?.closest('.bcol'); if (col && DRAG.root.contains(col) && col.lastElementChild !== DRAG.item) col.appendChild(DRAG.item);
   }
   const top = document.querySelector('header').offsetHeight;
   if (e.clientY < top + 50) scrollBy(0, -14); else if (e.clientY > innerHeight - 60) scrollBy(0, 14);
 }, {passive:false});
 function endDrag(){
-  if (!DRAG) return; const {item, box, on} = DRAG; DRAG = null; if (!on) return;
+  if (!DRAG) return; const {item, key, on} = DRAG; DRAG = null; if (!on) return;
   item.classList.remove('sorting'); document.body.classList.remove('dragging'); dragEnd = Date.now();
-  saveOrder(box.dataset.sort, [...box.children].filter(x => x.dataset.sid != null).map(x => x.dataset.sid));
+  if (item.parentElement.classList.contains('bcol')) return saveBoard(key, item.parentElement.parentElement);
+  saveOrder(key, [...item.parentElement.children].filter(x => x.dataset.sid != null).map(x => x.dataset.sid));
 }
 window.addEventListener('pointerup', endDrag, true); window.addEventListener('pointercancel', endDrag, true);
 // a click on a handle (or right after a drag) must not tick a task, fold a card or switch tab
@@ -694,10 +743,10 @@ function customView(){
     <label class="cfld">Corners: ${u.rad} px<input type="range" data-ui="rad" min="0" max="16" step="1" value="${u.rad}"></label>
     <div class="cfld">Icons${seg('icons', [['on', 'Shown'], ['tabs', 'Menu only'], ['off', 'Hidden']])}</div>
     <div class="status" style="margin-top:10px">Fonts other than System are downloaded from Google Fonts the first time you pick them, then kept for offline use.</div>`);
-  const nOrd = Object.values(S.ord).filter(x => x?.length).length;
+  const nOrd = Object.values(S.ord).filter(x => x?.length).length, nB = Object.keys(S.bcol).length;
   const order = card('c_order', 'Order', `<span class="cnt">${nOrd} custom</span>`,
     `<p class="muted" style="margin-top:0">Drag the ${ic('grip')} handle to reorder the menu, the cards on each page, tasks, favorites, Kuva vendors, highlight rules and the weapon / Incarnon / Ephemera lists. Ctrl+Z undoes a move.</p>
-    <button class="btn" id="ordReset" ${nOrd ? '' : 'disabled'}>↺ Reset all orders</button>`);
+    <button class="btn" id="ordReset" ${nOrd || nB ? '' : 'disabled'}>↺ Reset all orders</button>`);
   return `<div class="grid">${theme}${adv}${order}</div>`;
 }
 function setUI(patch, rerender = true){ Object.assign(S.ui, patch); applyUI(); save(); if (rerender) render(); }
@@ -1375,7 +1424,7 @@ setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); },
 
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -1873,7 +1922,7 @@ function render(){
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
     : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
-  if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => g.dataset.sort = 'cards:' + S.tab);
+  if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => { g.dataset.sort = 'cards:' + S.tab; boardify(g); });
   v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
   applySort(v);
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
@@ -2045,7 +2094,7 @@ document.addEventListener('click', e => {
   if ((el = g('[data-uiset]'))) { const [k, v] = el.dataset.uiset.split('|'); setUI({[k]:v}); return; }
   if (e.target.closest('#uiAdv')) { setUI({adv:!S.ui.adv}); return; }
   if (e.target.id === 'uiReset') { if (confirm('Reset theme, colors, font and sizes to the default look?')) { S.ui = {...UI_DEFAULT, c:{}}; applyUI(); save(); render(); } return; }
-  if (e.target.id === 'ordReset') { remember('Reset all orders'); S.ord = {}; save(); render(); return; }
+  if (e.target.id === 'ordReset') { remember('Reset all orders'); S.ord = {}; S.bcol = {}; save(); render(); return; }
   if ((el = g('[data-coll]'))) { const k = el.dataset.coll; if (S.collapsed[k]) delete S.collapsed[k]; else S.collapsed[k] = 1; save(); render(); return; }
   if ((el = g('[data-collall]'))) {
     const keys = el.dataset.collall === 'missions' ? MISSION_SECTIONS : WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);

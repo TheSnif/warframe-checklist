@@ -1,0 +1,2293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CheckFrame</title>
+<meta name="theme-color" content="#0b0e14">
+<!-- Frozen phone version (v1.15.0). New work goes into index.html (PC). Phones are sent here by index.html. -->
+<meta name="app-version" content="1.15.0">
+<meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#0b0e14; --panel:#141924; --panel2:#1b2230; --line:#2a3344;
+  --text:#e6e9ef; --muted:#8b95a7; --gold:#d4b25f; --gold2:#f0d78c;
+  --ok:#4fbf7f; --warn:#e0a24a; --bad:#e05a5a; --blue:#5aa9e0; --on:#111;
+  --tint:color-mix(in srgb,var(--gold) 8%,transparent); --tint2:color-mix(in srgb,var(--gold) 13%,transparent);
+  --font:"Segoe UI",system-ui,sans-serif; --fs:15px; --radius:10px; --pad:12px; --rowpad:7px; --gap:12px; --hh:150px;
+  --g-tasks:#d4b25f; --g-live:#5aa9e0; --g-coll:#b48cf0; --g-data:#4fbf7f; --g-set:#8b95a7; --gc:var(--g-tasks);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:var(--fs)/1.45 var(--font)}
+a{color:var(--gold)}
+
+/* ---------- header / HUD ---------- */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 16px}
+.hd{max-width:1340px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:18px;letter-spacing:.08em;color:var(--gold2);text-transform:uppercase}
+#netStatus{font-size:12px;color:var(--muted)}
+#netStatus::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+#netStatus.live::before{background:var(--ok)} #netStatus.err::before{background:var(--bad)}
+.timers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.timer{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.timer b{font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
+.timer span{font-size:15px;font-variant-numeric:tabular-nums;color:var(--gold2);white-space:nowrap}
+.timer.soon span{color:var(--warn)}
+.navrow{display:flex;align-items:center;gap:6px;margin-top:8px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button.on{color:var(--gold2);border-color:var(--gold);background:var(--tint)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold);color:var(--on);font-size:11px;font-weight:600;text-align:center}
+#tabSel{display:none;flex:1}
+
+/* ---------- icons, sidebar, drag & drop, custom ---------- */
+.ic{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;flex:none;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+.card h2 .tile{width:21px;height:21px;margin-right:7px;--c:var(--gc)}
+.card h2 > span:first-child{display:inline-flex;align-items:center;min-width:0}
+body.ic-off .tile,body.ic-tabs .card .tile{display:none}
+.shell{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:212px minmax(0,1fr)}
+#side{position:sticky;top:var(--hh);align-self:start;max-height:calc(100vh - var(--hh));overflow:auto;padding:14px 4px 14px 16px;display:flex;flex-direction:column}
+#side .gh{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:12px 8px 4px}
+#side .gh:first-child{margin-top:0}
+.ni{width:100%;background:none;border:1px solid transparent;color:var(--muted);text-align:left;padding:5px 6px;border-radius:8px;font:inherit;font-size:14px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.ni:hover{color:var(--text);background:var(--panel)}
+.ni.on{color:var(--gold2);background:var(--tint);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.ni .nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ni .badge{margin-left:0}
+.ni .grip{width:12px;margin:0 -4px 0 -4px;opacity:0}
+.ni:hover .grip{opacity:.45}
+#subnav,#bottombar{display:none}
+.grip{display:inline-flex;align-items:center;justify-content:center;cursor:grab;color:var(--muted);opacity:.45;touch-action:none;flex:none;padding:2px 0;margin-right:2px;user-select:none}
+.grip:hover{opacity:1;color:var(--gold2)}
+.grip .ic{width:14px;height:14px}
+.card h2 .grip{display:none}
+.grid[data-sort] > .card > h2 .grip{display:inline-flex;margin-right:4px}
+.task .grip{align-self:center;margin:0 -4px 0 -4px}
+.row > .grip{align-self:center;margin-right:-2px}
+.sorting{opacity:.55;outline:1px dashed var(--gold);outline-offset:-1px;border-radius:6px}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.themes button{border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer;background:var(--panel2);color:var(--text);font:inherit;font-size:12.5px;text-align:left}
+.themes button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.themes .sw{display:flex;gap:3px;margin-bottom:5px}
+.themes .sw i{flex:1;height:18px;border-radius:3px;border:1px solid #8883}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.colors label{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 4px 4px 9px;font-size:13px}
+.colors input{width:36px;height:26px;border:none;background:none;padding:0;cursor:pointer}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{flex:1;background:var(--panel2);border:none;color:var(--muted);padding:6px 4px;font:inherit;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--tint2);color:var(--gold2)}
+.cfld{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted);margin-top:12px}
+.cfld input[type=range]{accent-color:var(--gold)}
+@media (max-width:760px){
+  .shell{display:block}
+  #side{display:none}
+  #subnav{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 0;scrollbar-width:none}
+  #subnav button{flex:none;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:18px;padding:5px 11px 5px 6px;font:inherit;font-size:13.5px;display:flex;align-items:center;gap:6px;cursor:pointer}
+  #subnav button .tile{width:20px;height:20px}
+  #subnav button.on{border-color:var(--gold);color:var(--gold2);background:var(--tint)}
+  #bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #bottombar button{flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative}
+  #bottombar button.on{color:var(--gold2)}
+  #bottombar button.on .tile{box-shadow:0 0 0 1px var(--c)}
+  #bottombar .dot{position:absolute;top:0;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+  body{padding-bottom:64px}
+  #toast{bottom:76px}
+}
+/* ---------- layout ---------- */
+main{max-width:1100px;margin:0 auto;padding:14px 16px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:var(--gap);align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad) 14px}
+.card h2{margin:0;font-size:14px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.card h2 .cd,.card h2 .cnt{font-size:12.5px;color:var(--muted);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums;font-weight:400}
+.card .body{margin-top:10px}
+.chev{display:inline-block;transition:transform .15s;color:var(--muted);margin-right:4px;font-size:11px}
+.card.collapsed .chev{transform:rotate(-90deg)}
+.card.wide{grid-column:1/-1}
+.bar{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .3s}
+.card.collapsed .bar{margin:8px 0 0}
+
+/* ---------- toolbar / dropdowns ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1 1 180px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.chip{font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;border:1px solid var(--gold);color:var(--gold2);background:var(--tint);display:inline-flex;align-items:center;gap:2px}
+.chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
+.chip button:hover{color:var(--bad)}
+details.dd{position:relative}
+details.dd > summary{list-style:none;cursor:pointer;user-select:none;white-space:nowrap}
+details.dd > summary::-webkit-details-marker{display:none}
+details.dd[open] > summary{border-color:var(--gold);color:var(--gold2)}
+.menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:240px;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:10px;box-shadow:0 10px 30px #000a;display:flex;flex-direction:column;gap:8px}
+.menu.right{left:auto;right:0}
+.menu label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.menu label.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}
+.menu label.chk input{accent-color:var(--gold)}
+.menu hr{border:none;border-top:1px solid var(--line);margin:2px 0;width:100%}
+.menu .acts{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- rows ---------- */
+.task{display:flex;gap:10px;align-items:flex-start;padding:var(--rowpad) 6px;border-radius:6px;cursor:pointer;user-select:none}
+.task:hover{background:var(--panel2)}
+.task input{margin-top:3px;accent-color:var(--gold);width:17px;height:17px;flex:none;cursor:pointer}
+.task .t{flex:1;min-width:0}
+.task .n{display:block}
+.task .d{display:block;font-size:12.5px;color:var(--muted)}
+.task.done .n{text-decoration:line-through;color:var(--muted)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.tag.gold{color:var(--gold2);border-color:var(--gold)}
+.tag.ok{color:var(--ok);border-color:var(--ok)}
+.tag.bad{color:var(--bad);border-color:var(--bad)}
+.tag.blue{color:var(--blue);border-color:var(--blue)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:calc(var(--rowpad) - 1px) 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .r{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{font-size:12.5px;color:var(--muted)}
+.hl{background:var(--tint2);border-radius:6px;padding-left:6px;padding-right:6px}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);font-style:italic;padding:6px}
+button.btn,select,input[type=text],input[type=number],input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit;font-size:14px}
+button.btn{cursor:pointer}
+button.btn:hover,select:hover{border-color:var(--gold)}
+button.btn.gold{border-color:var(--gold);color:var(--gold2)}
+button.btn.sm{padding:4px 10px;font-size:13px}
+button.btn.danger{border-color:var(--bad);color:var(--bad)}
+button.x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
+button.x:hover{color:var(--bad)}
+.form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.form > *{flex:1 1 140px}
+.status{font-size:12px;color:var(--muted)}
+.cycle{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.cycle:last-child{border-bottom:none}
+details.more summary{cursor:pointer;color:var(--muted);margin:6px 0}
+.subfilters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.subfilters select{flex:1 1 90px;padding:5px 8px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px}
+/* highlight rules */
+.row.rule{border-left:3px solid var(--hc);background:color-mix(in srgb,var(--hc) 11%,transparent);padding-left:8px;padding-right:6px;border-radius:6px;margin:2px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hc);margin-right:6px;vertical-align:0}
+.rulebox{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.rulebox label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.rulebox select,.rulebox input[type=text]{width:100%}
+.badge.blue{background:var(--blue)}
+#updBtn{border-color:var(--ok);color:var(--ok)}
+/* kuva vendors */
+.krow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.krow:last-of-type{border-bottom:none}
+.krow .t{flex:1;min-width:0}
+.krow.done .t b{text-decoration:line-through;color:var(--muted)}
+.krank{color:var(--gold);font-weight:700;min-width:28px}
+.kstep{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.kstep b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.ktot{min-width:90px;text-align:right;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+.kmove{display:flex;align-items:center;gap:2px;color:var(--muted)}
+.kmove .x{font-size:11px;padding:2px 3px}
+.kmove .x:disabled{opacity:.25;cursor:default}
+.krow.skipped{opacity:.65}
+.kskip{font-size:14px}
+@media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 110px)}.kstep{margin-left:auto}}
+/* index (drop tables) */
+.ixgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.ixg{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.ixh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.ixh .r{color:var(--muted);white-space:nowrap;font-size:12.5px}
+.ixg .row{font-size:13.5px;padding:4px 0;align-items:baseline}
+.lnk{background:none;border:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.lnk:hover{color:var(--gold2);text-decoration:underline}
+button.x.star{font-size:16px;padding:0 4px 0 2px;vertical-align:-1px}
+button.x.star.on,button.x.star:hover{color:var(--gold2)}
+.ixsec{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);padding:6px 0 4px}
+.ixsec .cnt{color:var(--muted);font-size:12px}
+.ixsub{font-size:11.5px;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 0}
+.ixbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ixbar .sub{min-width:78px}
+.refs{display:inline-flex;gap:2px}
+.refc{display:inline-block;min-width:54px;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px}
+.refc i{font-style:normal;color:var(--muted);font-size:10.5px;margin-right:3px}
+.refhead .refc{color:var(--muted);font-size:11.5px}
+.rc-ok{color:var(--ok)} .rc-blue{color:var(--blue)} .rc-gold{color:var(--gold2)} .rc-bad{color:var(--bad)}
+.relrow > span:first-child{display:flex;align-items:baseline;min-width:0}
+/* weapons */
+.vb{font-size:12.5px;white-space:nowrap;margin-right:4px} .vb.mid b{color:var(--gold2)} .vb.hi b{color:var(--ok)}
+.ephsub{display:block;font-size:12px;margin-top:2px}
+.task .star{align-self:center;font-size:15px}
+.wrow{align-items:center}
+.wrow.wmiss .hlchk b{color:var(--muted)}
+.wctl{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.wctl select{padding:3px 6px;font-size:12.5px}
+.wctl input[type=number]{width:64px;padding:3px 6px;font-size:12.5px}
+@media (max-width:700px){.wrow{flex-wrap:wrap}.wctl{margin-left:auto}}
+/* market */
+.plat{color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px;margin-left:4px}
+.plat.big{font-size:16px;margin-left:0}
+.dc{color:var(--gold2);font-size:12px;white-space:nowrap}
+.up{color:var(--ok)} .down{color:var(--bad)} b.warn{color:var(--warn)}
+.mkrow{align-items:center}
+.mkrow > .r{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.mkval{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.mkval .sub{font-size:11.5px;white-space:nowrap}
+.refc.on{color:var(--gold2)}
+.verdict{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:6px;padding:8px 10px;margin-bottom:6px}
+.adv{display:block;font-size:12px;color:var(--muted)}
+.adv.ok{color:var(--ok)} .adv.bad{color:var(--warn)} .adv.gold{color:var(--gold2)}
+@media (max-width:700px){.mkrow{flex-wrap:wrap}.mkrow > .r{margin-left:auto}.mkval .sub{white-space:normal}}
+@media (max-width:700px){.ixgrid{grid-template-columns:1fr}.refc{min-width:41px;font-size:11.5px}.ixbar .sub{min-width:0;width:100%}.ixbar .btn.sm{padding:3px 8px}}
+/* highlights */
+.hlchk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1;min-width:0}
+.hlchk input{accent-color:var(--gold);width:16px;height:16px;margin-top:2px;flex:none;cursor:pointer}
+.row.hldone{opacity:.5}
+.row.hldone .hlchk > span{text-decoration:line-through}
+/* undo */
+
+#undoBtn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--panel);border:1px solid var(--gold);border-radius:10px;
+  padding:8px 10px 8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #000c;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}
+#toast span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* install guide */
+.modal{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);border:1px solid var(--gold);border-radius:12px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;box-shadow:0 20px 60px #000c}
+.mbox h2{margin:0 0 10px;color:var(--gold2);font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.isec{border-top:1px solid var(--line);padding:12px 0}
+.isec.first{order:-1}
+.isec h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.isec p{margin:4px 0 10px}
+.isec ol,.isec ul{margin:10px 0 0;padding-left:20px}
+.isec li{margin:4px 0}
+.isec a.btn{display:inline-block;text-decoration:none;background:var(--panel2);border:1px solid var(--gold);color:var(--gold2);border-radius:6px;padding:8px 14px;font-weight:600}
+.isec a.btn:hover{background:var(--tint2)}
+.mbox{overflow-x:hidden;overflow-wrap:anywhere}
+.note{order:-2;background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 6px}
+code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px}
+
+@media (max-width:700px){
+  header{padding:8px 10px}
+  h1{font-size:16px}
+  .timers{grid-template-columns:1fr 1fr}
+  .timer{padding:4px 8px}
+  nav.tabs{display:none}
+  #tabSel{display:block}
+  main{padding:10px}
+  .grid{grid-template-columns:1fr}
+  .menu{min-width:0;width:min(300px,calc(100vw - 20px))}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="top">
+      <h1>CheckFrame</h1>
+      <span id="netStatus">connecting…</span>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn sm" id="updBtn" hidden>⟳ Update available</button>
+        <button class="btn gold sm" id="installBtn" hidden>⬇ Install</button>
+        <button class="btn sm" id="undoBtn" disabled title="Nothing to undo">↶ Undo</button>
+      </span>
+    </div>
+    <div class="timers">
+      <div class="timer" title="Daily reset at 00:00 UTC"><b>Daily</b><span id="tDaily">–</span></div>
+      <div class="timer" title="Sortie reset at 16:00 UTC"><b>Sortie</b><span id="tSortie">–</span></div>
+      <div class="timer" title="Weekly reset on Monday 00:00 UTC"><b>Weekly</b><span id="tWeekly">–</span></div>
+    </div>
+  </div>
+</header>
+<div class="shell"><nav id="side" aria-label="Sections"></nav><div class="col"><div id="subnav"></div><main id="view"></main></div></div>
+<nav id="bottombar" aria-label="Groups"></nav>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="instDlg" hidden>
+  <div class="mbox" role="dialog" aria-label="Install CheckFrame">
+    <h2>Install CheckFrame <button class="x" id="instClose" title="Close">✕</button></h2>
+    <div id="instBody" style="display:flex;flex-direction:column"></div>
+  </div>
+</div>
+<footer>
+  Fan-made tool, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.
+  Live data from <a href="https://docs.warframestat.us/" target="_blank" rel="noopener">warframestat.us</a>.
+</footer>
+
+<script>
+/* ================== BASE DATA ================== */
+// cat: daily | weekly | event   ·   grp: missions | progress | vendors | routine
+// reset: daily (00 UTC) | sortie (16 UTC) | weekly (Mon 00 UTC) | baro (each visit) | manual | hours (N hours after checking)
+const DEFAULT_TASKS = [
+  // --- Daily
+  {id:'d_login',   cat:'daily',  grp:'routine',  reset:'daily',  name:'Daily login reward', desc:'Log in to claim the daily reward'},
+  {id:'d_sortie',  cat:'daily',  grp:'missions', reset:'sortie', name:'Sortie', desc:'3 missions, resets at 16:00 UTC (see Sortie & Archon tab)'},
+  {id:'d_nw',      cat:'daily',  grp:'progress', reset:'daily',  name:'Nightwave – daily acts', desc:'Complete the daily challenges (see World tab)'},
+  {id:'d_syn',     cat:'daily',  grp:'progress', reset:'daily',  name:'Syndicate standing', desc:'Reach the daily Syndicate standing cap'},
+  {id:'d_focus',   cat:'daily',  grp:'progress', reset:'daily',  name:'Focus cap', desc:'Farm your daily Focus'},
+  {id:'d_ostron',  cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Ostron / Quills', desc:'Cetus – Bounties and turn-ins'},
+  {id:'d_solaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Solaris United / Vox Solaris', desc:'Fortuna – Bounties and turn-ins'},
+  {id:'d_entrati', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Entrati / Necraloid', desc:'Deimos – Bounties and Isolation Vaults'},
+  {id:'d_holdfasts',cat:'daily', grp:'progress', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
+  {id:'d_simaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
+  {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
+  {id:'d_marie',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Marie (La Cathédrale) – daily shop', desc:'Sanctum Anatomica, after The Old Peace: Tektolyst Artifact mods and arcanes, Perita and Descendia resource bundles'},
+  {id:'d_darvo',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Darvo\'s Deal', desc:'Check today\'s discount'},
+  {id:'d_alerts',  cat:'daily',  grp:'missions', reset:'daily',  name:'Check Alerts and Invasions', desc:'See the Missions tab'},
+  {id:'d_foundry', cat:'daily',  grp:'routine',  reset:'daily',  name:'Collect from Foundry', desc:'Claim finished builds and start new ones'},
+  {id:'d_extract', cat:'daily',  grp:'routine',  reset:'daily',  name:'Extractors', desc:'Collect and redeploy Extractors'},
+  // --- Weekly
+  {id:'w_archon',  cat:'weekly', grp:'missions', reset:'weekly', name:'Archon Hunt', desc:'Guaranteed Archon Shard'},
+  {id:'w_nw',      cat:'weekly', grp:'progress', reset:'weekly', name:'Nightwave – weekly acts', desc:'Normal and Elite'},
+  {id:'w_netra',   cat:'weekly', grp:'missions', reset:'weekly', name:'Netracells (5 per week)', desc:'Sanctum Anatomica – Search Pulse'},
+  {id:'w_deep',    cat:'weekly', grp:'missions', reset:'weekly', name:'Deep Archimedea (normal / Elite)', desc:'Weekly rewards'},
+  {id:'w_temporal',cat:'weekly', grp:'missions', reset:'weekly', name:'Temporal Archimedea', desc:'Höllvania 1999'},
+  {id:'w_calendar',cat:'weekly', grp:'progress', reset:'weekly', name:'1999 Calendar', desc:'Seasonal tasks and rewards'},
+  {id:'w_circuit', cat:'weekly', grp:'missions', reset:'weekly', name:'The Circuit (Duviri)', desc:'Normal choices'},
+  {id:'w_circuitsp',cat:'weekly',grp:'missions', reset:'weekly', name:'Steel Path Circuit', desc:'Incarnon Adapters'},
+  {id:'w_kahl',    cat:'weekly', grp:'missions', reset:'weekly', name:'Kahl\'s Garrison', desc:'Kahl\'s weekly mission'},
+  {id:'w_maroo',   cat:'weekly', grp:'missions', reset:'weekly', name:'Maroo\'s Ayatan Treasure Hunt', desc:'Maroo\'s Bazaar'},
+  {id:'w_clem',    cat:'weekly', grp:'missions', reset:'weekly', name:'Help Clem', desc:'Clem\'s weekly mission'},
+  {id:'w_helminth',cat:'weekly', grp:'progress', reset:'weekly', name:'Helminth – Invigorations', desc:'New invigorations every week'},
+  {id:'w_teshin',  cat:'weekly', grp:'vendors',  reset:'weekly', name:'Teshin – Steel Path Honors', desc:'Rotating item (see World tab)'},
+  {id:'w_palla',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Palladino (Iron Wake) – Riven', desc:'Weekly Riven (Kuva: see Kuva tab)'},
+  {id:'w_bird3',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Bird 3 – Archon Shard', desc:'Weekly shard in the Sanctum'},
+  {id:'w_acrithisw',cat:'weekly',grp:'vendors',  reset:'weekly', name:'Acrithis (Duviri) – weekly offers', desc:'Weekly rotation in the Dormizone (Kuva: see Kuva tab)'},
+  {id:'w_nightcap',cat:'weekly', grp:'vendors',  reset:'weekly', name:'Nightcap (Fortuna) – weekly wares', desc:'Ayatan Chattraka Sculpture (1/week), Vapor Specters (7/week) for Fergolyte'},
+  // --- Events / rotating vendors
+  {id:'e_varzia',  cat:'event',  grp:'vendors',  reset:'weekly', name:'Varzia – Prime Resurgence', desc:'Check the available Primes'},
+];
+const CATS = {daily:'Daily', weekly:'Weekly', event:'Events & vendors', custom:'Personal'};
+const GROUPS = {missions:'Missions', progress:'Standing & progress', vendors:'Vendors', routine:'Routine', personal:'Personal'};
+const RESET_LABEL = {daily:'00:00 UTC', sortie:'16:00 UTC', weekly:'Monday', baro:'each Baro', manual:'manual', hours:'timed'};
+const F_DEFAULT = {status:'todo', reset:'all', group:'all', q:'', by:'reset'};
+const BUILTIN_VIEWS = [
+  {id:'b_todo',     name:'To do now',          f:{...F_DEFAULT}},
+  {id:'b_all',      name:'Everything',         f:{...F_DEFAULT, status:'all'}},
+  {id:'b_daily',    name:'Daily only',         f:{...F_DEFAULT, reset:'daily'}},
+  {id:'b_weekly',   name:'Weekly only',        f:{...F_DEFAULT, reset:'weekly'}},
+  {id:'b_missions', name:'Missions to run',    f:{...F_DEFAULT, group:'missions'}},
+  {id:'b_vendors',  name:'Vendors to visit',   f:{...F_DEFAULT, group:'vendors'}},
+  {id:'b_bytype',   name:'To do, by type',     f:{...F_DEFAULT, by:'group'}},
+];
+const WORLD_SECTIONS = [['nightwave','Nightwave'],['baro','Baro Ki\'Teer'],
+  ['varzia','Varzia'],['vendors','Rotating vendors'],['cycles','Cycles']];
+const MISSION_SECTIONS = ['m_fissures','m_alerts','m_arb','m_invasions','m_rules'];
+// Weekly-capped Kuva vendors (Warframe wiki, Update 44.1). amount = Kuva per purchase, max = purchases per week.
+const KUVA_VENDORS = [
+  {id:'k_teshin',   name:'Teshin',            where:'Conclave room – any Relay',                 amount:10000, max:25, cost:'15 Steel Essence',              unlock:'The Steel Path'},
+  {id:'k_hunhow',   name:'Hunhow',            where:'Pontis Tower',                              amount:17000, max:3,  cost:'35 Crimson Talent + 35 Emerald Talent', unlock:'Jade Shadows: Constellations'},
+  {id:'k_acrithis', name:'Acrithis',          where:'Dormizone (Duviri)',                        amount:14000, max:3,  cost:'25 Scuttler Husks',             unlock:'The Hex quest',
+    extra:'+10,000 for 10 Pathos Clamps when it is in her weekly rotation'},
+  {id:'k_melica',   name:'Cephalon Melica',   where:'Yuvan Peak (Earth) or the Chrysalith',      amount:10500, max:4,  cost:'150 Entropic Kuva',             unlock:'Angels of the Zariman + Whispers in the Walls'},
+  {id:'k_flare',    name:'Flare',             where:'Höllvania Central Mall',                    amount:14000, max:3,  cost:'100 Beating Heartstrings',      unlock:'The Hex rank 4 (Hot & Fresh)'},
+  {id:'k_nightcap', name:'Nightcap',          where:'Fortuna (vent near the entrance)',          amount:14000, max:3,  cost:'75 Fergolyte',                  unlock:'Nightcap rank 3 (Seeker)'},
+  {id:'k_zorba',    name:'Aspirant Zorba',    where:'Relays',                                    amount:6000,  max:7,  cost:'500 Atramentum',                unlock:''},
+  {id:'k_yonta',    name:'Archimedean Yonta', where:'Chrysalith (Zariman)',                      amount:35000, max:1,  cost:'5 Voidplume Pinions',           unlock:'Angels of the Zariman'},
+  {id:'k_palladino',name:'Palladino',         where:'Iron Wake (Earth)',                         amount:35000, max:1,  cost:'10 Riven Slivers',              unlock:'Chains of Harrow'},
+].sort((a, b) => b.amount*b.max - a.amount*a.max);   // most Kuva per week first
+const ARCHON_SHARD ={Amar:['Crimson','#e05a5a'], Nira:['Amber','#e0a24a'], Boreal:['Azure','#5aa9e0']};
+const ARB_URL = 'https://browse.wf/arbys.txt';
+const NODES_URL = 'https://cdn.jsdelivr.net/npm/warframe-worldstate-data/data/solNodes.json';
+const WF_DEFAULT = {kwOnly:false, baroKw:false, show:'all', tier:'all', mode:'all', mtype:'all'};
+const HL_DEFAULT = {hideDone:false, off:{}};
+const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot:'all', ref:'all', tier:'all', rar:'all', min:'0', sort:'chance'};
+// Adversary weapons (bonus element 25–60%) and Incarnon weapons. P = Primary, S = Secondary, M = Melee, A = Arch-gun
+const LICH_WEAPONS = {Kuva:'Kuva Ayanga:A,Kuva Brakk:S,Kuva Bramma:P,Kuva Chakkhurr:P,Kuva Drakgoon:P,Kuva Ghoulsaw:M,Kuva Grattler:A,Kuva Hek:P,Kuva Hind:P,Kuva Karak:P,Kuva Kohm:P,Kuva Kraken:S,Kuva Nukor:S,Kuva Ogris:P,Kuva Quartakk:P,Kuva Seer:S,Kuva Shildeg:M,Kuva Sobek:P,Kuva Tonkor:P,Kuva Twin Stubbas:S,Kuva Zarr:P', Tenet:'Tenet Agendus:M,Tenet Arca Plasmor:P,Tenet Cycron:S,Tenet Detron:S,Tenet Diplos:S,Tenet Envoy:P,Tenet Exec:M,Tenet Ferrox:P,Tenet Flux Rifle:P,Tenet Glaxion:P,Tenet Grigori:M,Tenet Livia:M,Tenet Plinx:S,Tenet Quanta:P,Tenet Spirex:S,Tenet Tetra:P', Coda:'Coda Bassocyst:P,Coda Bubonico:P,Coda Catabolyst:S,Coda Caustacyst:M,Dual Coda Torxica:S,Coda Hema:P,Coda Hirudo:M,Coda Mire:M,Coda Motovore:M,Coda Pathocyst:M,Coda Pox:S,Coda Sporothrix:P,Coda Synapse:P,Coda Tysis:S'};
+const INCARNON = {genesis:'Ack & Brunt:M,Angstrum:S,Anku:M,Atomos:S,Ballistica:S,Bo:M,Boar:P,Boltor:P,Braton:P,Bronco:S,Burston:P,Ceramic Dagger:M,Cestra:S,Dera:P,Despair:S,Destreza:M,Dread:P,Dual Ichor:M,Dual Toxocyst:S,Furax:M,Furis:S,Gammacor:S,Gorgon:P,Hate:M,Kunai:S,Lato:S,Latron:P,Lex:S,Magistar:M,Miter:P,Nami Solo:M,Obex:M,Okina:M,Paris:P,Sibear:M,Sicarus:S,Skana:M,Soma:P,Strun:P,Stug:S,Sybaris:P,Torid:P,Vasto:S,Vectis:P,Zylok:S', native:'Felarx:P,Innodem:M,Laetum:S,Onos:S,Phenmor:P,Praedos:M,Ruvox:M,Thalys:M'};
+const UI_DEFAULT = {theme:'orokin', c:{}, font:'system', fs:15, dens:'normal', rad:10, icons:'on', adv:false};
+const WP_DEFAULT = {lwQ:'', lwShow:'all', incQ:'', incShow:'all', ephQ:'', ephShow:'all', aeQ:'', aeShow:'all'};
+// Adversary Ephemera (WARFRAME Wiki). Kuva Liches and Sisters: 20% chance to carry one, set by the progenitor's element.
+const PROGENITORS = {Impact:'Baruuk, Dante, Gauss, Grendel, Rhino, Sevagoth, Sirius & Orion, Wukong, Zephyr',
+  Heat:'Chroma, Ember, Inaros, Jade, Kullervo, Nezha, Protea, Temple, Uriel, Vauban, Wisp',
+  Cold:'Frost, Gara, Hildryn, Koumei, Narin, Revenant, Styanax, Titania, Trinity',
+  Electricity:'Banshee, Caliban, Excalibur, Follie, Gyre, Limbo, Nova, Valkyr, Volt',
+  Toxin:'Atlas, Dagath, Ivara, Khora, Nekros, Nidus, Nokko, Oberon, Oraxia, Saryn',
+  Magnetic:'Citrine, Cyte-09, Harrow, Hydroid, Lavos, Mag, Mesa, Xaku, Yareli',
+  Radiation:'Ash, Equinox, Garuda, Loki, Mirage, Nyx, Octavia, Qorvex, Voruna'};
+const ADV_EPH = [
+  {g:'kuva', t:'Kuva Liches – Vengeful series', note:'20% of Liches carry one; its type follows the Lich\'s element. Yours when the Lich is vanquished or converted.',
+   list:[['Vengeful Flame','Heat'],['Vengeful Chill','Cold'],['Vengeful Charge','Electricity'],['Vengeful Toxin','Toxin'],['Vengeful Pull','Magnetic'],['Vengeful Shockwave','Impact'],['Vengeful Trickster','Radiation']]},
+  {g:'sister', t:'Sisters of Parvos', note:'20% of Sisters carry one; its type follows the Sister\'s element. Yours when she is vanquished or converted.',
+   list:[['Zarina','Heat'],['Gloriana','Cold'],['Sybillina','Electricity'],['Lucretia','Toxin'],['Solena','Magnetic'],['Kyruna','Impact'],['Hypatia','Radiation']]},
+  {g:'coda', t:'Technocyte Coda', note:'About 57% of Codas carry one (the others carry an emote or a Captura scene) – check the Coda\'s profile before you fight it.',
+   list:[['Tail Feather'],['Heart-Beat'],['Pins-N-Needles'],['Embracer'],['Soul-Eye'],['Lovestruck'],['Heart-Throb'],['Luv-Byte']]}];
+// Ephemera that never need platinum, by how you get them: [name, how]
+const FREE_EPH = [
+  ['baro', 'Baro Ki\'Teer – Ducats', 'Only when Baro brings them (except Fae Path, always in stock).', [
+    ['Ki\'Teer', 'Ducats + credits'], ['Ki\'Teer Reverence', 'Ducats + credits'], ['Eskhatos Ki\'Teer', 'Ducats + credits'],
+    ['Fae Path', '15 Ducats + 1,000 cr, always in stock · PC: free in the inbox after enabling 2FA']]],
+  ['sp', 'Teshin – Steel Path Honors', 'Any Relay, Conclave room.', [['Trio Orbit', '3 Steel Essence'], ['Crania', '85 Steel Essence']]],
+  ['arb', 'Arbitration Honors – Vitus Essence', 'Blueprints from the Arbitrations Honors (any Relay).', [
+    ['Bleeding Body', 'Blueprint: 30 Vitus Essence'], ['Seeding Step', 'Blueprint: 30 Vitus Essence'],
+    ['Blazing Step', 'Blueprint: 30 Vitus Essence · also drops from Pyr Captain, Glacik / Lektro Commander, Blite Captain (0.39%)']]],
+  ['drop', 'Boss drops', 'Blueprints with a 5% drop chance.', [
+    ['Smoking Body', 'Blueprint: Shadow Stalker or Protector Stalker (5%)'], ['Freezing Step', 'Blueprint: Exploiter Orb, Orb Vallis (5%)'],
+    ['Shocking Step', 'Blueprint: Exploiter Orb, Orb Vallis (5%)']]],
+  ['vendor', 'Syndicates and vendors', 'Standing or local resources.', [
+    ['Raptwing', 'Blueprint: Cavalero (Chrysalith) – 30,000 Holdfasts standing, rank 5 Angel'],
+    ['Seraphayre', 'Blueprint: Cavalero (Chrysalith) – 30,000 Holdfasts standing, rank 5 Angel'],
+    ['Waveform', 'Amir – Fables & Frontiers shop, 55,000 standing'],
+    ['Fog Of War', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'], ['Shard Hex', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'],
+    ['Shard Bane', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'], ['Rizoma', 'Nightcap, Fortuna – 150 Fergolyte, rank 5 Steward'],
+    ['Tenebrous', 'Little Duck, Fortuna – 15 Anomaly Shards (Sentient Anomaly, Veil Proxima)'],
+    ['Seonang', 'Cephalon Melica, Yuvan Peak or Chrysalith – 500 Entropic Kuva'],
+    ['Syndir', 'Pontis Tower – 100 Emerald Talent'], ['Viserakta', 'Pontis Tower – 100 Crimson Talent']]],
+  ['aya', 'Varzia – Aya', 'Aya drops from relics and missions (not Regal Aya).', [['Kudzon', '10 Aya'], ['Opula', '10 Aya']]],
+  ['nw', 'Nightwave – when the season returns', 'Rank rewards of past seasons; they come back when DE reruns them.', [
+    ['Eidolon', 'Intermission I / II rank 15, Nora\'s Mix Vol. 5 rank 17'],
+    ['Spore', 'Series 2 rank 19, Intermission III rank 18, Nora\'s Mix Vol. 4 rank 27, Dreams of the Dead rank 7'],
+    ['Wirematrix', 'Nora\'s Mix Vol. 8 rank 28, Amir\'s Shockwave rank 23'], ['Raya Aurora', 'Nora\'s Mix Vol. 9 rank 28'],
+    ['Tealtrian', 'Nora\'s Mix: Time Tempests rank 28']]],
+  ['event', 'Seasonal events and operations – limited time', 'Only while the event or operation is running.', [
+    ['Naberus', 'Blueprint: Daughter – 45 Mother Tokens (Nights of Naberus)'], ['Spinneret', 'Daughter – 150 Mother Tokens (Nights of Naberus)'],
+    ['Nyctalus', 'Daughter – 200 Mother Tokens (Nights of Naberus)'], ['Soaker', 'Nakak – 700 Nakak Pearls (Dog Days)'],
+    ['Eros Wings', 'Ticker, Fortuna – 35 Training Debt-Bonds (Star Days)'],
+    ['Aspirus', 'Operation: Atramentum (Zorba, 15 Nightmare Tatters) or Belly of the Beast (Ordis, 40 Volatile Motes)'],
+    ['Aspirus Emergent', 'Operation: Atramentum (Zorba, 20 Nightmare Tatters) or Belly of the Beast (Ordis, 40 Volatile Motes)'],
+    ['Aspirus Apex', 'Operation: Atramentum (Zorba, 40 Nightmare Tatters) or Belly of the Beast (Ordis)'],
+    ['Primatura', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 30%)'],
+    ['Pareidola', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 60%)'],
+    ['Liftbalon', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 90%)']]]];
+const MK_DEFAULT = {view:'parts', q:'', tier:'all', rar:'all', vault:'all', min:'0', vol:'0', sort:'plat', basis:'med', ref:'Intact', squad:'1', goal:'plat'};
+const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
+const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
+  'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
+  'Void Armageddon','Void Cascade','Void Flood','Volatile'];
+const FACTIONS = ['Grineer','Corpus','Infested','Orokin','The Murmur','Crossfire'];
+const KINDS = {any:'Any kind', fissure:'Void Fissures', alert:'Alerts', arbitration:'Arbitrations', invasion:'Invasions'};
+const MODES = {any:'Any mode', normal:'Normal', sp:'Steel Path', storm:'Void Storm (Railjack)'};
+const HL_COLORS = {gold:'#f0d78c', green:'#4fbf7f', blue:'#5aa9e0', red:'#e05a5a', purple:'#b48cf0'};
+const APP_VERSION = document.querySelector('meta[name=app-version]').content;
+
+/* ================== STATE ================== */
+const LS = 'wfchk_v1';
+const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
+  keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, lastTab:{}, ui:{}};
+let S;
+function normalize(o){
+  const s = Object.assign(structuredClone(def), o);
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.ui = {...UI_DEFAULT, ...(o.ui||{}), c:{...(o.ui?.c||{})}}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','world','settings','custom'].includes(s.tab)) s.tab = 'list';
+  return s;
+}
+try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch {} };
+let WS = null, wsErr = null, wsTime = 0, openDD = null;
+// Arbitration schedule (current + upcoming), cached on this device
+let ARB = null, arbErr = null;
+try { ARB = JSON.parse(localStorage.getItem('wfchk_arb')); } catch {}
+
+/* ================== TIME ================== */
+const H = 3600e3, D = 24*H;
+function boundary(type, now = Date.now()){
+  const d = new Date(now), today0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  if (type === 'daily') return today0;
+  if (type === 'sortie') { const t = today0 + 16*H; return now >= t ? t : t - D; }
+  if (type === 'weekly') return today0 - ((d.getUTCDay() + 6) % 7) * D;
+  if (type === 'baro') { const a = WS?.voidTrader?.activation; return a ? Date.parse(a) : 0; }
+  return 0;
+}
+function nextReset(type, now = Date.now()){
+  if (type === 'daily') return boundary('daily', now) + D;
+  if (type === 'sortie') return boundary('sortie', now) + D;
+  if (type === 'weekly') return boundary('weekly', now) + 7*D;
+  return null;
+}
+function fmt(ms){
+  if (ms == null || isNaN(ms)) return '–';
+  if (ms <= 0) return 'now';
+  let s = Math.floor(ms/1000), d = Math.floor(s/86400); s %= 86400;
+  const h = Math.floor(s/3600); s %= 3600; const m = Math.floor(s/60); s %= 60;
+  const p = n => String(n).padStart(2,'0');
+  return (d ? d+'d ' : '') + p(h)+':'+p(m)+':'+p(s);
+}
+const until = iso => iso ? Date.parse(iso) - Date.now() : null;
+const cd = iso => `<span class="cd" data-exp="${iso ? Date.parse(iso) : ''}">${fmt(until(iso))}</span>`;
+
+/* ================== HELPERS ================== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = (pairs, sel) => pairs.map(([v,l]) => `<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
+const matchKw = s => s && S.keywords.some(k => k && s.toLowerCase().includes(k.toLowerCase()));
+const rwStr = r => !r ? '' : r.asString || [...(r.countedItems||[]).map(c => (c.count > 1 ? c.count+'x ' : '')+(c.type||c.key)), ...(r.items||[]), r.credits ? r.credits.toLocaleString('en')+' cr' : ''].filter(Boolean).join(' + ');
+const invRw = i => [rwStr(i.attacker?.reward), rwStr(i.defender?.reward)].filter(Boolean).join(' / ');
+const baroActive = () => { const v = WS?.voidTrader; return !!v && until(v.activation) <= 0 && until(v.expiry) > 0; };
+
+/* ================== LOOK: icons, navigation groups, themes ================== */
+const ICONS = {
+  check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 12.2l2.8 2.8L16.2 9"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.9z"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  shield:'<path d="M12 3l7 3v5.5c0 4.6-3 8-7 9.5-4-1.5-7-4.9-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  drop:'<path d="M12 3.5c3 4 6 7.3 6 10.7a6 6 0 0 1-12 0c0-3.4 3-6.7 6-10.7z"/>',
+  sword:'<path d="M19.5 4.5L9 15M19.5 4.5h-4.5M19.5 4.5V9M6.5 12.5l5 5M4 20l3.5-3.5"/>',
+  flame:'<path d="M12 3c.8 3.6 5 5.4 5 10a5 5 0 0 1-10 0c0-2.4 1.3-3.6 2-5.2.9 1.4 2 2 2 2-.2-2.7.6-4.8 1-6.8z"/>',
+  skull:'<path d="M12 3.5a7 7 0 0 0-7 7c0 2.4 1.1 4 3 5v3h8v-3c1.9-1 3-2.6 3-5a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10.8" r="1.2"/><circle cx="14.5" cy="10.8" r="1.2"/><path d="M10.5 18.5v2M13.5 18.5v2"/>',
+  spark:'<path d="M11 3.5l1.7 4.6 4.6 1.7-4.6 1.7L11 16.1l-1.7-4.6-4.6-1.7 4.6-1.7zM18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  book:'<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5v-15M9 7.5h6M9 11h6"/>',
+  coins:'<ellipse cx="12" cy="6.5" rx="6.5" ry="2.8"/><path d="M5.5 6.5v5.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V6.5M5.5 12v5.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V12"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.5 3.5 5.3 3.5 8.5s-1.2 6-3.5 8.5c-2.3-2.5-3.5-5.3-3.5-8.5s1.2-6 3.5-8.5z"/>',
+  sliders:'<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8h2.2a4.2 4.2 0 0 0 4.2-4.2c0-3.7-4-6.8-9-6.8z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.3" cy="7.3" r="1"/><circle cx="14.8" cy="7.3" r="1"/>',
+  bolt:'<path d="M13 3L5 13.5h6.5L10.5 21 19 10.5h-6.5z"/>',
+  sun:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  store:'<path d="M4.5 9.5L6 4h12l1.5 5.5M4.5 9.5h15V20h-15zM9.5 20v-5.5h5V20"/>',
+  user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
+  chart:'<path d="M4 20.5h16M7 17v-5M12 17V7M17 17v-8"/>',
+  repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/>',
+  filter:'<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>',
+  download:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+  tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.3"/>',
+  monitor:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:'<path d="M4 4l16 16M10 6c.6-.2 1.3-.3 2-.3 6 0 9.5 6.3 9.5 6.3s-1 1.8-2.9 3.5M6.5 7.6C4 9.4 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1"/>',
+  save:'<path d="M5 3.5h11l3.5 3.5v13.5H5z"/><path d="M8 3.5V9h7V3.5M8 20.5v-6h8v6"/>',
+  wave:'<path d="M3 13c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/><path d="M3 8c2-4 4-4 6 0s4 4 6 0 4-4 6 0" opacity=".5"/>',
+  scale:'<path d="M12 4v16M6 20.5h12M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
+  grip:'<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.info}</svg>`;
+const tile = (n, c) => `<span class="tile"${c ? ` style="--c:${c}"` : ''}>${ic(n)}</span>`;
+const GRIP = `<span class="grip" data-grip title="Drag to reorder">${ic('grip')}</span>`;
+const NAV_GROUPS = [
+  {id:'tasks', l:'Tasks', i:'check', c:'var(--g-tasks)', tabs:['list','fav','kuva']},
+  {id:'live', l:'Live', i:'globe', c:'var(--g-live)', tabs:['missions','sortie','world']},
+  {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['lich','incarnon','adveph','eph']},
+  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market']},
+  {id:'set', l:'Settings', i:'sliders', c:'var(--g-set)', tabs:['settings','custom']}];
+const TAB_ICON = {list:'check', fav:'star', kuva:'drop', missions:'target', sortie:'shield', world:'globe', lich:'sword', incarnon:'flame',
+  adveph:'skull', eph:'spark', index:'book', market:'coins', settings:'sliders', custom:'palette'};
+const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[0];
+const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
+  return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
+// card title icons, by card key
+const CARD_ICONS = [[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+  [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
+  [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
+  [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
+  [/^ix_/,'book'],[/^mk_help$/,'scale'],[/^mk_/,'coins'],[/^s_version$/,'info'],[/^s_get$/,'download'],[/^s_notif$/,'bell'],[/^s_kw$/,'tag'],[/^s_plat$/,'monitor'],
+  [/^s_views$/,'eye'],[/^s_hide$/,'eyeoff'],[/^s_backup$/,'save'],[/^c_theme$/,'palette'],[/^c_adv$/,'sliders'],[/^c_order$/,'grip']];
+const cardIcon = key => (CARD_ICONS.find(([re]) => re.test(key)) || [0, 'check'])[1];
+
+const THEMES = {
+  orokin:{l:'Orokin (default)', v:{bg:'#0b0e14',panel:'#141924',panel2:'#1b2230',line:'#2a3344',text:'#e6e9ef',muted:'#8b95a7',gold:'#d4b25f',gold2:'#f0d78c'}},
+  lotus:{l:'Lotus', v:{bg:'#0b1116',panel:'#111b22',panel2:'#17242d',line:'#23343f',text:'#e3eff2',muted:'#86a0ab',gold:'#3fb8af',gold2:'#86e3d9'}},
+  void:{l:'Void', v:{bg:'#0d0b15',panel:'#161223',panel2:'#1e182f',line:'#2e2645',text:'#ece6f5',muted:'#9a8fb0',gold:'#a77be0',gold2:'#d2b6ff'}},
+  grineer:{l:'Grineer', v:{bg:'#110f0b',panel:'#1a1711',panel2:'#232017',line:'#37311f',text:'#ece6d8',muted:'#a39a85',gold:'#c8763a',gold2:'#f2a96a'}},
+  corpus:{l:'Corpus', v:{bg:'#09101a',panel:'#0f1824',panel2:'#15212f',line:'#22344b',text:'#e5f0fb',muted:'#8aa2bd',gold:'#4aa3df',gold2:'#a6d8ff'}},
+  day:{l:'Day (light)', light:true, v:{bg:'#f2f3f6',panel:'#ffffff',panel2:'#eceff4',line:'#d5dae3',text:'#1b2230',muted:'#5d697b',gold:'#a37f22',gold2:'#7d5f10',
+    ok:'#2e9a5e',warn:'#b97a1e',bad:'#c43e3e',blue:'#2f7fbf',on:'#fff','g-tasks':'#a37f22','g-live':'#2f7fbf','g-coll':'#7b52c2','g-data':'#2e9a5e','g-set':'#6b7686'}}};
+const THEME_KEYS = ['bg','panel','panel2','line','text','muted','gold','gold2','ok','warn','bad','blue','on','g-tasks','g-live','g-coll','g-data','g-set'];
+const BASE_VARS = {ok:'#4fbf7f',warn:'#e0a24a',bad:'#e05a5a',blue:'#5aa9e0',on:'#111','g-tasks':'#d4b25f','g-live':'#5aa9e0','g-coll':'#b48cf0','g-data':'#4fbf7f','g-set':'#8b95a7'};
+const FONTS = {system:{l:'System (Segoe UI)', css:'"Segoe UI",system-ui,sans-serif'},
+  rajdhani:{l:'Rajdhani – sci-fi, close to the game', css:'"Rajdhani","Segoe UI",sans-serif', g:'Rajdhani:wght@500;600;700'},
+  exo:{l:'Exo 2 – futuristic', css:'"Exo 2","Segoe UI",sans-serif', g:'Exo+2:wght@400;500;600'},
+  inter:{l:'Inter – clean', css:'"Inter","Segoe UI",sans-serif', g:'Inter:wght@400;500;600'}};
+const DENS = {compact:['8px','4px','8px'], normal:['12px','7px','12px'], comfy:['16px','10px','16px']};
+const UI_COLORS = [['gold','Accent'],['bg','Background'],['panel','Cards'],['text','Text']];
+// Google Fonts load only when picked; the service worker keeps them for offline use
+function loadFont(f){ if (!f.g || document.querySelector(`link[data-font="${f.g}"]`)) return;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = f.g; l.href = `https://fonts.googleapis.com/css2?family=${f.g}&display=swap`; document.head.appendChild(l); }
+function themeVars(){
+  const u = S.ui, t = THEMES[u.theme] || THEMES.orokin, v = {...BASE_VARS, ...t.v}, c = u.c || {};
+  Object.assign(v, c);
+  if (c.gold) v.gold2 = `color-mix(in srgb, ${c.gold} ${t.light ? '70%, #000' : '62%, #fff'})`;
+  if (c.panel){ v.panel2 = `color-mix(in srgb, ${c.panel} 90%, ${v.text})`; v.line = `color-mix(in srgb, ${c.panel} 80%, ${v.text})`; }
+  if (c.text || c.bg) v.muted = `color-mix(in srgb, ${v.text} 58%, ${v.bg})`;
+  return v;
+}
+function applyUI(){
+  const u = S.ui, r = document.documentElement.style, v = themeVars();
+  THEME_KEYS.forEach(k => r.setProperty('--' + k, v[k]));
+  const f = FONTS[u.font] || FONTS.system; r.setProperty('--font', f.css); loadFont(f);
+  r.setProperty('--fs', (+u.fs || 15) + 'px'); r.setProperty('--radius', (+u.rad >= 0 ? +u.rad : 10) + 'px');
+  const d = DENS[u.dens] || DENS.normal; r.setProperty('--pad', d[0]); r.setProperty('--rowpad', d[1]); r.setProperty('--gap', d[2]);
+  document.body.classList.toggle('ic-off', u.icons === 'off'); document.body.classList.toggle('ic-tabs', u.icons === 'tabs');
+  document.documentElement.style.colorScheme = THEMES[u.theme]?.light ? 'light' : 'dark';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = String(v.bg).startsWith('#') ? v.bg : '#0b0e14';
+}
+// Navigation: sidebar on wide screens, group bar + group tabs on phones
+function navRender(badge){
+  const g0 = groupOf(S.tab); S.lastTab[g0.id] = S.tab;
+  document.getElementById('side').innerHTML = NAV_GROUPS.map(g => `<div class="gh">${g.l}</div><div data-sort="tabs:${g.id}">${groupTabs(g).map(k =>
+    `<button class="ni ${S.tab === k ? 'on' : ''}" data-tab="${k}" data-sid="${k}" title="${esc(TAB_LABEL[k])}">${GRIP}${tile(TAB_ICON[k], g.c)}<span class="nl">${esc(TAB_LABEL[k])}</span>${badge(k)}</button>`).join('')}</div>`).join('');
+  document.getElementById('bottombar').innerHTML = NAV_GROUPS.map(g => `<button class="${g === g0 ? 'on' : ''}" data-grp="${g.id}">${tile(g.i, g.c)}<span>${g.l}</span>${g.tabs.some(k => badge(k)) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  document.getElementById('subnav').innerHTML = groupTabs(g0).map(k => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${tile(TAB_ICON[k], g0.c)}${esc(TAB_LABEL[k])}${badge(k)}</button>`).join('');
+  document.getElementById('view').style.setProperty('--gc', g0.c);
+}
+new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
+
+/* ================== DRAG & DROP (any [data-sort] list; items carry data-sid and a .grip handle) ================== */
+const SORT_SPECIAL = new Set(['fav', 'kuva', 'rules']);   // these keep their order in their own data
+const SORT_TABS_OFF = new Set(['index', 'market']);         // result grids keep their sort order
+function applySort(root){
+  root.querySelectorAll('[data-sort]').forEach(box => {
+    const k = box.dataset.sort, ord = S.ord[k]; if (SORT_SPECIAL.has(k) || !ord?.length) return;
+    const pos = new Map(ord.map((id, i) => [id, i]));
+    [...box.children].filter(x => x.dataset.sid != null).map((el, i) => [el, pos.has(el.dataset.sid) ? pos.get(el.dataset.sid) : ord.length + i])
+      .sort((a, b) => a[1] - b[1]).forEach(([el]) => box.appendChild(el));
+  });
+}
+function mergeOrder(old, seq){
+  const set = new Set(seq), rest = old.filter(x => !set.has(x)), first = old.findIndex(x => set.has(x));
+  const at = first < 0 ? rest.length : old.slice(0, first).filter(x => !set.has(x)).length;
+  return [...rest.slice(0, at), ...seq, ...rest.slice(at)];
+}
+function saveOrder(k, seq){
+  remember('Changed the order');
+  if (k === 'fav') S.favT = mergeOrder(S.favT, seq);
+  else if (k === 'kuva') S.kuvaOrder = [...seq, ...kuvaOrdered().filter(v => S.hidden[v.id]).map(v => v.id)];
+  else if (k === 'rules') S.rules = mergeOrder(S.rules.map(r => r.id), seq).map(id => S.rules.find(r => r.id === id)).filter(Boolean);
+  else S.ord[k] = mergeOrder(S.ord[k]?.length ? S.ord[k] : k === 'tasks' ? allTasks().map(t => t.id) : [], seq);
+  save(); render();
+}
+let DRAG = null, dragEnd = 0;
+window.addEventListener('pointerdown', e => {
+  const g = e.target.closest?.('.grip[data-grip]'); if (!g || e.button > 0) return;
+  const item = g.closest('[data-sid]'), box = item?.parentElement; if (!box?.dataset.sort) return;
+  e.preventDefault(); DRAG = {item, box, x:e.clientX, y:e.clientY, on:false};
+}, true);
+window.addEventListener('pointermove', e => {
+  if (!DRAG) return;
+  if (!DRAG.on){ if (Math.hypot(e.clientX - DRAG.x, e.clientY - DRAG.y) < 5) return;
+    DRAG.on = true; DRAG.item.classList.add('sorting'); document.body.classList.add('dragging'); openDD = null; }
+  e.preventDefault();
+  let t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-sid]');
+  while (t && t.parentElement !== DRAG.box) t = t.parentElement?.closest('[data-sid]');
+  if (t && t !== DRAG.item){
+    const r = t.getBoundingClientRect(), ir = DRAG.item.getBoundingClientRect(), grid = getComputedStyle(DRAG.box).display === 'grid';
+    const side = grid && Math.abs(r.top - ir.top) < Math.min(r.height, ir.height) / 2;
+    const after = side ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+    const ref = after ? t.nextSibling : t; if (ref !== DRAG.item) DRAG.box.insertBefore(DRAG.item, ref);
+  }
+  const top = document.querySelector('header').offsetHeight;
+  if (e.clientY < top + 50) scrollBy(0, -14); else if (e.clientY > innerHeight - 60) scrollBy(0, 14);
+}, {passive:false});
+function endDrag(){
+  if (!DRAG) return; const {item, box, on} = DRAG; DRAG = null; if (!on) return;
+  item.classList.remove('sorting'); document.body.classList.remove('dragging'); dragEnd = Date.now();
+  saveOrder(box.dataset.sort, [...box.children].filter(x => x.dataset.sid != null).map(x => x.dataset.sid));
+}
+window.addEventListener('pointerup', endDrag, true); window.addEventListener('pointercancel', endDrag, true);
+// a click on a handle (or right after a drag) must not tick a task, fold a card or switch tab
+window.addEventListener('click', e => { if (e.target.closest?.('.grip[data-grip]') || Date.now() - dragEnd < 250){ e.preventDefault(); e.stopPropagation(); } }, true);
+
+/* ================== CUSTOM (appearance) ================== */
+function customView(){
+  const u = S.ui, v = themeVars(), hex = x => /^#[0-9a-f]{6}$/i.test(x) ? x : '#888888';
+  const seg = (key, list) => `<div class="seg">${list.map(([val, l]) => `<button data-uiset="${key}|${val}" class="${String(u[key]) === val ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const theme = card('c_theme', 'Theme', `<span class="cnt">${esc((THEMES[u.theme] || THEMES.orokin).l)}${Object.keys(u.c).length ? ' · edited' : ''}</span>`,
+    `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button data-theme="${k}" class="${u.theme === k && !Object.keys(u.c).length ? 'on' : ''}"><div class="sw">${['bg','panel','gold','text'].map(x => `<i style="background:${t.v[x]}"></i>`).join('')}</div>${esc(t.l)}</button>`).join('')}</div>
+    <div class="colors">${UI_COLORS.map(([k, l]) => `<label>${l}<input type="color" data-uic="${k}" value="${hex(u.c[k] || (THEMES[u.theme] || THEMES.orokin).v[k])}"></label>`).join('')}</div>
+    <div class="toolbar" style="margin:12px 0 0"><button class="btn sm" id="uiAdv">${ic('sliders')} Advanced ${u.adv ? '▴' : '▾'}</button><button class="btn sm" id="uiReset">↺ Reset appearance</button></div>`, 'wide');
+  const adv = !u.adv ? '' : card('c_adv', 'Advanced', '',
+    `<label class="cfld">Font<select data-ui="font">${opts(Object.entries(FONTS).map(([k, f]) => [k, f.l]), u.font)}</select></label>
+    <label class="cfld">Text size: ${u.fs} px<input type="range" data-ui="fs" min="13" max="19" step="1" value="${u.fs}"></label>
+    <div class="cfld">Density${seg('dens', [['compact', 'Compact'], ['normal', 'Normal'], ['comfy', 'Comfortable']])}</div>
+    <label class="cfld">Corners: ${u.rad} px<input type="range" data-ui="rad" min="0" max="16" step="1" value="${u.rad}"></label>
+    <div class="cfld">Icons${seg('icons', [['on', 'Shown'], ['tabs', 'Menu only'], ['off', 'Hidden']])}</div>
+    <div class="status" style="margin-top:10px">Fonts other than System are downloaded from Google Fonts the first time you pick them, then kept for offline use.</div>`);
+  const nOrd = Object.values(S.ord).filter(x => x?.length).length;
+  const order = card('c_order', 'Order', `<span class="cnt">${nOrd} custom</span>`,
+    `<p class="muted" style="margin-top:0">Drag the ${ic('grip')} handle to reorder the menu, the cards on each page, tasks, favorites, Kuva vendors, highlight rules and the weapon / Incarnon / Ephemera lists. Ctrl+Z undoes a move.</p>
+    <button class="btn" id="ordReset" ${nOrd ? '' : 'disabled'}>↺ Reset all orders</button>`);
+  return `<div class="grid">${theme}${adv}${order}</div>`;
+}
+function setUI(patch, rerender = true){ Object.assign(S.ui, patch); applyUI(); save(); if (rerender) render(); }
+// Collapsible card: click the title to fold / unfold (remembered)
+function card(key, title, right, body, cls=''){
+  const c = !!S.collapsed[key];
+  return `<div class="card ${cls} ${c?'collapsed':''}" data-sid="${key}"><h2 data-coll="${key}"><span>${GRIP}<span class="chev">▼</span>${tile(cardIcon(key))}${title}</span>${right||''}</h2>${c ? '' : `<div class="body">${body}</div>`}</div>`;
+}
+// Dropdown menu that stays open across re-renders
+const dd = (name, label, inner, right=false) =>
+  `<details class="dd" data-dd="${name}" ${openDD===name?'open':''}><summary class="btn">${label} ▾</summary><div class="menu ${right?'right':''}">${inner}</div></details>`;
+
+/* ================== TASKS ================== */
+const allTasks = () => [...DEFAULT_TASKS, ...S.custom.map(t => ({...t, cat:'custom', grp:t.grp||'personal'}))];
+function isDone(t){
+  const at = S.checked[t.id]; if (!at) return false;
+  if (t.reset === 'manual') return true;
+  if (t.reset === 'hours') return Date.now() < at + (t.hours||24)*H;
+  return at >= boundary(t.reset);
+}
+function toggle(id){
+  const t = allTasks().find(x => x.id === id);
+  remember(`${isDone(t) ? 'Unticked' : 'Ticked'} “${t.name}”`);
+  if (isDone(t)) delete S.checked[id]; else S.checked[id] = Date.now();
+  save(); render();
+}
+function taskHTML(t, showCat){
+  const done = isDone(t), fav = S.favT.includes(t.id);
+  let extra = '';
+  if (t.reset === 'hours' && done) extra = ` · available again in <span data-exp="${S.checked[t.id] + t.hours*H}">${fmt(S.checked[t.id] + t.hours*H - Date.now())}</span>`;
+  const tags = [`<span class="tag">${t.reset==='hours' ? t.hours+'h' : RESET_LABEL[t.reset]}</span>`];
+  if (t.id === 'w_circuitsp'){ const w = circuitWeek(); if (w?.inc.length) extra = ` · this week: ${esc(w.inc.join(', '))}`; }
+  if (showCat || S.f.by === 'group') tags.unshift(`<span class="tag">${CATS[t.cat]}</span>`);
+  return `<label class="task ${done?'done':''}" data-toggle="${t.id}" data-sid="${t.id}">${GRIP}
+    <input type="checkbox" ${done?'checked':''} tabindex="-1">
+    <span class="t"><span class="n">${esc(t.name)}</span><span class="d">${esc(t.desc||'')}${extra}</span></span>
+    <span class="tags">${tags.join('')}</span><button class="x star ${fav ? 'on' : ''}" data-tfav="${t.id}" title="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${fav ? '★' : '☆'}</button></label>`;
+}
+function filteredTasks(){
+  const f = S.f, q = f.q.trim().toLowerCase();
+  return allTasks().filter(t => !S.hidden[t.id]
+    && (f.reset === 'all' || t.cat === f.reset)
+    && (f.group === 'all' || t.grp === f.group)
+    && (!q || (t.name+' '+(t.desc||'')).toLowerCase().includes(q)));
+}
+const pendingCount = () => allTasks().filter(t => !S.hidden[t.id] && !isDone(t)).length;
+
+/* ================== WORLD (API) ================== */
+// Main source: api.warframestat.us. When it is down, the backup api.tenno.tools is used and converted to the same shape.
+let wsSrc = '';
+async function getJSON(url){
+  const r = await fetch(url, {cache:'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function fetchWS(){
+  try {
+    WS = await getJSON(`https://api.warframestat.us/${S.platform}/?language=en`); wsSrc = '';
+  } catch(e){
+    try { WS = fromTennoTools(await getJSON(`https://api.tenno.tools/worldstate/${S.platform}`)); wsSrc = 'tenno.tools'; }
+    catch { wsErr = e.message; render(); return; }
+  }
+  wsErr = null; wsTime = Date.now(); lnMemo = null;
+  checkAlertNotifs(); render();
+}
+const ttIso = t => new Date(t * 1000).toISOString();
+const ttNode = loc => { const m = String(loc || '').match(/^(.+?)\/(.+)$/); return m ? `${m[2]} (${m[1]})` : String(loc || ''); };
+const ttFaction = f => f === 'Infestation' ? 'Infested' : f || '';
+const ttType = t => ({Exterminate:'Extermination'})[t] || t || '';
+const ttReward = r => r ? {countedItems:(r.items || []).map(i => ({count:i.count || 1, type:i.name})), credits:r.credits || 0} : null;
+function ttCycle(c){
+  const now = Date.now() / 1000, ph = (((now - c.start) % c.length) + c.length) % c.length, day = ph >= c.dayStart && ph < c.dayEnd;
+  return {isDay:day, expiry:ttIso(now - ph + (day ? c.dayEnd : ph < c.dayStart ? c.dayStart : c.length + c.dayStart))};
+}
+function fromTennoTools(d){
+  const data = k => d[k]?.data || [], now = Date.now() / 1000;
+  const cyc = Object.fromEntries(data('daynight').map(c => [c.id, ttCycle(c)]));
+  const fis = (f, storm) => ({id:f.id, node:ttNode(f.location), missionType:ttType(f.missionType), tier:f.tier, enemy:ttFaction(f.faction),
+    isHard:!!f.hard, isStorm:storm, activation:ttIso(f.start), expiry:ttIso(f.end)});
+  const so = data('sorties')[0], vt = data('voidtraders')[0], nw = data('challenges')[0], dl = data('dailydeals')[0];
+  return {
+    fissures:[...data('fissures').map(f => fis(f, false)), ...data('voidstorms').map(f => fis(f, true))],
+    alerts:data('alerts').map(a => ({id:a.id, activation:ttIso(a.start), expiry:ttIso(a.end),
+      mission:{node:ttNode(a.location), type:ttType(a.missionType), faction:ttFaction(a.faction), reward:ttReward(a.rewards), minEnemyLevel:a.minLevel, maxEnemyLevel:a.maxLevel}})),
+    invasions:data('invasions').map(i => ({id:i.id, node:ttNode(i.location), desc:`${ttFaction(i.factionAttacker)} vs ${ttFaction(i.factionDefender)}`,
+      completed:Math.abs(i.score) >= i.endScore, completion:Math.max(0, Math.min(100, 50 + i.score / i.endScore * 50)),
+      attacker:{faction:ttFaction(i.factionAttacker), reward:ttReward(i.rewardsAttacker)}, defender:{faction:ttFaction(i.factionDefender), reward:ttReward(i.rewardsDefender)}})),
+    sortie:so && {id:so.id, activation:ttIso(so.start), expiry:ttIso(so.end), boss:so.bossName, faction:ttFaction(so.faction),
+      variants:(so.missions || []).map(m => ({missionType:ttType(m.missionType), node:ttNode(m.location), modifier:m.modifier, modifierDescription:''}))},
+    voidTrader:vt && {id:vt.id, activation:ttIso(vt.start), expiry:ttIso(vt.end), location:ttNode(vt.location),
+      inventory:(vt.items || []).map(i => ({item:i.name, ducats:i.ducats, credits:i.credits}))},
+    nightwave:nw && {id:nw.id, expiry:ttIso(nw.end), activeChallenges:(nw.challenges || []).filter(c => c.end > now).map(c =>
+      ({id:c.id, title:c.description, desc:c.daily ? 'Daily challenge' : 'Weekly challenge', reputation:c.xpAmount, isDaily:!!c.daily, isElite:!c.daily && c.xpAmount >= 7000, expiry:ttIso(c.end)}))},
+    dailyDeals:dl ? [{item:dl.item?.name, salePrice:dl.price, originalPrice:dl.originalPrice, discount:Math.round(100 - dl.price / dl.originalPrice * 100),
+      sold:dl.sold, total:dl.stock, expiry:ttIso(dl.end)}] : [],
+    cetusCycle:cyc.cetus, earthCycle:cyc.earth, vallisCycle:cyc.fortuna && {isWarm:cyc.fortuna.isDay, expiry:cyc.fortuna.expiry},
+    cambionCycle:cyc.cetus && {state:cyc.cetus.isDay ? 'fass' : 'vome', expiry:cyc.cetus.expiry},
+  };
+}
+const backupNote = what => wsSrc ? `<div class="status" style="margin-bottom:10px">⚠ The main live-data service (warframestat.us) is down, so CheckFrame is using the backup source ${wsSrc}. ${what} will come back when the main service does.</div>` : '';
+
+// Arbitrations: the live API's arbitration field is broken, so use the community schedule from browse.wf
+// (hourly "timestamp,node" lines) and decode node names with warframe-worldstate-data.
+async function loadArb(force){
+  const nowS = Date.now() / 1000;
+  if (!force && (ARB?.list || []).filter(e => e.t > nowS).length >= 12) return;
+  try {
+    const [txt, nodes] = await Promise.all([
+      fetch(ARB_URL).then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.text(); }),
+      fetch(NODES_URL).then(r => r.json())]);
+    const list = [];
+    for (const line of txt.split('\n')){
+      const [ts, key] = line.trim().split(','); const t = +ts;
+      if (!t || t < nowS - 3600) continue;
+      if (t > nowS + 72*3600) break;
+      const n = nodes[key] || {};
+      list.push({t, node:n.value || key, type:n.type || 'Unknown', enemy:n.enemy || ''});
+    }
+    ARB = {fetched:Date.now(), list}; arbErr = null;
+    try { localStorage.setItem('wfchk_arb', JSON.stringify(ARB)); } catch {}
+  } catch(e){ arbErr = 'Arbitration schedule unavailable'; }
+  render();
+}
+const arbNow = () => { const s = Date.now()/1000; return (ARB?.list || []).find(e => e.t <= s && s < e.t + 3600) || null; };
+const arbNext = (n = 6) => { const s = Date.now()/1000; return (ARB?.list || []).filter(e => e.t > s).slice(0, n); };
+const hhmm = t => { const d = new Date(t*1000), same = d.toDateString() === new Date().toDateString();
+  return (same ? '' : d.toLocaleDateString('en', {weekday:'short'}) + ' ') + d.toLocaleTimeString('en', {hour:'2-digit', minute:'2-digit'}); };
+
+/* ================== SORTIE & ARCHON ================== */
+function stepsCard(key, title, taskId, obj, steps, header){
+  const task = DEFAULT_TASKS.find(t => t.id === taskId), taskDone = isDone(task);
+  const done = steps.filter((_, i) => taskDone || S.steps[`${obj.id}:${i}`]).length;
+  const rows = steps.map((s, i) => { const d = taskDone || !!S.steps[`${obj.id}:${i}`];
+    return `<label class="task ${d?'done':''}" data-step="${taskId}|${esc(obj.id)}|${i}|${steps.length}"><input type="checkbox" ${d?'checked':''} tabindex="-1">
+      <span class="t"><span class="n"><b>${i+1}. ${esc(s.type)}</b> <span class="muted">– ${esc(s.node)}</span></span>${s.sub ? `<span class="d">${s.sub}</span>` : ''}</span></label>`; }).join('');
+  const right = `<span class="cnt">${done}/${steps.length} · resets in ${cd(obj.expiry)}</span>`;
+  return card(key, title, right, header + rows +
+    `<div class="status" style="margin-top:8px">${taskDone ? '✓ Marked as done in your Checklist' : 'Tick all missions to mark it done in your Checklist.'}</div>`)
+    .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done/steps.length*100}%"></i></div>`);
+}
+/* ================== KUVA VENDORS ================== */
+const kuvaN = v => { const k = S.kuva[v.id]; return k && k.at >= boundary('weekly') ? k.n : 0; };
+// The user's own order (S.kuvaOrder); vendors not placed yet fall back to "most Kuva first".
+function kuvaOrdered(){
+  const idx = id => { const i = (S.kuvaOrder || []).indexOf(id); return i < 0 ? 1e9 : i; };
+  return [...KUVA_VENDORS].sort((a, b) => idx(a.id) - idx(b.id) || b.amount*b.max - a.amount*a.max);
+}
+const kuvaVisible = () => kuvaOrdered().filter(v => !S.hidden[v.id]);   // "skipped" vendors use S.hidden
+const kuvaPending = () => kuvaVisible().filter(v => kuvaN(v) < v.max).length;
+const num = n => n.toLocaleString('en');
+const kName = id => KUVA_VENDORS.find(x => x.id === id).name;
+function setKuva(id, n){
+  const v = KUVA_VENDORS.find(x => x.id === id), m = Math.max(0, Math.min(v.max, n)), was = kuvaN(v);
+  if (m === was) return;
+  remember(`${v.name}: ${was}/${v.max} → ${m}/${v.max}`);
+  S.kuva[id] = {n:m, at:Date.now()}; save(); render();
+}
+// Move a vendor up/down among the active ones, or drop it before another vendor
+function moveKuva(id, delta, beforeId){
+  const active = kuvaVisible().map(v => v.id), skipped = kuvaOrdered().filter(v => S.hidden[v.id]).map(v => v.id);
+  const from = active.indexOf(id); if (from < 0) return;
+  active.splice(from, 1);
+  let to = beforeId !== undefined ? (beforeId === null ? active.length : active.indexOf(beforeId)) : from + delta;
+  to = Math.max(0, Math.min(active.length, to));
+  if (to === from && beforeId === undefined) { active.splice(from, 0, id); return; }
+  active.splice(to, 0, id);
+  remember(`Moved ${kName(id)}`);
+  S.kuvaOrder = [...active, ...skipped]; save(); render();
+}
+function skipKuva(id, skip){
+  remember(`${skip ? 'Skipped' : 'Restored'} ${kName(id)}`);
+  if (skip) S.hidden[id] = 1; else delete S.hidden[id];
+  save(); render();
+}
+// #1 = the vendor that gives the most Kuva per week, whatever order the user picked
+const kuvaRank = v => [...KUVA_VENDORS].sort((a, b) => b.amount*b.max - a.amount*a.max).indexOf(v) + 1;
+function kuvaRow(v, i, skipped){
+  const n = kuvaN(v), full = n >= v.max;
+  const detail = `<span class="sub" style="display:block">${v.max > 1 ? `${v.max} × ` : ''}${num(v.amount)} Kuva for ${esc(v.cost)}${v.max > 1 ? ' each' : ''}${v.unlock ? ` · needs ${esc(v.unlock)}` : ''}${v.extra ? `<br>${esc(v.extra)}` : ''}</span>`;
+  if (skipped) return `<div class="krow skipped">
+      <span class="krank" title="Rank by Kuva per week">#${kuvaRank(v)}</span>
+      <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>${detail}</span>
+      <span class="ktot">${num(v.amount*v.max)}<span class="sub" style="display:block">per week</span></span>
+      <button class="btn sm" data-kskip="${v.id}|0" title="Put it back in my list">↩ Restore</button></div>`;
+  return `<div class="krow ${full?'done':''}" data-kid="${v.id}" data-sid="${v.id}">
+      <span class="kmove">${GRIP}
+        <button class="x" data-kmove="${v.id}|-1" title="Move up" ${i===0?'disabled':''}>▲</button>
+        <button class="x" data-kmove="${v.id}|1" title="Move down">▼</button></span>
+      <span class="krank" title="Rank by Kuva per week">#${kuvaRank(v)}</span>
+      <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>${detail}</span>
+      <span class="kstep">${v.max > 1 ? `<button class="btn sm" data-kuva="${v.id}|-1" title="One less">−</button><b>${n}/${v.max}</b><button class="btn sm" data-kuva="${v.id}|1" title="One more">+</button>` : ''}
+        <button class="btn sm ${full?'gold':''}" data-kuva="${v.id}|all" title="${full?'Reset':'Bought all'}">${full ? '✓ Done' : '✓ All'}</button></span>
+      <span class="ktot">${num(v.amount*v.max)}<span class="sub" style="display:block">${n && !full ? num(n*v.amount)+' so far' : 'per week'}</span></span>
+      <button class="x kskip" data-kskip="${v.id}|1" title="Not useful for me – move to Skipped">✕</button>
+    </div>`;
+}
+function kuvaView(){
+  const vis = kuvaVisible(), skipped = kuvaOrdered().filter(v => S.hidden[v.id]);
+  const got = vis.reduce((s, v) => s + kuvaN(v)*v.amount, 0), total = vis.reduce((s, v) => s + v.max*v.amount, 0);
+  const custom = (S.kuvaOrder || []).length > 0;
+  const bar = `<div class="toolbar">
+      <span class="status grow">${custom ? '✎ Your custom order' : '★ Sorted by most Kuva per week'} · drag the handle or use ▲▼ to reorder · ✕ moves a vendor to <i>Skipped</i></span>
+      ${custom ? '<button class="btn" id="kuvaSort">↺ Sort by most Kuva</button>' : ''}
+    </div>`;
+  const main = card('kuva', 'My Kuva vendors',
+      `<span class="cnt">${num(got)} / ${num(total)} Kuva · resets in <span data-exp="${nextReset('weekly')}">${fmt(nextReset('weekly')-Date.now())}</span></span>`,
+      `<div id="klist" data-sort="kuva">${vis.map((v, i) => kuvaRow(v, i, false)).join('') || '<div class="empty">No vendors in your list – restore some from Skipped.</div>'}</div>`
+      + '<div class="status" style="margin-top:8px">Amounts from the <a href="https://wiki.warframe.com/w/Kuva" target="_blank" rel="noopener">Warframe wiki</a> (Update 44.1) – DE may change them.</div>', 'wide')
+    .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${total ? got/total*100 : 0}%"></i></div>`);
+  const skip = skipped.length ? card('kuva_skip', 'Skipped', `<span class="cnt">${skipped.length} · not counted in totals</span>`,
+      skipped.map(v => kuvaRow(v, 0, true)).join(''), 'wide') : '';
+  return bar + `<div class="grid">${main}${skip}</div>`;
+}
+
+/* ================== INDEX: official drop tables ================== */
+// data/drops.json is rebuilt daily from DE's drop tables page by a GitHub Action (tools/build-drops.js).
+const RAR_CLS = ['ok', 'ok', 'blue', 'gold', 'bad', 'bad'];
+const IX_PAGE = 30;
+let DROPS = null, dropsErr = null, dropsLoading = false, ixLimit = IX_PAGE, ixOpen = new Set(), ixMemo = null, lnMemo = null;
+
+async function loadDrops(){
+  // after a failure, wait for the Retry button (it clears dropsErr) instead of trying again on every render
+  if (DROPS || dropsLoading || dropsErr) return; dropsLoading = true;
+  try {
+    const d = await fetch('data/drops.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    DROPS = buildIndex(d); dropsErr = null;
+  } catch (e) { dropsErr = e.message || 'download failed'; }
+  dropsLoading = false; render();
+}
+const REL_TIERS = ['Lith', 'Meso', 'Neo', 'Axi', 'Requiem', 'Vanguard'], REFS = ['Intact', 'Exceptional', 'Flawless', 'Radiant'];
+const relTier = name => { const m = String(name).match(/^(\w+)\b.* Relic(?: \((?:Intact|Exceptional|Flawless|Radiant)\))?$/); return m && REL_TIERS.includes(m[1]) ? m[1] : ''; };
+const natCmp = (a, b) => a.localeCompare(b, 'en', {numeric:true});
+function buildIndex(d){
+  const src = d.sources.map((s, i) => {
+    const m = d.sections[s.s] === 'Missions' && s.n.match(/^(?:Event: )?(.+?)\/(.+) \(([^()]+)\)( Extra)?$/);
+    return {i, s:s.s, n:s.n, l:s.n.toLowerCase(), c:s.c, planet:m ? m[1] : '', type:m ? m[3] : '', key:m ? (m[2] + '|' + m[1]).toLowerCase() : '',
+      tier:d.sections[s.s] === 'Relics' ? relTier(s.n) : ''};
+  });
+  const rows = [], byItem = new Map();
+  d.sources.forEach((s, i) => {
+    // the same item listed twice in one rotation = the chances add up
+    const merged = new Map();
+    s.d.forEach(([sub, it, r, c]) => { const k = sub + '|' + it, m = merged.get(k);
+      if (m) { m.c = Math.min(100, m.c + c); if (r < m.r) m.r = r; } else merged.set(k, {src:i, sub, it, r, c}); });
+    merged.forEach(row => {
+      // enemies: chance per kill; containers with more than 100% roll several times → chance of getting at least one
+      row.c = +row.c.toFixed(4);
+      row.e = s.c == null ? row.c : s.c <= 100 ? s.c * row.c / 100 : (1 - Math.pow(1 - row.c / 100, s.c / 100)) * 100;
+      rows.push(row); (byItem.get(row.it) || byItem.set(row.it, []).get(row.it)).push(row);
+    });
+  });
+  byItem.forEach(list => list.sort((a, b) => b.e - a.e));
+  return {...d, src, rows, byItem, L:d.strings.map(s => s.toLowerCase()), idx:new Map(d.strings.map((s, i) => [s, i])),
+    itemIds:[...byItem.keys()], relicSec:d.sections.indexOf('Relics'),
+    itemTier:new Map([...byItem.keys()].map(it => [it, relTier(d.strings[it])]).filter(x => x[1])),
+    tiers:REL_TIERS.filter(t => src.some(x => x.tier === t)),
+    planets:[...new Set(src.map(s => s.planet).filter(Boolean))], types:[...new Set(src.map(s => s.type).filter(Boolean))].sort()};
+}
+const pct = n => (n >= 1 ? +n.toFixed(2) : +n.toPrecision(2)) + '%';
+const subTxt = r => r.sub >= 0 ? DROPS.strings[r.sub] : '';
+
+// Nodes that are live right now (fissures, alerts, invasions, Arbitration), keyed "node|planet"
+function liveNodes(){
+  const a = arbNow(), k = wsTime + '|' + (a?.t || 0);
+  if (lnMemo?.k === k) return lnMemo.m;
+  const m = new Map(), add = (node, label) => { const x = String(node || '').match(/^(.+) \(([^()]+)\)$/); if (!x) return;
+    const key = (x[1] + '|' + x[2]).toLowerCase(); (m.get(key) || m.set(key, new Set()).get(key)).add(label); };
+  liveFissures().forEach(f => add(f.node, `${f.tier} Fissure${f.isHard ? ' (SP)' : f.isStorm ? ' (Storm)' : ''}`));
+  liveAlerts().forEach(x => add(x.mission?.node, 'Alert'));
+  liveInvasions().forEach(i => add(i.node, 'Invasion'));
+  if (a) add(a.node, 'Arbitration');
+  lnMemo = {k, m}; return m;
+}
+const liveTag = s => { const l = s.key && liveNodes().get(s.key); return l ? ` <span class="tag ok" title="Live right now">● ${esc([...l].join(', '))}</span>` : ''; };
+
+function ixGroups(){
+  const f = S.ix, D = DROPS, key = JSON.stringify(f);
+  if (ixMemo?.key === key && ixMemo.D === D) return ixMemo.res;
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean), has = s => words.every(w => s.includes(w));
+  const sec = f.sec === 'all' ? -1 : +f.sec, min = +f.min, rar = f.rar === 'all' ? -1 : +f.rar;
+  const rot = f.rot === 'all' ? '' : 'rotation ' + f.rot.toLowerCase(), ref = f.ref === 'all' ? '' : f.ref.toLowerCase(), tier = f.tier === 'all' ? '' : f.tier;
+  const okSrc = D.src.map(s => (sec < 0 || s.s === sec) && (f.planet === 'all' || s.planet === f.planet)
+    && (f.mtype === 'all' || s.type === f.mtype) && (f.mode !== 'source' || !words.length || has(s.l)));
+  const okItem = new Map();
+  const byItem = f.mode === 'item', groups = new Map();
+  for (const r of D.rows){
+    if (!okSrc[r.src] || r.e < min || (rar >= 0 && r.r !== rar)) continue;
+    const sub = r.sub >= 0 ? D.L[r.sub] : '';
+    if ((rot && !sub.startsWith(rot)) || (ref && sub !== ref)) continue;
+    if (tier && D.src[r.src].tier !== tier && D.itemTier.get(r.it) !== tier) continue;
+    if (byItem && words.length){ let ok = okItem.get(r.it); if (ok === undefined) okItem.set(r.it, ok = has(D.L[r.it])); if (!ok) continue; }
+    const k = byItem ? r.it : r.src;
+    (groups.get(k) || groups.set(k, []).get(k)).push(r);
+  }
+  const name = k => byItem ? D.strings[k] : D.src[k].n;
+  let res = [...groups].map(([k, rows]) => ({k, id:(byItem ? 'i' : 's') + k, name:name(k), rows:rows.sort((a, b) => b.e - a.e), best:rows[0].e,
+    tier:byItem ? D.itemTier.get(k) || '' : D.src[k].tier}));
+  if (f.sort === 'name') res.sort((a, b) => a.name.localeCompare(b.name));
+  else if (f.sort === 'order') res.sort((a, b) => byItem ? a.rows[0].src - b.rows[0].src : a.k - b.k);
+  else res.sort((a, b) => b.best - a.best || a.name.localeCompare(b.name));
+  // an exact name match goes first
+  const q = f.q.trim().toLowerCase(), ex = q ? res.findIndex(g => g.name.toLowerCase() === q) : -1;
+  if (ex > 0) res.unshift(...res.splice(ex, 1));
+  // relics go in blocks by tier (Lith, Meso, Neo, Axi…), in name order A1, A2 … A10
+  if (res.some(g => g.tier)) res = [...res.filter(g => !g.tier), ...res.filter(g => g.tier).sort((a, b) =>
+    REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || (f.sort === 'chance' && byItem ? b.best - a.best : 0) || natCmp(a.name, b.name))];
+  ixMemo = {key, D, res};
+  return res;
+}
+const star = name => { const on = S.ixFav.includes(name);
+  return `<button class="x star ${on ? 'on' : ''}" data-ixfav="${esc(name)}" title="${on ? 'Stop tracking' : 'Track this item'}">${on ? '★' : '☆'}</button>`; };
+function ixLine(r, mode){
+  const D = DROPS, s = D.src[r.src], sub = subTxt(r), item = D.strings[r.it];
+  const what = mode === 'item'
+    ? `<button class="lnk" data-ixgo="source|${esc(s.n)}" title="See everything this drops">${esc(s.n)}</button>${liveTag(s)}`
+    : `${star(item)}<button class="lnk" data-ixgo="item|${esc(item)}" title="See where else it drops">${esc(item)}</button>`;
+  const info = [mode === 'item' && D.sections[s.s], sub].filter(Boolean).map(esc).join(' · ');
+  const ch = s.c == null ? `<b>${pct(r.c)}</b>` : s.c > 100
+    ? `<span class="sub" title="Rolls ${+(s.c / 100).toFixed(2)} times, ${pct(r.c)} each – chance of at least one">${+(s.c / 100).toFixed(2)} rolls × ${pct(r.c)} →</span> <b>${pct(r.e)}</b>`
+    : `<span class="sub" title="Chance the enemy drops anything × chance it is this">${pct(s.c)} × ${pct(r.c)} =</span> <b>${pct(r.e)}</b>`;
+  return `<div class="row"><span>${what}${info ? `<span class="sub" style="display:block">${info}</span>` : ''}</span><span class="r"><span class="tag ${RAR_CLS[r.r]}">${D.rarity[r.r]}</span> ${ch}</span></div>`;
+}
+// Relic chances side by side: Intact · Exceptional · Flawless · Radiant (only the chosen one when filtered)
+const refCols = () => S.ix.ref === 'all' ? REFS : [S.ix.ref];
+const refCells = (cells, letters) => `<span class="refs">${refCols().map(k => { const r = cells[k];
+  return `<span class="refc ${r ? 'rc-' + RAR_CLS[r.r] : 'muted'}" title="${k}${r ? ': ' + DROPS.rarity[r.r] + ' ' + pct(r.c) : ''}">${letters ? `<i>${k[0]}</i>` : ''}${r ? pct(r.c) : '–'}</span>`; }).join('')}</span>`;
+const ixHead = (name, extra, right) => `<div class="ixh"><span><b>${esc(name)}</b>${extra}</span><span class="r">${right}</span></div>`;
+const moreBtn = (g, n) => n > 5 ? `<button class="btn sm" style="margin-top:6px" data-ixopen="${g.id}">${ixOpen.has(g.id) ? 'Show less' : `Show all ${n}`}</button>` : '';
+// "What does this relic give": items × refinements
+function relicCard(g, s){
+  const D = DROPS, items = new Map();
+  g.rows.forEach(r => { const it = D.strings[r.it]; (items.get(it) || items.set(it, {}).get(it))[subTxt(r)] = r; });
+  const first = c => REFS.map(k => c[k]).find(Boolean)?.c || 0;
+  const list = [...items].sort((a, b) => first(b[1]) - first(a[1]) || natCmp(a[0], b[0]));
+  const head = `<div class="row refhead"><span class="sub">Item</span><span class="r"><span class="refs">${refCols().map(k => `<span class="refc" title="${k}">${k.slice(0, 3)}</span>`).join('')}</span></span></div>`;
+  return `<div class="ixg">${ixHead(g.name, ` <span class="tag">${esc(s.tier)}</span>`, `${items.size} item${items.size > 1 ? 's' : ''}`)}${head}
+    ${list.map(([it, c]) => `<div class="row relrow"><span>${star(it)}<button class="lnk" data-ixgo="item|${esc(it)}" title="See where else it drops">${esc(it)}</button>${platTag(it)}</span><span class="r">${refCells(c, false)}</span></div>`).join('')}</div>`;
+}
+function ixGroup(g, mode){
+  const D = DROPS, s = mode === 'source' && D.src[g.k];
+  if (s && s.tier) return relicCard(g, s);
+  // "Where does it drop": one line per relic with its 4 refinements, relics grouped by tier
+  const lines = [], relic = new Map();
+  for (const r of g.rows){ const rs = D.src[r.src];
+    if (mode === 'item' && rs.tier){ let x = relic.get(r.src); if (!x) relic.set(r.src, x = {s:rs, cells:{}, e:0}); x.cells[subTxt(r)] = r; x.e = Math.max(x.e, r.e); }
+    else lines.push(r); }
+  const rel = [...relic.values()].sort((a, b) => REL_TIERS.indexOf(a.s.tier) - REL_TIERS.indexOf(b.s.tier) || b.e - a.e || natCmp(a.s.n, b.s.n));
+  const all = [...lines.map(r => ({r})), ...rel], n = all.length;
+  let prev = null;
+  const body = (ixOpen.has(g.id) ? all : all.slice(0, 5)).map(x => {
+    if (x.r) return ixLine(x.r, mode);
+    const h = x.s.tier !== prev ? `<div class="ixsub">${esc(x.s.tier)} relics · ${rel.filter(y => y.s.tier === x.s.tier).length}</div>` : ''; prev = x.s.tier;
+    return h + `<div class="row"><span><button class="lnk" data-ixgo="source|${esc(x.s.n)}" title="See everything this relic gives">${esc(x.s.n)}</button></span><span class="r">${refCells(x.cells, true)}</span></div>`;
+  }).join('');
+  const extra = s ? ` <span class="tag">${esc(D.sections[s.s])}</span>${liveTag(s)}${s.c != null ? ` <span class="sub">${s.c > 100 ? `${+(s.c / 100).toFixed(2)} rolls` : `drops something ${pct(s.c)} of the time`}</span>` : ''}` : '';
+  const right = `${n} ${mode === 'item' ? (rel.length && !lines.length ? 'relic' : 'source') : 'drop'}${n > 1 ? 's' : ''}${mode === 'item' ? star(g.name) : ''}`;
+  return `<div class="ixg">${ixHead(g.name, extra, right)}${body}${moreBtn(g, n)}</div>`;
+}
+// Tracked items: best source, live nodes and open fissures for relics that contain them
+function favInfo(name){
+  const D = DROPS, idx = D.idx.get(name), rows = (idx != null && D.byItem.get(idx)) || [];
+  const ln = liveNodes(), live = [...new Set(rows.map(r => D.src[r.src]).filter(s => s.key && ln.has(s.key)))];
+  const tiers = [...new Set(rows.filter(r => D.src[r.src].s === D.relicSec).map(r => D.src[r.src].n.split(' ')[0]))];
+  const fis = tiers.map(t => [t, liveFissures().filter(f => f.tier === t).length]).filter(x => x[1]);
+  return {rows, live, fis};
+}
+const favLiveCount = () => DROPS ? S.ixFav.filter(n => { const i = favInfo(n); return i.live.length || i.fis.length; }).length : 0;
+function favCard(){
+  const D = DROPS, liveN = favLiveCount();
+  const body = S.ixFav.map(name => {
+    const {rows, live, fis} = favInfo(name), b = rows[0];
+    const acts = `<button class="btn sm" data-ixtask="${esc(name)}" title="Add a farming task to your checklist">＋ Checklist</button><button class="x" data-ixfav="${esc(name)}" title="Stop tracking">✕</button>`;
+    if (!b) return `<div class="row"><span><b>${esc(name)}</b>${platTag(name)} <span class="muted">– not in the current drop tables</span></span><span class="r">${acts}</span></div>`;
+    const sub = subTxt(b), s = D.src[b.src];
+    const extra = [...live.map(s => `<span class="tag ok">● ${esc(s.n)}: ${esc([...liveNodes().get(s.key)].join(', '))}</span>`),
+      ...fis.map(([t, n]) => `<span class="tag ok">● ${n} ${esc(t)} fissure${n > 1 ? 's' : ''} open</span>`)].join(' ');
+    return `<div class="row ${extra ? 'hl' : ''}"><span><button class="lnk" data-ixgo="item|${esc(name)}"><b>${esc(name)}</b></button>${platTag(name)}
+      <span class="sub" style="display:block">Best: ${esc(s.n)}${sub ? ' · ' + esc(sub) : ''} – <b>${pct(b.e)}</b> · ${rows.length} source${rows.length > 1 ? 's' : ''}</span>${extra ? `<span style="display:block;margin-top:3px">${extra}</span>` : ''}</span>
+      <span class="r">${acts}</span></div>`;
+  }).join('');
+  return card('ix_fav', 'Tracked items', `<span class="cnt">${S.ixFav.length}${liveN ? ` · ${liveN} live now` : ''}</span>`, body, 'wide');
+}
+function indexView(){
+  loadPrices();
+  if (!DROPS){ loadDrops();
+    return `<div class="card">${dropsErr ? `Could not load the drop tables (${esc(dropsErr)}). <button class="btn sm" id="ixRetry">Retry</button>` : 'Loading the drop tables… (about 130 KB, only the first time)'}</div>`; }
+  const f = S.ix, D = DROPS, groups = ixGroups(), mode = f.mode;
+  const fld = (k, label, pairs) => `<label class="fld">${label}<select data-ix="${k}">${opts(pairs, f[k])}</select></label>`;
+  const menu = fld('sec', 'Category', [['all', 'All categories'], ...D.sections.map((s, i) => [String(i), s])])
+    + fld('planet', 'Planet (missions)', [['all', 'Any planet'], ...D.planets.map(p => [p, p])])
+    + fld('mtype', 'Mission type', [['all', 'Any mission'], ...D.types.map(t => [t, t])])
+    + fld('rot', 'Rotation', [['all', 'Any rotation'], ...['A', 'B', 'C'].map(x => [x, 'Rotation ' + x])])
+    + fld('tier', 'Relic tier', [['all', 'Any tier'], ...D.tiers.map(t => [t, t])])
+    + fld('ref', 'Relic refinement', [['all', 'Any refinement'], ...['Intact', 'Exceptional', 'Flawless', 'Radiant'].map(x => [x, x])])
+    + fld('rar', 'Rarity', [['all', 'Any rarity'], ...D.rarity.map((r, i) => [String(i), r])])
+    + fld('min', 'Minimum chance', [['0', 'Any'], ...[1, 5, 10, 25, 50].map(n => [String(n), '≥ ' + n + '%'])])
+    + '<hr><div class="acts"><button class="btn sm" id="ixReset">Reset filters</button></div>';
+  const label = {sec:v => D.sections[+v], planet:v => v, mtype:v => v, rot:v => 'Rotation ' + v, ref:v => v, tier:v => v + ' relics', rar:v => D.rarity[+v], min:v => '≥ ' + v + '%'};
+  const chips = Object.keys(label).filter(k => f[k] !== IX_DEFAULT[k]).map(k => [k, label[k](f[k])]);
+  const nF = chips.length;
+  if (f.q) chips.push(['q', `“${f.q}”`]);
+  // search suggestions
+  const q = f.q.trim().toLowerCase();
+  const pool = q.length < 2 ? [] : mode === 'item' ? D.itemIds.map(i => D.strings[i]) : D.src.map(s => s.n);
+  const sug = [...new Set(pool.filter(n => n.toLowerCase().includes(q)))]
+    .sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q) || a.length - b.length).slice(0, 15);
+  const drops = groups.reduce((n, g) => n + g.rows.length, 0);
+  const vis = groups.slice(0, ixLimit), tierN = {};
+  groups.forEach(g => { if (g.tier) tierN[g.tier] = (tierN[g.tier] || 0) + 1; });
+  let prevT = '';
+  const res = vis.map(g => { const h = g.tier && g.tier !== prevT ? `<div class="ixsec">${esc(g.tier)} relics <span class="cnt">${tierN[g.tier]}</span></div>` : '';
+    prevT = g.tier; return h + ixGroup(g, mode); }).join('');
+  // quick buttons for relic tier / refinement, shown when relics are on screen
+  const relicsShown = f.tier !== 'all' || f.ref !== 'all' || vis.some(g => g.tier || g.rows.some(r => D.src[r.src].tier));
+  const qbar = (key, label, vals) => `<div class="ixbar"><span class="sub">${label}</span>${[['all', 'All'], ...vals.map(v => [v, v])].map(([v, l]) =>
+    `<button class="btn sm ${f[key] === v ? 'gold' : ''}" data-ixq="${key}|${v}">${l}</button>`).join('')}</div>`;
+  const bars = relicsShown ? qbar('tier', 'Relic tier', D.tiers) + qbar('ref', 'Refinement', REFS) : '';
+  const results = card('ix_res', mode === 'item' ? 'Where does it drop?' : 'What does it drop?',
+    `<span class="cnt">${num(groups.length)} ${mode === 'item' ? 'items' : 'sources'} · ${num(drops)} drops</span>`,
+    bars + (res ? `<div class="ixgrid">${res}</div>` : '<div class="empty">Nothing matches – try fewer words or remove some filters.</div>')
+    + (groups.length > ixLimit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="ixMore">Show ${Math.min(IX_PAGE, groups.length - ixLimit)} more (${num(groups.length - ixLimit)} left)</button></div>` : ''), 'wide');
+  return `<div class="toolbar">
+      <select data-ix="mode" title="Search by" style="flex:0 1 auto">${opts([['item', 'Where does an item drop?'], ['source', 'What does a mission / enemy / relic drop?']], mode)}</select>
+      <input type="search" id="ixq" class="grow" list="ixSug" autocomplete="off" placeholder="${mode === 'item' ? '🔍 Item, e.g. Serration, Lith G14, Neurodes…' : '🔍 Source, e.g. Apollodorus, Axi A1 Relic, Arbitrations…'}" value="${esc(f.q)}">
+      <datalist id="ixSug">${sug.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      ${dd('ixf', 'Filters' + (nF ? ` (${nF})` : ''), menu, true)}
+      <select data-ix="sort" title="Sort by" style="flex:0 1 auto">${opts([['chance', 'Highest chance first'], ['name', 'Name A–Z'], ['order', 'Game order (planets)']], f.sort)}</select>
+    </div>
+    ${chips.length ? `<div class="chips">${chips.map(([k, l]) => `<span class="chip">${esc(l)}<button data-ixclear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
+    <div class="grid">${S.ixFav.length ? favCard() : ''}${results}</div>
+    <div class="status" style="margin-top:10px">${S.ixFav.length ? '' : 'Tip: press ☆ on an item to track it – you will see its best source and when it is live. · '}Drop data of <b>${esc(D.date)}</b> from the
+      <a href="https://warframe-web-assets.nyc3.cdn.digitaloceanspaces.com/uploads/cms/hnfvc0o3jnfvc873njb03enrf56.html" target="_blank" rel="noopener">official Warframe PC drop tables</a> (checked for changes every day). Enemy chances are per kill.</div>`;
+}
+function ixFav(name){
+  const on = S.ixFav.includes(name);
+  remember(`${on ? 'Stopped tracking' : 'Tracking'} ${name}`);
+  S.ixFav = on ? S.ixFav.filter(n => n !== name) : [...S.ixFav, name]; save(); render();
+}
+function ixTask(name){
+  const t = `Farm ${name}`;
+  if (S.custom.some(c => c.name === t)) return toast(`“${t}” is already in your checklist`, false);
+  const b = favInfo(name).rows[0], s = b && DROPS.src[b.src];
+  remember(`Added “${t}” to the checklist`);
+  S.custom.push({id:'c' + Date.now(), name:t, desc:b ? `Best: ${s.n}${subTxt(b) ? ' · ' + subTxt(b) : ''} – ${pct(b.e)}` : '', reset:'manual', hours:24, grp:'personal'});
+  save(); render();
+}
+const setIx = (k, v) => { S.ix[k] = v; ixLimit = IX_PAGE; save(); render(); };
+
+/* ================== MARKET (warframe.market prices) ================== */
+// prices.json is rebuilt every 4 hours by a GitHub Action (tools/build-prices.js) and published on the market-data branch.
+const PRICES_URLS = ['https://raw.githubusercontent.com/TheSnif/warframe-checklist/market-data/prices.json', 'data/prices.json'];
+const MK_PAGE = 40, BARO_RATIO = 10; // 10+ ducats per platinum = better kept for Baro
+let PRICES = null, pricesErr = null, pricesLoading = false, pricesAt = 0, mkLimit = MK_PAGE, mkMemo = null;
+async function loadPrices(force){
+  if (pricesLoading || (!force && (pricesErr || (PRICES && Date.now() - pricesAt < 30 * 60e3)))) return;
+  pricesLoading = true;
+  let d = null, err = '';
+  for (const u of PRICES_URLS){
+    try { d = await fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); break; }
+    catch (e) { err = err || e.message || 'download failed'; }
+  }
+  if (d?.items){ if (!PRICES || d.built !== PRICES.built){ PRICES = d; mkMemo = null; } pricesErr = null; }
+  else if (!PRICES) pricesErr = err;
+  pricesAt = Date.now(); pricesLoading = false; render();
+}
+// one item: [slug, ducats, sell, buy, med48, vol48, med7, vol7]
+const mkp = name => PRICES?.items[name];
+function plat(name){
+  const p = mkp(name); if (!p) return null;
+  const b = S.mk.basis;
+  return b === 'sell' ? p[2] ?? p[4] ?? p[6] : b === 'buy' ? p[3] ?? 0 : p[4] ?? p[6] ?? p[2];
+}
+const pl = n => n == null ? '–' : (n >= 100 ? Math.round(n) : +n.toFixed(1)) + 'p';
+const platTag = name => { if (!PRICES) return ''; const v = plat(name);
+  return v == null ? '' : ` <span class="plat" title="warframe.market price (${MK_BASIS[S.mk.basis]})">${pl(v)}</span>`; };
+const MK_BASIS = {med:'48h median', sell:'lowest online seller', buy:'highest online buyer'};
+const trend = p => { const a = p[4], b = p[6]; if (a == null || b == null || !b) return '';
+  const d = (a - b) / b; return d > .15 ? ` <span class="up" title="Up from ${pl(b)} (7-day median)">▲</span>` : d < -.15 ? ` <span class="down" title="Down from ${pl(b)} (7-day median)">▼</span>` : ''; };
+
+// Relics, the parts they give and whether they still drop (a relic is "vaulted" when no mission or enemy drops it)
+function mkModel(){
+  const D = DROPS, P = PRICES;
+  if (mkMemo?.D === D && mkMemo.P === P) return mkMemo;
+  const strip = n => n.replace(/ \((?:Intact|Exceptional|Flawless|Radiant)\)$/, '');
+  const live = new Set();
+  for (const r of D.rows) if (D.src[r.src].s !== D.relicSec && / Relic( \(|$)/.test(D.strings[r.it])) live.add(strip(D.strings[r.it]));
+  const relics = [], parts = new Map(), bySrc = new Map();
+  for (const r of D.rows) if (D.src[r.src].s === D.relicSec) (bySrc.get(r.src) || bySrc.set(r.src, []).get(r.src)).push(r);
+  D.src.forEach(s => {
+    if (s.s !== D.relicSec || !s.tier) return;
+    const rel = {i:s.i, n:s.n, tier:s.tier, vaulted:!live.has(s.n), rows:{}};
+    for (const r of bySrc.get(s.i) || []){
+      const ref = subTxt(r), it = D.strings[r.it]; (rel.rows[ref] || (rel.rows[ref] = [])).push({it, c:r.c, r:r.r});
+      if (ref !== 'Intact') continue;
+      let p = parts.get(it); if (!p) parts.set(it, p = {name:it, relics:[], vaulted:true});
+      p.relics.push({n:s.n, tier:s.tier, r:r.r, c:r.c, vaulted:rel.vaulted}); if (!rel.vaulted) p.vaulted = false;
+    }
+    relics.push(rel);
+  });
+  const setOf = new Map();
+  Object.entries(P.sets || {}).forEach(([set, list]) => list.forEach(([n]) => setOf.set(n, set)));
+  parts.forEach(p => { p.relics.sort((a, b) => REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || natCmp(a.n, b.n)); p.set = setOf.get(p.name) || ''; });
+  const names = [...new Set([...parts.keys(), ...Object.keys(P.sets || {})])].sort();
+  return mkMemo = {D, P, relics, parts, names, setOf};
+}
+// Expected platinum from one opening; squad > 1 = everyone shows their reward and you take the best one
+function relicEV(rel, ref, squad){
+  const list = (rel.rows[ref] || []).map(x => ({v:plat(x.it) ?? 0, p:x.c / 100}));
+  if (squad <= 1) return list.reduce((s, x) => s + x.v * x.p, 0);
+  list.sort((a, b) => a.v - b.v);
+  let F = 0, prev = 0, ev = 0;
+  for (const x of list){ F = Math.min(1, F + x.p); const c = Math.pow(F, squad); ev += x.v * (c - prev); prev = c; }
+  return ev;
+}
+const mkWords = () => S.mk.q.toLowerCase().split(/\s+/).filter(Boolean);
+const mkGo = (kind, name) => `data-mkgo="${kind}|${esc(name)}"`;
+const vaultTag = v => v ? ' <span class="tag bad" title="No mission or enemy drops this relic right now">Vaulted</span>' : '';
+const pickBtn = name => { const on = S.mkPick.includes(name);
+  return `<button class="btn sm ${on ? 'gold' : ''}" data-mkpick="${esc(name)}" title="${on ? 'Remove from' : 'Add to'} “Which is worth more?”">⚖</button>`; };
+
+function partInfo(name){
+  const p = mkp(name);
+  if (!p) return {right:'<span class="muted">not tradable</span>', p:null};
+  const v = plat(name), d = p[1];
+  const ratio = d && v ? d / v : 0;
+  const sub = [`sell ${pl(p[2])}`, `buy ${pl(p[3])}`, `${num(p[5])} trade${p[5] === 1 ? '' : 's'} / 48h`].join(' · ');
+  const dc = d ? `<span class="dc" title="${d} ducats${v ? ` – ${+ratio.toFixed(1)} ducats per platinum` : ''}">${d} dc${ratio >= BARO_RATIO ? ' 💰' : ''}</span>` : '';
+  return {p, v, d, ratio, right:`<span class="mkval"><b class="plat big">${pl(v)}</b>${trend(p)} ${dc}<span class="sub">${sub}</span></span>`};
+}
+function partsList(M){
+  const f = S.mk, words = mkWords(), min = +f.min, vol = +f.vol, rar = f.rar === 'all' ? -1 : +f.rar;
+  let list = [...M.parts.values()].filter(p => {
+    if (words.length && !words.every(w => p.name.toLowerCase().includes(w))) return false;
+    if (f.tier !== 'all' && !p.relics.some(r => r.tier === f.tier)) return false;
+    if (rar >= 0 && !p.relics.some(r => r.r === rar)) return false;
+    if (f.vault === 'avail' && p.vaulted) return false;
+    if (f.vault === 'vaulted' && !p.vaulted) return false;
+    const x = mkp(p.name);
+    if (min && !((plat(p.name) ?? 0) >= min)) return false;
+    if (vol && !(x && x[5] >= vol)) return false;
+    return true;
+  }).map(p => ({...p, v:plat(p.name) ?? -1, d:mkp(p.name)?.[1] || 0, vol:mkp(p.name)?.[5] || 0}));
+  const by = {plat:(a, b) => b.v - a.v, ducats:(a, b) => b.d - a.d || a.v - b.v, baro:(a, b) => (b.v > 0 ? b.d / b.v : 0) - (a.v > 0 ? a.d / a.v : 0),
+    vol:(a, b) => b.vol - a.vol, name:() => 0}[f.sort] || ((a, b) => b.v - a.v);
+  return list.sort((a, b) => by(a, b) || natCmp(a.name, b.name));
+}
+function partRow(p){
+  const D = DROPS, i = partInfo(p.name);
+  const rl = p.relics.slice(0, 4).map(r => `<button class="lnk" ${mkGo('source', r.n)} title="${esc(D.rarity[r.r])} ${pct(r.c)} (Intact)${r.vaulted ? ' · vaulted' : ''}">${esc(r.n.replace(/ Relic$/, ''))}</button>`).join(', ');
+  const rars = [...new Set(p.relics.map(r => r.r))].sort().map(r => `<span class="tag ${RAR_CLS[r]}">${esc(D.rarity[r])}</span>`).join(' ');
+  return `<div class="row mkrow"><span>${star(p.name)}<button class="lnk" ${mkGo('item', p.name)} title="Where does it drop?"><b>${esc(p.name)}</b></button>${p.vaulted ? vaultTag(true) : ''}
+    <span class="sub" style="display:block">${rars} ${p.relics.length} relic${p.relics.length > 1 ? 's' : ''}: ${rl}${p.relics.length > 4 ? ` +${p.relics.length - 4}` : ''}${p.set ? ` · set: <button class="lnk" data-mkq="${esc(p.set.replace(/ Set$/, ''))}">${esc(p.set)}</button>` : ''}</span></span>
+    <span class="r">${i.right}${pickBtn(p.name)}</span></div>`;
+}
+function relicsList(M){
+  const f = S.mk, words = mkWords(), sq = +f.squad;
+  return M.relics.filter(r => (f.tier === 'all' || r.tier === f.tier) && (f.vault === 'all' || (f.vault === 'avail') !== r.vaulted)
+      && (!words.length || [r.n, ...(r.rows.Intact || []).map(x => x.it)].some(n => words.every(w => n.toLowerCase().includes(w)))))
+    .map(r => { const ev = Object.fromEntries(REFS.map(k => [k, relicEV(r, k, sq)])); return {...r, ev, gain:ev.Radiant - ev.Intact}; })
+    .filter(r => r.ev[f.ref] >= +f.min)
+    .sort((a, b) => (f.sort === 'name' ? 0 : f.sort === 'gain' ? b.gain - a.gain : b.ev[f.ref] - a.ev[f.ref]) || REL_TIERS.indexOf(a.tier) - REL_TIERS.indexOf(b.tier) || natCmp(a.n, b.n));
+}
+function relicRow(r){
+  const f = S.mk, best = (r.rows[f.ref] || r.rows.Intact || []).map(x => ({...x, v:plat(x.it) ?? 0})).sort((a, b) => b.v - a.v)[0];
+  const cells = `<span class="refs">${REFS.map(k => `<span class="refc ${k === f.ref ? 'on' : ''}" title="${k}: ${pl(r.ev[k])} per opening"><i>${k[0]}</i>${pl(r.ev[k])}</span>`).join('')}</span>`;
+  return `<div class="row mkrow"><span><button class="lnk" ${mkGo('source', r.n)} title="What does it give?"><b>${esc(r.n)}</b></button>${vaultTag(r.vaulted)}
+    <span class="sub" style="display:block">${best ? `Best: <button class="lnk" ${mkGo('item', best.it)}>${esc(best.it)}</button> ${pl(best.v || null)} (${pct(best.c)})` : ''}
+    · Radiant vs Intact: <b class="${r.gain >= 1 ? 'up' : ''}">${r.gain >= 0 ? '+' : ''}${pl(r.gain)}</b></span></span>
+    <span class="r"><span class="mkval"><b class="plat big" title="Average platinum per opening (${f.ref}${+f.squad > 1 ? ', best of ' + f.squad : ''})">≈ ${pl(r.ev[f.ref])}</b><span class="sub">${cells}</span></span></span></div>`;
+}
+function setsList(M){
+  const f = S.mk, words = mkWords(), min = +f.min, vol = +f.vol;
+  return Object.entries(PRICES.sets || {}).filter(([n]) => !words.length || words.every(w => n.toLowerCase().includes(w))).map(([n, list]) => {
+    const parts = list.map(([pn, q]) => ({n:pn, q, v:plat(pn)}));
+    const sum = parts.reduce((s, x) => s + (x.v ?? 0) * x.q, 0), v = plat(n) ?? null, p = mkp(n);
+    const vaulted = parts.every(x => M.parts.get(x.n)?.vaulted ?? true);
+    return {n, parts, sum, v, diff:(v ?? 0) - sum, vol:p?.[5] || 0, d:parts.reduce((s, x) => s + (mkp(x.n)?.[1] || 0) * x.q, 0), vaulted};
+  }).filter(s => (s.v ?? 0) >= min && s.vol >= vol && (f.vault === 'all' || (f.vault === 'avail') !== s.vaulted))
+    .sort((a, b) => (f.sort === 'name' ? 0 : f.sort === 'diff' ? Math.abs(b.diff) - Math.abs(a.diff) : f.sort === 'ducats' ? b.d - a.d : (b.v ?? 0) - (a.v ?? 0)) || natCmp(a.n, b.n));
+}
+function setRow(s){
+  const short = n => n.replace(s.n.replace(/ Set$/, '') + ' ', '');
+  const tip = s.diff >= 1 ? `<span class="tag ok" title="The full set sells for more than its parts">Sell as set +${pl(s.diff)}</span>`
+    : s.diff <= -1 ? `<span class="tag gold" title="The parts sell for more than the full set">Sell parts +${pl(-s.diff)}</span>` : '<span class="tag">Same price</span>';
+  return `<div class="row mkrow"><span>${star(s.n)}<b>${esc(s.n)}</b>${vaultTag(s.vaulted)} ${tip}
+    <span class="sub" style="display:block">${s.parts.map(x => `${x.q > 1 ? x.q + '× ' : ''}<button class="lnk" ${mkGo('item', x.n)}>${esc(short(x.n))}</button> ${pl(x.v)}`).join(' · ')}</span></span>
+    <span class="r"><span class="mkval"><b class="plat big" title="Set price">${pl(s.v)}</b> <span class="dc" title="Ducats for all parts">${s.d} dc</span>
+    <span class="sub">parts ${pl(s.sum)} · ${num(s.vol)} trades / 48h</span></span>${pickBtn(s.n)}</span></div>`;
+}
+// "Which is worth more?" – compare the rewards you can pick from
+function helperCard(M){
+  const f = S.mk, picks = S.mkPick.filter(n => mkp(n) || M.parts.has(n));
+  const add = `<div class="toolbar" style="margin-bottom:8px">
+      <input type="search" id="mkadd" class="grow" list="mkAll" autocomplete="off" placeholder="＋ Add a part or set, e.g. Ash Prime Systems Blueprint">
+      <datalist id="mkAll">${M.names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <select data-mk="goal" title="What do you want" style="flex:0 1 auto">${opts([['plat', 'I want platinum'], ['ducats', 'I want ducats (Baro)']], f.goal)}</select>
+      ${picks.length ? '<button class="btn sm" id="mkClear">Clear</button>' : ''}</div>`;
+  if (!picks.length) return card('mk_help', 'Which is worth more?', '', add + `<div class="empty" style="padding:6px">Add the rewards you can choose from (e.g. the 4 at the end of a fissure) and see which one is worth more – or press ⚖ on any part below.</div>`, 'wide');
+  const rows = picks.map(n => { const i = partInfo(n); return {n, ...i, key:f.goal === 'ducats' ? i.d || 0 : i.v ?? -1}; }).sort((a, b) => b.key - a.key);
+  const advice = x => {
+    if (!x.p) return '<span class="adv">Not tradable – no market price</span>';
+    const out = [], p = x.p;
+    if (x.ratio >= BARO_RATIO) out.push(['gold', `💰 Better at Baro: ${x.d} ducats is ${+x.ratio.toFixed(1)} per platinum`]);
+    else if (x.v >= 1) out.push(['ok', `Sell for platinum${x.d ? ` (only ${+x.ratio.toFixed(1)} ducats per platinum)` : ''}`]);
+    if (p[5] < 3 && p[7] < 10) out.push(['bad', '⚠ Rarely traded – the price is uncertain and it may take a while to sell']);
+    if (p[2] && p[3] && p[2] > p[3] * 1.6 && p[2] - p[3] >= 5) out.push(['bad', `⚠ Big gap: sellers ask ${pl(p[2])}, buyers offer ${pl(p[3])}`]);
+    if (p[4] != null && p[6]) { const d = (p[4] - p[6]) / p[6]; if (Math.abs(d) > .15) out.push([d > 0 ? 'ok' : 'bad', `${d > 0 ? '▲ Rising' : '▼ Falling'}: ${pl(p[6])} → ${pl(p[4])} vs last week`]); }
+    return out.map(([c, t]) => `<span class="adv ${c}">${esc(t)}</span>`).join('');
+  };
+  const [a, b] = rows, unit = f.goal === 'ducats' ? ' ducats' : 'p';
+  const verdict = a.key <= 0 ? 'None of these has a market value.' : b && Math.abs(a.key - b.key) < 1
+    ? `<b>${esc(a.n)}</b> and <b>${esc(b.n)}</b> are worth about the same – pick the one that is easier to sell.`
+    : `Take <b>${esc(a.n)}</b>${b ? ` – about <b>${f.goal === 'ducats' ? a.key - b.key : pl(a.key - b.key).replace('p', '')}${unit}</b> more than ${esc(b.n)}` : ''}.`;
+  const body = rows.map((x, i) => `<div class="row mkrow ${i === 0 && x.key > 0 ? 'hl' : ''}"><span>${i === 0 && x.key > 0 ? '<span class="tag ok">★ Take this</span> ' : `<span class="muted">#${i + 1}</span> `}<b>${esc(x.n)}</b>
+      <span style="display:block;margin-top:2px">${advice(x)}</span></span>
+      <span class="r">${x.right}<button class="x" data-mkpick="${esc(x.n)}" title="Remove">✕</button></span></div>`).join('');
+  return card('mk_help', 'Which is worth more?', `<span class="cnt">${picks.length} item${picks.length > 1 ? 's' : ''}</span>`,
+    add + `<div class="verdict">${verdict}</div>` + body, 'wide');
+}
+function marketView(){
+  loadPrices();
+  if (!DROPS){ loadDrops(); if (!dropsErr) return '<div class="card">Loading the drop tables…</div>'; }
+  if (!PRICES || !DROPS){
+    const err = pricesErr || dropsErr;
+    return `<div class="card">${err ? `Could not load the market prices (${esc(err)}). <button class="btn sm" id="mkRetry">Retry</button>` : 'Loading the market prices…'}</div>`;
+  }
+  const f = S.mk, M = mkModel(), v = f.view;
+  const fld = (k, label, pairs) => `<label class="fld">${label}<select data-mk="${k}">${opts(pairs, f[k])}</select></label>`;
+  const tierF = fld('tier', 'Relic tier', [['all', 'Any tier'], ...DROPS.tiers.filter(t => M.relics.some(r => r.tier === t)).map(t => [t, t])]);
+  const vaultF = fld('vault', 'Availability', [['all', 'All'], ['avail', 'Still drops (not vaulted)'], ['vaulted', 'Vaulted only']]);
+  const minF = fld('min', v === 'relics' ? 'Minimum value per opening' : 'Minimum price', [['0', 'Any'], ...(v === 'relics' ? [1, 3, 5, 10, 20] : [5, 10, 20, 50, 100]).map(n => [String(n), '≥ ' + n + 'p'])]);
+  const volF = fld('vol', 'Minimum trades (48h)', [['0', 'Any'], ...[1, 5, 20, 50].map(n => [String(n), '≥ ' + n])]);
+  const menu = (v === 'parts' ? tierF + fld('rar', 'Rarity in the relic', [['all', 'Any rarity'], ...[1, 2, 3].map(i => [String(i), DROPS.rarity[i]])]) + vaultF + minF + volF
+    : v === 'relics' ? tierF + fld('ref', 'Refinement', REFS.map(x => [x, x])) + fld('squad', 'Opening', [['1', 'Solo'], ['2', 'Squad of 2 (best reward)'], ['3', 'Squad of 3 (best reward)'], ['4', 'Squad of 4 (best reward)']]) + vaultF + minF
+    : vaultF + minF + volF) + '<hr><div class="acts"><button class="btn sm" id="mkReset">Reset filters</button></div>';
+  const keys = v === 'parts' ? ['tier', 'rar', 'vault', 'min', 'vol'] : v === 'relics' ? ['tier', 'vault', 'min'] : ['vault', 'min', 'vol'];
+  const label = {tier:x => x + ' relics', rar:x => DROPS.rarity[+x], vault:x => x === 'avail' ? 'Not vaulted' : 'Vaulted', min:x => '≥ ' + x + 'p', vol:x => '≥ ' + x + ' trades'};
+  const chips = keys.filter(k => f[k] !== MK_DEFAULT[k]).map(k => [k, label[k](f[k])]);
+  const nF = chips.length; if (f.q) chips.push(['q', `“${f.q}”`]);
+  const sorts = v === 'parts' ? [['plat', 'Most platinum'], ['ducats', 'Most ducats'], ['baro', 'Best for Baro (ducats per plat)'], ['vol', 'Most traded'], ['name', 'Name A–Z']]
+    : v === 'relics' ? [['plat', 'Most platinum per opening'], ['gain', 'Biggest gain from Radiant'], ['name', 'Tier and name']]
+    : [['plat', 'Most platinum'], ['diff', 'Biggest set vs parts difference'], ['ducats', 'Most ducats'], ['name', 'Name A–Z']];
+  const sort = sorts.some(s => s[0] === f.sort) ? f.sort : 'plat';
+  const list = v === 'parts' ? partsList(M) : v === 'relics' ? relicsList(M) : setsList(M);
+  const rowFn = v === 'parts' ? partRow : v === 'relics' ? relicRow : setRow;
+  const title = v === 'parts' ? 'Prime parts' : v === 'relics' ? `Relic value · ${f.ref}${+f.squad > 1 ? ` · best of ${f.squad}` : ''}` : 'Sets vs parts';
+  const age = (Date.now() - Date.parse(PRICES.built)) / 3600e3;
+  const ageTxt = age < 1 ? `${Math.max(1, Math.round(age * 60))} min ago` : `${Math.round(age)} h ago`;
+  const results = card('mk_res', title, `<span class="cnt">${num(list.length)}</span>`,
+    (v === 'relics' ? `<div class="ixbar"><span class="sub">Refinement</span>${REFS.map(x => `<button class="btn sm ${f.ref === x ? 'gold' : ''}" data-mkset="ref|${x}">${x}</button>`).join('')}
+      <span class="sub" style="margin-left:10px">Opening</span>${[['1', 'Solo'], ['4', 'Squad of 4']].map(([k, l]) => `<button class="btn sm ${f.squad === k ? 'gold' : ''}" data-mkset="squad|${k}">${l}</button>`).join('')}</div>` : '')
+    + (list.length ? list.slice(0, mkLimit).map(rowFn).join('') : '<div class="empty">Nothing matches – try fewer words or remove some filters.</div>')
+    + (list.length > mkLimit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="mkMore">Show ${Math.min(MK_PAGE, list.length - mkLimit)} more (${num(list.length - mkLimit)} left)</button></div>` : ''), 'wide');
+  return `<div class="toolbar">
+      <select data-mk="view" title="Show" style="flex:0 1 auto">${opts([['parts', 'Prime parts'], ['relics', 'Relic value'], ['sets', 'Sets vs parts']], v)}</select>
+      <input type="search" id="mkq" class="grow" autocomplete="off" placeholder="🔍 ${v === 'relics' ? 'Relic or part, e.g. Axi A1, Ash Prime…' : 'Name, e.g. Ash Prime, Blueprint, Kronen…'}" value="${esc(f.q)}">
+      ${dd('mkf', 'Filters' + (nF ? ` (${nF})` : ''), menu, true)}
+      <select data-mk="sort" title="Sort by" style="flex:0 1 auto">${opts(sorts, sort)}</select>
+      <select data-mk="basis" title="Which price to use" style="flex:0 1 auto">${opts(Object.entries(MK_BASIS).map(([k, l]) => [k, 'Price: ' + l]), f.basis)}</select>
+    </div>
+    ${chips.length ? `<div class="chips">${chips.map(([k, l]) => `<span class="chip">${esc(l)}<button data-mkclear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
+    <div class="grid">${helperCard(M)}${results}</div>
+    <div class="status" style="margin-top:10px">Prices from <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a> (PC), updated <b class="${age > 9 ? 'warn' : ''}">${ageTxt}</b> – refreshed every 4 hours.
+      <button class="btn sm" id="mkRefresh" title="Download the latest prices">⟳</button> “48h median” is what players actually paid in the last 2 days; sell / buy are the best offers from players online now.
+      💰 = ${BARO_RATIO}+ ducats per platinum, usually better kept for Baro. Relic value uses the official drop chances.</div>`;
+}
+const setMk = (k, v) => { S.mk[k] = v; mkLimit = MK_PAGE; save(); render(); };
+function mkPick(name){
+  const on = S.mkPick.includes(name);
+  if (!on && S.mkPick.length >= 8) return toast('You can compare up to 8 items', false);
+  remember(`${on ? 'Removed' : 'Added'} “${name}” ${on ? 'from' : 'to'} the comparison`);
+  S.mkPick = on ? S.mkPick.filter(n => n !== name) : [...S.mkPick, name]; save(); render();
+}
+setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); }, 10 * 60e3);
+
+/* ================== UNDO ================== */
+// Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord'];
+const undoStack = [];
+let toastTimer = null;
+function remember(label){
+  undoStack.push({label, snap:JSON.stringify(Object.fromEntries(UNDO_KEYS.map(k => [k, S[k]])))});
+  if (undoStack.length > 50) undoStack.shift();
+  toast(label, true);
+}
+function undo(){
+  const u = undoStack.pop(); if (!u) return;
+  Object.assign(S, JSON.parse(u.snap)); save(); render();
+  toast(`Undone: ${u.label}`, false);
+}
+function toast(text, canUndo){
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${esc(text)}</span>${canUndo ? '<button class="btn sm gold" data-undo="1">↶ Undo</button>' : ''}`;
+  t.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, canUndo ? 7000 : 2500);
+  updateUndoBtn();
+}
+function updateUndoBtn(){
+  const b = document.getElementById('undoBtn'), last = undoStack[undoStack.length - 1];
+  b.disabled = !last; b.title = last ? `Undo: ${last.label} (Ctrl+Z)` : 'Nothing to undo';
+}
+
+function sortieView(){
+  if (!WS) return `<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div>`;
+  const c = [], so = WS.sortie, ah = WS.archonHunt;
+  if (so) c.push(stepsCard('x_sortie', 'Sortie', 'd_sortie', so,
+    (so.variants || []).map(v => ({type:v.missionType, node:v.node, sub:`<b style="color:var(--warn)">${esc(v.modifier)}</b>${v.modifierDescription ? ' – '+esc(v.modifierDescription) : ''}`})),
+    `<div class="sub" style="margin-bottom:6px">Boss: <b>${esc(so.boss)}</b> · ${esc(so.faction)}</div>`));
+  if (ah){
+    const boss = Object.keys(ARCHON_SHARD).find(k => (ah.boss||'').includes(k)), shard = ARCHON_SHARD[boss];
+    c.push(stepsCard('x_archon', 'Archon Hunt', 'w_archon', ah,
+      (ah.missions || []).map(m => ({type:m.type, node:m.node})),
+      `<div class="sub" style="margin-bottom:6px">Boss: <b>${esc(ah.boss)}</b> · ${esc(ah.faction||'')}
+        ${shard ? ` · reward: <span class="tag" style="color:${shard[1]};border-color:${shard[1]}">◆ ${shard[0]} Archon Shard</span>` : ''}</div>`));
+  }
+  return backupNote('Archon Hunt') + `<div class="grid">${c.join('') || '<div class="empty">No Sortie or Archon Hunt data right now.</div>'}</div>`;
+}
+function toggleStep(taskId, objId, i, n){
+  const keys = [...Array(n).keys()].map(k => `${objId}:${k}`);
+  remember(`${taskId === 'd_sortie' ? 'Sortie' : 'Archon Hunt'} mission ${i+1}`);
+  if (S.checked[taskId] && isDone(DEFAULT_TASKS.find(t => t.id === taskId))){
+    // task was done: untick it and keep the other missions ticked
+    delete S.checked[taskId]; keys.forEach(k => S.steps[k] = 1); delete S.steps[`${objId}:${i}`];
+  } else {
+    const k = `${objId}:${i}`; if (S.steps[k]) delete S.steps[k]; else S.steps[k] = 1;
+    if (keys.every(k => S.steps[k])) S.checked[taskId] = Date.now();
+  }
+  // forget steps of old Sorties / Hunts
+  const live = [WS?.sortie?.id, WS?.archonHunt?.id].filter(Boolean);
+  for (const k in S.steps) if (!live.some(id => k.startsWith(id+':'))) delete S.steps[k];
+  save(); render();
+}
+
+function worldView(){
+  const secMenu = WORLD_SECTIONS.map(([k,l]) => `<label class="chk"><input type="checkbox" data-wsec="${k}" ${S.worldHide[k]?'':'checked'}> ${l}</label>`).join('')
+    + `<hr><div class="acts"><button class="btn sm" data-wsecall="1">Show all</button><button class="btn sm" data-wsecall="0">Hide all</button></div>`;
+  const hiddenN = WORLD_SECTIONS.filter(([k]) => S.worldHide[k]).length;
+  const bar = `<div class="toolbar">
+    ${dd('sections', 'Sections' + (hiddenN ? ` (${WORLD_SECTIONS.length-hiddenN}/${WORLD_SECTIONS.length})` : ''), secMenu)}
+    <label class="btn" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="baroKw" ${S.wf.baroKw?'checked':''} style="accent-color:var(--gold)"> Baro: only items with my keywords</label>
+    <button class="btn" data-collall="world">Collapse / expand all</button>
+  </div>`;
+  if (!WS) return bar + `<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div>`;
+  const show = k => !S.worldHide[k], c = [];
+
+  const nw = WS.nightwave;
+  if (show('nightwave') && nw?.activeChallenges?.length){
+    const ch = [...nw.activeChallenges].sort((a,b)=>(b.isDaily-a.isDaily)||(a.isElite-b.isElite));
+    const done = ch.filter(x => S.nw[x.id]).length;
+    c.push(card('w_nightwave', 'Nightwave', `<span class="cnt">${done}/${ch.length} · ${cd(nw.expiry)}</span>`,
+      ch.map(x=>`<label class="task ${S.nw[x.id]?'done':''}" data-nw="${esc(x.id)}"><input type="checkbox" ${S.nw[x.id]?'checked':''} tabindex="-1">
+        <span class="t"><span class="n">${esc(x.title)}</span><span class="d">${esc(x.desc)} · ${x.reputation} rep</span></span>
+        <span class="tag ${x.isDaily?'blue':x.isElite?'gold':''}">${x.isDaily?'Daily':x.isElite?'Elite':'Weekly'}</span></label>`).join('')));
+  }
+
+  const vt = WS.voidTrader;
+  if (show('baro') && vt){
+    const inv = (vt.inventory||[]).filter(i => !S.wf.baroKw || matchKw(i.item));
+    c.push(card('w_baro', 'Baro Ki\'Teer', baroActive() ? cd(vt.expiry) : `<span class="cd">arrives in ${fmt(until(vt.activation))}</span>`,
+      `<div class="sub" style="margin-bottom:4px">${baroActive() ? 'Here at '+esc(vt.location) : 'Next visit: '+esc(vt.location)}</div>
+      ${baroActive() ? (inv.map(i=>`<div class="row ${matchKw(i.item)?'hl':''}"><span>${esc(i.item)}</span><span class="r">${i.ducats} ◈ · ${Number(i.credits).toLocaleString('en')} cr</span></div>`).join('') || '<div class="empty">No items match your keywords</div>') : ''}`));
+  }
+
+  const va = WS.vaultTrader;
+  if (show('varzia') && va?.inventory?.length) c.push(card('w_varzia', 'Varzia – Prime Resurgence', cd(va.expiry),
+    `<details class="more"><summary>${va.inventory.length} items</summary>${va.inventory.map(i=>`<div class="row"><span>${esc(i.item||i.uniqueName)}</span><span class="r">${i.ducats ? i.ducats+' Aya' : i.credits ? i.credits+' Regal Aya' : ''}</span></div>`).join('')}</details>`));
+
+  const sp = WS.steelPath, dl = (WS.dailyDeals||[])[0];
+  if (show('vendors')) c.push(card('w_vendors', 'Rotating vendors', '',
+    (sp?.currentReward ? `<div class="row"><span>Teshin: <b>${esc(sp.currentReward.name)}</b> <span class="muted">(${sp.currentReward.cost} Steel Essence)</span></span><span class="r">${cd(sp.expiry)}</span></div>` : '')
+    + (dl ? `<div class="row"><span>Darvo: <b>${esc(dl.item)}</b> <span class="muted">${dl.salePrice}p (−${dl.discount}%) · ${dl.sold}/${dl.total}</span></span><span class="r">${cd(dl.expiry)}</span></div>` : '')));
+
+  if (show('cycles')){
+    const cy = [
+      ['Cetus (Plains)', WS.cetusCycle, x => x.isDay ? '☀️ Day' : '🌙 Night'],
+      ['Orb Vallis', WS.vallisCycle, x => x.isWarm ? '🔥 Warm' : '❄️ Cold'],
+      ['Cambion Drift', WS.cambionCycle, x => (x.state||x.active)==='fass' ? 'Fass' : 'Vome'],
+      ['Zariman', WS.zarimanCycle, x => x.state==='corpus' ? 'Corpus' : 'Grineer'],
+      ['Duviri', WS.duviriCycle, x => esc(x.state)],
+      ['Earth', WS.earthCycle, x => x.isDay ? '☀️ Day' : '🌙 Night'],
+    ].filter(x => x[1]);
+    c.push(card('w_cycles', 'Cycles', '', cy.map(([n,o,f])=>`<div class="cycle"><span>${n}: <b>${f(o)}</b></span>${cd(o.expiry)}</div>`).join('')
+      + (circuitWeek() ? [['Normal', circuitWeek().frames], ['Steel Path', circuitWeek().inc]].filter(x => x[1].length).map(([l, n]) => `<div class="status" style="margin-top:6px">${l} Circuit: ${esc(n.join(', '))}</div>`).join('') : '')));
+  }
+
+  return bar + backupNote('Steel Path (Teshin), Varzia, Zariman and Duviri') + `<div class="grid">${c.join('') || '<div class="empty">All sections are hidden – use the Sections menu.</div>'}</div>`;
+}
+
+/* ================== MISSIONS: fissures, alerts, invasions + highlight rules ================== */
+// Common shape so one rule can match any kind of mission
+const asItem = {
+  fissure: f => ({kind:'fissure', id:f.id, mtype:f.missionType, tier:f.tier, mode:f.isHard?'sp':f.isStorm?'storm':'normal', faction:f.enemy||'',
+    text:`${f.node} ${f.enemy} ${f.tier} ${f.missionType}`}),
+  alert: a => ({kind:'alert', id:a.id, mtype:a.mission?.type, tier:null, mode:'normal', faction:a.mission?.faction||'',
+    text:`${a.mission?.node} ${a.mission?.faction} ${a.mission?.type} ${rwStr(a.mission?.reward)}`}),
+  invasion: i => ({kind:'invasion', id:i.id, mtype:null, tier:null, mode:'normal', faction:`${i.attacker?.faction} ${i.defender?.faction}`,
+    text:`${i.node} ${i.desc} ${invRw(i)} ${i.attacker?.faction} ${i.defender?.faction}`}),
+  arbitration: e => ({kind:'arbitration', id:'arb_'+e.t, mtype:e.type, tier:null, mode:'normal', faction:e.enemy||'',
+    text:`${e.node} ${e.type} ${e.enemy}`}),
+};
+const ruleEmpty = r => r.kind==='any' && r.mtype==='any' && r.tier==='any' && r.mode==='any' && r.faction==='any' && !r.text;
+function ruleMatch(r, it){
+  if (!r.on || ruleEmpty(r)) return false;
+  return (r.kind==='any' || r.kind===it.kind)
+    && (r.mtype==='any' || it.mtype===r.mtype || it.mtype==='Dark Sector '+r.mtype)  // "Dark Sector Defense" counts as Defense
+    && (r.tier==='any' || it.tier===r.tier)
+    && (r.mode==='any' || it.mode===r.mode)
+    && (r.faction==='any' || it.faction.includes(r.faction))
+    && (!r.text || it.text.toLowerCase().includes(r.text.toLowerCase()));
+}
+const rulesFor = it => S.rules.filter(r => ruleMatch(r, it));
+const ruleLabel = r => r.name || [r.kind!=='any' && KINDS[r.kind], r.tier!=='any' && r.tier, r.mtype!=='any' && r.mtype,
+  r.mode!=='any' && MODES[r.mode], r.faction!=='any' && r.faction, r.text && `“${r.text}”`].filter(Boolean).join(' · ');
+// Row wrapper: colored stripe + rule tags when a rule matches
+function mRow(it, inner, right, extraCls=''){
+  const rs = rulesFor(it);
+  if (!rs.length) return `<div class="row ${extraCls}">${inner}<span class="r">${right}</span></div>`;
+  const tags = rs.map(r => `<span class="tag" style="color:${HL_COLORS[r.color]};border-color:${HL_COLORS[r.color]}">🎯 ${esc(ruleLabel(r))}</span>`).join(' ');
+  return `<div class="row rule ${extraCls}" style="--hc:${HL_COLORS[rs[0].color]}"><span>${inner.replace(/^<span>|<\/span>$/g,'')}<br>${tags}</span><span class="r">${right}</span></div>`;
+}
+const liveFissures = () => (WS?.fissures||[]).filter(f => until(f.expiry) > 0);
+const liveAlerts = () => (WS?.alerts||[]).filter(a => until(a.expiry) > 0);
+const liveInvasions = () => (WS?.invasions||[]).filter(i => !i.completed);
+const liveArbs = () => [arbNow(), arbNext(1)[0]].filter(Boolean);   // current + the next one
+const hlCount = () => [...liveFissures().map(asItem.fissure), ...liveAlerts().map(asItem.alert), ...liveInvasions().map(asItem.invasion),
+  ...liveArbs().map(asItem.arbitration)].filter(it => rulesFor(it).length).length;
+const byHl = kind => (a, b) => (rulesFor(asItem[kind](b)).length > 0) - (rulesFor(asItem[kind](a)).length > 0);
+
+function rulesCard(){
+  const list = S.rules.map(r => `<div class="row" data-sid="${r.id}" style="--hc:${HL_COLORS[r.color]};align-items:center">${GRIP}
+      <label class="chk" style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:1;min-width:0">
+        <input type="checkbox" data-ruleon="${r.id}" ${r.on?'checked':''} style="accent-color:var(--gold)">
+        <span><span class="dot"></span>${esc(ruleLabel(r))}</span></label>
+      <span class="r"><button class="x" data-rulebell="${r.id}" title="${r.notify?'Notifications on':'Notifications off'}" style="opacity:${r.notify?1:.4}">🔔</button><button class="x" data-delrule="${r.id}" title="Delete">✕</button></span></div>`).join('')
+    || '<div class="empty">No rules yet. Examples: Tier “Axi” + Mission “Survival” · Mode “Steel Path” · Arbitrations + Mission “Defense” · Text “Mars”.</div>';
+  const form = `<div class="rulebox">
+      <label class="fld">Applies to<select id="rKind">${opts(Object.entries(KINDS), 'any')}</select></label>
+      <label class="fld">Mission<select id="rMtype">${opts([['any','Any mission'], ...MISSION_TYPES.map(t=>[t,t])], 'any')}</select></label>
+      <label class="fld">Relic tier (fissures)<select id="rTier">${opts([['any','Any tier'], ...TIERS.map(t=>[t,t])], 'any')}</select></label>
+      <label class="fld">Mode<select id="rMode">${opts(Object.entries(MODES), 'any')}</select></label>
+      <label class="fld">Faction<select id="rFaction">${opts([['any','Any faction'], ...FACTIONS.map(t=>[t,t])], 'any')}</select></label>
+      <label class="fld">Text (node, planet, reward…)<input type="text" id="rText" placeholder="e.g. Mars, Hydron, Forma"></label>
+      <label class="fld">Color<select id="rColor">${opts(Object.keys(HL_COLORS).map(c=>[c, c[0].toUpperCase()+c.slice(1)]), 'gold')}</select></label>
+      <label class="fld">Name (optional)<input type="text" id="rName" placeholder="e.g. Axi survival farm"></label>
+    </div>
+    <div class="form" style="align-items:center">
+      <label class="chk" style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:0 1 auto"><input type="checkbox" id="rNotify" style="accent-color:var(--gold)"> 🔔 Notify me when a new one appears</label>
+      <button class="btn gold" id="rAdd" style="flex:0 1 auto">+ Add rule</button>
+    </div>`;
+  return card('m_rules', 'Highlight rules', `<span class="cnt">${S.rules.filter(r=>r.on).length} active</span>`, (S.rules.length ? `<div data-sort="rules">${list}</div>` : list) + form, 'wide');
+}
+
+function missionsView(){
+  const w = S.wf, onlyHl = w.show === 'hl';
+  const bar = `<div class="toolbar">
+    <select id="mShow">${opts([['all','Show: everything'],['hl','Show: only highlighted 🎯']], w.show)}</select>
+    <label class="btn" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="kwOnly" ${w.kwOnly?'checked':''} style="accent-color:var(--gold)"> Alerts & invasions: only my reward keywords</label>
+    <button class="btn" data-collall="missions">Collapse / expand all</button>
+    <button class="btn gold" id="goRules">🎯 Highlight rules (${S.rules.filter(r=>r.on).length})</button>
+  </div>`;
+  if (!WS) return bar + `<div class="grid">${arbCard()}<div class="card">${wsErr ? 'Loading error: '+esc(wsErr) : 'Loading…'}</div>${rulesCard()}</div>`;
+  const keepHl = kind => x => !onlyHl || rulesFor(asItem[kind](x)).length;
+
+  // Fissures
+  const allF = liveFissures();
+  const types = [...new Set(allF.map(f => f.missionType))].sort();
+  const fi = allF.filter(f => (w.tier==='all' || f.tier===w.tier)
+      && (w.mode==='all' || (w.mode==='sp' ? f.isHard : w.mode==='storm' ? f.isStorm : !f.isHard && !f.isStorm))
+      && (w.mtype==='all' || f.missionType===w.mtype))
+    .filter(keepHl('fissure'))
+    .sort((a,b)=>(a.tierNum-b.tierNum)||(a.isHard-b.isHard)).sort(byHl('fissure'));
+  const fRow = f => mRow(asItem.fissure(f),
+    `<span><span class="tag ${f.isHard?'bad':f.isStorm?'blue':''}">${f.isHard?'SP':f.isStorm?'Storm':'N'}</span> <b>${esc(f.tier)}</b> · ${esc(f.missionType)} <span class="muted">– ${esc(f.node)} · ${esc(f.enemy)}</span></span>`, cd(f.expiry));
+  const fCard = card('m_fissures', 'Void Fissures', `<span class="cnt">${fi.length}/${allF.length}</span>`,
+    `<div class="subfilters">
+      <select data-wf="tier">${opts([['all','All tiers'], ...TIERS.map(t=>[t,t])], w.tier)}</select>
+      <select data-wf="mode">${opts([['all','All modes'],['normal','Normal'],['sp','Steel Path'],['storm','Void Storm']], w.mode)}</select>
+      <select data-wf="mtype">${opts([['all','All mission types'], ...types.map(t=>[t,t])], w.mtype)}</select>
+    </div>${fi.map(fRow).join('') || '<div class="empty">No fissures match these filters</div>'}`);
+
+  // Alerts
+  const al = liveAlerts().filter(a => !w.kwOnly || matchKw(rwStr(a.mission?.reward))).filter(keepHl('alert')).sort(byHl('alert'));
+  // tick an alert when it's done: it moves to "Done" (same tick as in Highlights, kept until the alert expires)
+  const aDone = a => !!S.hlDone['a_'+a.id];
+  const aRow = a => { const rw = rwStr(a.mission?.reward), m = a.mission || {}, d = aDone(a);
+    return mRow(asItem.alert(a),
+      `<span><label class="hlchk" title="${d ? 'Untick' : 'Tick when done'}"><input type="checkbox" data-hl="a_${esc(a.id)}" data-hll="Alert: ${esc(rw || m.type)}" ${d ? 'checked' : ''}>
+        <span>${esc(rw)||'—'}<br><span class="sub">${esc(m.type)} · ${esc(m.node)} · ${esc(m.faction)}${m.minEnemyLevel ? ` · Lv ${m.minEnemyLevel}-${m.maxEnemyLevel}` : ''}</span></span></label></span>`,
+      cd(a.expiry), (d ? 'hldone ' : '') + (matchKw(rw) ? 'hl' : '')); };
+  const alTodo = al.filter(a => !aDone(a)), alDone = al.filter(aDone);
+  const aCard = card('m_alerts', 'Alerts', `<span class="cnt">${alTodo.length} to do${alDone.length ? ` · ${alDone.length} done` : ''}</span>`,
+    (alTodo.map(aRow).join('') || `<div class="empty">${alDone.length ? 'All alerts done ✓' : 'No alerts to show'}</div>`)
+    + (alDone.length ? `<div class="ixsub" style="margin-top:12px">✓ Done · ${alDone.length}</div>${alDone.map(aRow).join('')}` : ''));
+
+  // Invasions
+  const inv = liveInvasions().filter(i => !w.kwOnly || matchKw(invRw(i))).filter(keepHl('invasion')).sort(byHl('invasion'));
+  const iCard = card('m_invasions', 'Invasions', `<span class="cnt">${inv.length}</span>`,
+    inv.map(i => { const rw = invRw(i); return mRow(asItem.invasion(i),
+      `<span>${esc(rw)}<br><span class="sub">${esc(i.node)} · ${esc(i.desc)}</span></span>`, Math.round(i.completion)+'%', matchKw(rw)?'hl':''); }).join('')
+    || '<div class="empty">No invasions to show</div>');
+
+  // Fissures and Alerts first, then Arbitration, Invasions, and the rules at the bottom
+  return bar + `<div class="grid">${fCard}${aCard}${arbCard()}${iCard}${rulesCard()}</div>`;
+}
+
+function arbCard(){
+  const cur = arbNow(), next = arbNext(24);
+  const keep = e => S.wf.show !== 'hl' || rulesFor(asItem.arbitration(e)).length;
+  const row = (e, isNow) => mRow(asItem.arbitration(e),
+    `<span>${isNow ? '<span class="tag ok">NOW</span> ' : `<span class="tag">${hhmm(e.t)}</span> `}<b>${esc(e.type)}</b> <span class="muted">– ${esc(e.node)}${e.enemy ? ' · '+esc(e.enemy) : ''}</span></span>`,
+    isNow ? `ends in <span data-exp="${(e.t+3600)*1000}">${fmt((e.t+3600)*1000 - Date.now())}</span>` : `in <span data-exp="${e.t*1000}">${fmt(e.t*1000 - Date.now())}</span>`);
+  const upcoming = next.filter(keep);
+  const body = !ARB ? `<div class="empty">${arbErr || 'Loading schedule…'}</div>`
+    : (cur && keep(cur) ? row(cur, true) : '')
+      + upcoming.slice(0, 3).map(e => row(e, false)).join('')
+      + (upcoming.length > 3 ? `<details class="more"><summary>Next ${upcoming.length - 3} hours</summary>${upcoming.slice(3).map(e => row(e, false)).join('')}</details>` : '')
+      + (!cur && !upcoming.length ? '<div class="empty">Nothing to show</div>' : '')
+      + `<div class="status" style="margin-top:6px">Rotates every hour · schedule from <a href="https://browse.wf/arbys" target="_blank" rel="noopener">browse.wf</a></div>`;
+  return card('m_arb', 'Arbitration', cur ? `<span class="cnt">${esc(cur.type)} · <span data-exp="${(cur.t+3600)*1000}">${fmt((cur.t+3600)*1000 - Date.now())}</span></span>` : '', body);
+}
+
+/* ================== NOTIFICATIONS ================== */
+function notify(title, body){
+  if (!S.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const o = {body, icon:'icons/icon-192.png', badge:'icons/icon-192.png'};
+  if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, o)).catch(() => {});
+  else try { new Notification(title, o); } catch {}
+}
+function checkResets(){
+  for (const type of ['daily','sortie','weekly']){
+    const b = boundary(type);
+    if (S.seen[type] && S.seen[type] < b){
+      const pend = allTasks().filter(t => t.reset===type && !S.hidden[t.id]).length;
+      notify(`${type==='daily'?'Daily':type==='sortie'?'Sortie':'Weekly'} reset!`, `${pend} tasks to do again.`);
+      S.seen[type] = b; save(); render();
+    } else if (!S.seen[type]) { S.seen[type] = b; save(); }
+  }
+  S.custom.filter(t => t.reset==='hours' && S.checked[t.id]).forEach(t => {
+    const k = 'h_'+t.id+'_'+S.checked[t.id];
+    if (!S.notified[k] && !isDone(t)){ S.notified[k] = 1; save(); notify('Available again', t.name); render(); }
+  });
+}
+function checkAlertNotifs(){
+  const items = [
+    ...(WS.alerts||[]).map(a => [a.id, rwStr(a.mission?.reward), 'Alert']),
+    ...(WS.invasions||[]).filter(i=>!i.completed).map(i => [i.id, invRw(i), 'Invasion']),
+  ];
+  if (baroActive()) items.push(['baro_'+WS.voidTrader.activation, 'Baro', 'Baro Ki\'Teer']);
+  for (const [id, rw, kind] of items){
+    if (S.notified[id]) continue;
+    if (kind === 'Baro Ki\'Teer' || matchKw(rw)){ S.notified[id] = Date.now(); notify(kind, kind==='Baro Ki\'Teer' ? 'He has arrived at '+WS.voidTrader.location : rw); }
+  }
+  // highlight rules with 🔔: one notification summarising the new matches
+  const fresh = [...liveFissures().map(f => [asItem.fissure(f), `${f.tier} ${f.missionType}${f.isHard?' (SP)':f.isStorm?' (Storm)':''} – ${f.node}`]),
+    ...liveAlerts().map(a => [asItem.alert(a), `Alert: ${a.mission?.type} – ${a.mission?.node}`]),
+    ...liveInvasions().map(i => [asItem.invasion(i), `Invasion: ${i.node}`]),
+    // arbitrations: the current one, or the next one as soon as it is less than an hour away
+    ...liveArbs().map(e => [asItem.arbitration(e), `Arbitration: ${e.type} – ${e.node}${e.t*1000 > Date.now() ? ' at '+hhmm(e.t) : ' (now)'}`])]
+    .filter(([it]) => !S.notified['r_'+it.id] && rulesFor(it).some(r => r.notify));
+  fresh.forEach(([it]) => S.notified['r_'+it.id] = Date.now());
+  if (fresh.length) notify(`🎯 ${fresh.length} highlighted mission${fresh.length>1?'s':''}`, fresh.slice(0,4).map(x => x[1]).join('\n') + (fresh.length>4 ? `\n+${fresh.length-4} more` : ''));
+  // clean up old notifications (> 14 days)
+  for (const k in S.notified) if (typeof S.notified[k]==='number' && S.notified[k] > 1 && Date.now()-S.notified[k] > 14*D) delete S.notified[k];
+  for (const k in S.hlDone) if (Date.now() - S.hlDone[k] > 14*D) delete S.hlDone[k];
+  for (const k in S.hlGone) if (Date.now() - S.hlGone[k] > 14*D) delete S.hlGone[k];
+  save();
+}
+
+/* ================== FAVORITES / WEAPONS ================== */
+function tFav(id){
+  const on = S.favT.includes(id), t = allTasks().find(x => x.id === id);
+  remember(`${on ? 'Removed' : 'Added'} “${t?.name}” ${on ? 'from' : 'to'} Favorites`);
+  S.favT = on ? S.favT.filter(x => x !== id) : [...S.favT, id]; save(); render();
+}
+const favTasks = () => S.favT.map(id => allTasks().find(t => t.id === id)).filter(Boolean);
+function favView(){
+  const list = favTasks();
+  if (!list.length) return `<div class="grid"><div class="card wide empty">No favorites yet – press ☆ on any task in the Checklist to pin it here.</div></div>`;
+  const done = list.filter(isDone);
+  const body = `<div data-sort="fav">${list.map(t => taskHTML(t, true)).join('')}</div>`;
+  const c = card('fav', '★ Favorites', `<span class="cnt">${done.length}/${list.length}${done.length === list.length ? ' · all done 🎉' : ''}</span>`, body, 'wide');
+  return `<div class="grid">${c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done.length / list.length * 100}%"></i></div>`)}</div>
+    <div class="status" style="margin-top:10px">Press ★ again (here or in the Checklist) to remove a task from Favorites. Ticks are shared with the Checklist.</div>`;
+}
+const SLOT = {P:'Primary', S:'Secondary', M:'Melee', A:'Arch-gun'};
+const ELEMENTS = ['Heat', 'Cold', 'Electricity', 'Toxin', 'Impact', 'Magnetic', 'Radiation'];
+const parseW = str => str.split(',').map(x => { const i = x.lastIndexOf(':'); return {n:x.slice(0, i), k:x.slice(i + 1)}; });
+const LW = Object.fromEntries(Object.entries(LICH_WEAPONS).map(([g, str]) => [g, parseW(str)]));
+const INC_LIST = [...parseW(INCARNON.genesis).map(w => ({...w, g:true})), ...parseW(INCARNON.native).map(w => ({...w, g:false}))];
+const nkey = x => String(x).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+// Steel Path Circuit: this week's Incarnon Genesis choices (from the live Duviri data)
+function circuitWeek(){
+  const c = WS?.duviriCycle?.choices; if (!c) return null;
+  const get = k => c.find(x => x.category === k)?.choices || [];
+  const byKey = new Map(INC_LIST.map(w => [nkey(w.n), w.n])), nice = n => byKey.get(nkey(n)) || String(n).replace(/([a-z])([A-Z])/g, '$1 $2');
+  return {inc:get('hard').map(nice), frames:get('normal').map(n => String(n).replace(/([a-z])([A-Z])/g, '$1 $2'))};
+}
+const incMissingWeek = () => (circuitWeek()?.inc || []).filter(n => !S.inc[n]).length;
+function incWeekCard(){
+  const w = circuitWeek(), reset = nextReset('weekly');
+  const right = `<span class="cnt">${w ? `${incMissingWeek()} missing · ` : ''}resets in <span data-exp="${reset}">${fmt(reset - Date.now())}</span></span>`;
+  if (!w) return card('incweek', 'Incarnon this week – Steel Path Circuit', right,
+    `<div class="empty">${WS ? 'The live data has no Duviri rotation right now' + (wsSrc ? ' (backup source in use)' : '') + '.' : 'Loading live data…'}</div>`);
+  const slot = n => INC_LIST.find(x => x.n === n);
+  const rows = w.inc.map(n => { const x = slot(n), own = !!S.inc[n];
+    return `<div class="row ${own ? '' : 'hl'}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-inc="${esc(n)}" ${own ? 'checked' : ''}>
+      <span><b>${esc(n)}</b>${x ? ` <span class="tag">${SLOT[x.k]}</span>` : ''}</span></label><span class="r">${own ? '<span class="tag ok">✓ owned</span>' : '<span class="tag gold">missing</span>'}</span></div>`; }).join('');
+  return card('incweek', 'Incarnon this week – Steel Path Circuit', right, rows
+    + `<div class="status" style="margin-top:6px">${w.frames.length ? `Normal Circuit Warframes: ${esc(w.frames.join(', '))} · ` : ''}<button class="btn sm" data-tab="incarnon">All Incarnon weapons</button></div>`);
+}
+const wShowOpts = (key, extra) => `<select data-wp="${key}" style="flex:0 1 auto">${opts([['all', 'Show all'], ['owned', 'Owned'], ['missing', 'Missing'], ...extra], S.wp[key])}</select>`;
+// Adversary weapon vendors: Eleanor (Coda, Batch A/B alternate every 4 days) and Ergo Glast (Tenet, bonus re-rolled every 4 days).
+// Rotation dates from the WARFRAME Wiki countdowns; bonus element/% are player-reported on the wiki.
+const VENDOR_EPOCH = {ergo:Date.UTC(2015, 11, 3), eleanor:Date.UTC(2025, 2, 18)};
+const CODA_BATCH = {A:['Coda Hema','Coda Sporothrix','Coda Catabolyst','Coda Pox','Dual Coda Torxica','Coda Mire','Coda Motovore'],
+  B:['Coda Bassocyst','Coda Bubonico','Coda Synapse','Coda Tysis','Coda Caustacyst','Coda Hirudo','Coda Pathocyst']};
+const GLAST_TENET = ['Tenet Agendus','Tenet Exec','Tenet Livia','Tenet Grigori','Tenet Ferrox'];
+const VAL_URL = 'https://wiki.warframe.com/api.php?action=query&prop=revisions&rvprop=content|timestamp&rvslots=main&titles=Tenet_Weapons|Coda_Weapons&format=json&formatversion=2&origin=*';
+let VAL = null, valLoading = false, valErr = null, vendorKey = '';
+try { VAL = JSON.parse(localStorage.getItem('wfchk_val')); } catch {}
+function vendorCycle(who, now = Date.now()){
+  const e = VENDOR_EPOCH[who], n = Math.floor((now - e) / (4*D)), start = e + n*4*D;
+  return {start, end:start + 4*D, batch:who === 'eleanor' ? (n % 2 ? 'B' : 'A') : null};
+}
+const vendorList = who => who === 'eleanor' ? CODA_BATCH[vendorCycle('eleanor').batch] : GLAST_TENET;
+const onSale = n => vendorList('eleanor').includes(n) ? 'Eleanor' : GLAST_TENET.includes(n) ? 'Ergo Glast' : '';
+function parseVal(text){
+  const out = {};
+  for (const m of String(text).matchAll(/<tr>\s*<td>\s*(?:\{\{Weapon\|)?([^<{}|]+?)(?:\}\})?\s*<\/td>\s*<td>\s*\{\{D\|([^}|]+)\}\}\s*<\/td>\s*<td>\s*\{\{ValenceBonusPercentageColor\|([\d.]+)\}\}/g))
+    out[m[1].trim()] = {e:m[2].trim(), p:+m[3]};
+  return out;
+}
+async function loadValence(force){
+  if (valLoading || (!force && (valErr || (VAL && Date.now() - VAL.t < 30*60e3)))) return;
+  valLoading = true;
+  try {
+    const r = await fetch(VAL_URL, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const v = {t:Date.now(), w:{}, ed:{}};
+    for (const p of (await r.json()).query?.pages || []){ const rev = p.revisions?.[0]; if (!rev) continue;
+      v.ed[p.title.startsWith('Coda') ? 'coda' : 'tenet'] = Date.parse(rev.timestamp);
+      Object.assign(v.w, parseVal(rev.slots?.main?.content ?? rev.content ?? '')); }
+    if (!Object.keys(v.w).length) throw new Error('no bonus values found');
+    VAL = v; valErr = null; try { localStorage.setItem('wfchk_val', JSON.stringify(v)); } catch {}
+  } catch (e){ valErr = e.message || String(e); }
+  valLoading = false; render();
+}
+function vendorCard(who){
+  loadValence();
+  const c = vendorCycle(who), coda = who === 'eleanor', list = vendorList(who), all = Object.values(LW).flat();
+  const fresh = VAL && VAL.ed?.[coda ? 'coda' : 'tenet'] >= c.start;
+  let need = 0;
+  const rows = list.map(n => { const v = VAL?.w?.[n], x = S.lw[n] || {}, k = all.find(w => w.n === n)?.k;
+    const better = x.o && v && x.p != null && x.p < v.p, st = !x.o ? '<span class="tag gold">missing</span>'
+      : better ? `<span class="tag gold" title="Higher than yours${x.p ? ` (${x.e || ''} ${x.p}%)` : ''}">↑ better than yours</span>` : '<span class="tag ok">✓ owned</span>';
+    if (!x.o || better) need++;
+    return `<div class="row ${!x.o || better ? 'hl' : ''}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-lwo="${esc(n)}" ${x.o ? 'checked' : ''}>
+      <span><b>${esc(n)}</b>${k ? ` <span class="tag">${SLOT[k]}</span>` : ''}</span></label>
+      <span class="r">${v ? `<span class="vb ${v.p >= 50 ? 'hi' : v.p >= 40 ? 'mid' : ''}" title="Bonus element and % (player-reported)">${esc(v.e)} <b>${v.p}%</b></span>` : '<span class="muted">bonus –</span>'} ${st}</span></div>`; }).join('');
+  const next = coda ? CODA_BATCH[c.batch === 'A' ? 'B' : 'A'] : null;
+  const note = valErr && !VAL ? `Bonus values unavailable (${esc(valErr)}) <button class="btn sm" id="valRetry">Retry</button>`
+    : !VAL ? 'Loading bonus values…'
+    : fresh ? 'Bonus values: player-reported on the WARFRAME Wiki'
+    : '<b class="warn">Bonus values not reported yet for this rotation</b> – shown from the previous one';
+  return card('vend_' + who, coda ? `Coda – Eleanor · Batch ${c.batch}` : 'Tenet – Ergo Glast',
+    `<span class="cnt">${need ? `${need} to check · ` : ''}${coda ? 'batch' : 'bonus'} changes in <span data-exp="${c.end}">${fmt(c.end - Date.now())}</span></span>`,
+    rows + `<div class="status" style="margin-top:6px">${coda ? '10 Live Heartcells each · Höllvania Central Mall' : '40 Corrupted Holokeys each · any Relay'} · one of each per rotation<br>
+      ${coda ? `Next (Batch ${c.batch === 'A' ? 'B' : 'A'}): ${esc(next.join(', '))}<br>` : ''}${note} · <a href="https://wiki.warframe.com/w/${coda ? 'Coda_Weapons' : 'Tenet_Weapons'}" target="_blank" rel="noopener">wiki</a> · <button class="btn sm" data-tab="lich">Lich Weapons</button></div>`);
+}
+function lichView(){
+  const f = S.wp, words = f.lwQ.toLowerCase().split(/\s+/).filter(Boolean);
+  let idx = 0;
+  const all = Object.values(LW).flat(), ownN = all.filter(w => S.lw[w.n]?.o).length, maxN = all.filter(w => S.lw[w.n]?.o && S.lw[w.n].p >= 60).length;
+  const cards = Object.entries(LW).map(([g, list]) => {
+    const owned = list.filter(w => S.lw[w.n]?.o), maxed = owned.filter(w => S.lw[w.n].p >= 60).length;
+    const rows = list.filter(w => { const x = S.lw[w.n] || {};
+      return words.every(q => w.n.toLowerCase().includes(q)) && (f.lwShow === 'all' || (f.lwShow === 'owned' && x.o) || (f.lwShow === 'missing' && !x.o) || (f.lwShow === 'low' && x.o && !(x.p >= 60))); })
+      .map(w => { const x = S.lw[w.n] || {}, i = idx++;
+        return `<div class="row wrow ${x.o ? '' : 'wmiss'}" data-sid="${esc(w.n)}">${GRIP}<label class="hlchk" title="Tick when you own it"><input type="checkbox" data-lwo="${esc(w.n)}" ${x.o ? 'checked' : ''}>
+          <span><b>${esc(w.n)}</b> <span class="tag">${SLOT[w.k]}</span></span></label>
+          <span class="r wctl"><select id="lwe${i}" data-lwe="${esc(w.n)}" title="Bonus element">${opts([['', 'Element…'], ...ELEMENTS.map(e => [e, e])], x.e || '')}</select>
+          <input type="number" id="lwp${i}" min="25" max="60" step="1" inputmode="numeric" data-lwp="${esc(w.n)}" value="${x.p ?? ''}" placeholder="25–60" title="Bonus damage %"><span class="muted">%</span>
+          ${x.p >= 60 ? '<span class="tag ok">MAX</span>' : x.p ? `<span class="tag" title="Missing to 60%">+${60 - x.p}</span>` : ''}${onSale(w.n) ? `<span class="tag gold" title="Sold by ${onSale(w.n)} right now">● On sale</span>` : ''}</span></div>`; }).join('');
+    const c = card('lw_' + g, `${g} weapons`, `<span class="cnt">${owned.length}/${list.length} owned · ${maxed} at 60%</span>`,
+      rows ? `<div data-sort="lw:${g}">${rows}</div>` : '<div class="empty">Nothing matches.</div>', 'wide');
+    return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${owned.length / list.length * 100}%"></i></div>`);
+  }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="lwq" class="grow" placeholder="🔍 Weapon, e.g. Bramma, Glaxion, Hema…" value="${esc(f.lwQ)}">
+      ${wShowOpts('lwShow', [['low', 'Owned, below 60%']])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${ownN}/${all.length}</b> · at 60%: <b>${maxN}</b>. Tick the weapons you own and set the bonus element and its % (25–60%, raised by Valence / Progenitor fusion).</div>
+    <div class="grid">${vendorCard('eleanor')}${vendorCard('ergo')}${cards}</div>`;
+}
+function incView(){
+  const f = S.wp, words = f.incQ.toLowerCase().split(/\s+/).filter(Boolean), wk = new Set(circuitWeek()?.inc || []);
+  const groups = [['Genesis adapters – Primary', w => w.g && w.k === 'P'], ['Genesis adapters – Secondary', w => w.g && w.k === 'S'],
+    ['Genesis adapters – Melee', w => w.g && w.k === 'M'], ['Incarnon weapons (built-in)', w => !w.g]];
+  const ownN = INC_LIST.filter(w => S.inc[w.n]).length;
+  const cards = groups.map(([title, fn], gi) => {
+    const list = INC_LIST.filter(fn), owned = list.filter(w => S.inc[w.n]).length;
+    const rows = list.filter(w => words.every(q => w.n.toLowerCase().includes(q))
+        && ({all:true, owned:!!S.inc[w.n], missing:!S.inc[w.n], week:wk.has(w.n)})[f.incShow] !== false)
+      .map(w => `<div class="row ${wk.has(w.n) && !S.inc[w.n] ? 'hl' : ''}" data-sid="${esc(w.n)}">${GRIP}<label class="hlchk"><input type="checkbox" data-inc="${esc(w.n)}" ${S.inc[w.n] ? 'checked' : ''}>
+        <span><b>${esc(w.n)}</b>${w.g ? '' : ` <span class="tag">${SLOT[w.k]}</span>`}</span></label>
+        <span class="r">${wk.has(w.n) ? '<span class="tag ok" title="Available in the Steel Path Circuit this week">● This week</span>' : ''}</span></div>`).join('');
+    const c = card('inc_' + gi, title, `<span class="cnt">${owned}/${list.length}</span>`, rows ? `<div data-sort="inc:${gi}">${rows}</div>` : '<div class="empty">Nothing matches.</div>');
+    return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${owned / list.length * 100}%"></i></div>`);
+  }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="incq" class="grow" placeholder="🔍 Weapon, e.g. Braton, Torid, Laetum…" value="${esc(f.incQ)}">
+      ${wShowOpts('incShow', [['week', 'In this week\'s Circuit']])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${ownN}/${INC_LIST.length}</b>. Genesis adapters rotate weekly in the Steel Path Circuit (Duviri); the built-in Incarnon weapons come from the Zariman, Albrecht's Laboratories and other sources.</div>
+    <div class="grid">${incWeekCard()}${cards}</div>`;
+}
+/* ================== EPHEMERA ================== */
+const ephShow = (key, n) => ({all:true, owned:!!S.eph[n], missing:!S.eph[n]})[S.wp[key]] !== false;
+const ephRow = (n, sub, tags = '') => `<div class="row ${S.eph[n] ? '' : 'wmiss'}" data-sid="${esc(n)}">${GRIP}<label class="hlchk" title="Tick when you own it"><input type="checkbox" data-eph="${esc(n)}" ${S.eph[n] ? 'checked' : ''}>
+  <span><b>${esc(n)}</b>${tags}${sub ? `<span class="sub ephsub">${sub}</span>` : ''}</span></label><span class="r">${S.eph[n] ? '<span class="tag ok">✓ owned</span>' : ''}</span></div>`;
+const ephCard = (key, title, list, rows, cls = '') => { const own = list.filter(n => S.eph[n]).length;
+  return card(key, title, `<span class="cnt">${own}/${list.length}${own === list.length ? ' ✓' : ''}</span>`, rows || '<div class="empty">Nothing matches.</div>', cls)
+    .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${own / list.length * 100}%"></i></div>`); };
+const ephWords = key => S.wp[key].toLowerCase().split(/\s+/).filter(Boolean);
+function advEphView(){
+  const words = ephWords('aeQ'), all = ADV_EPH.flatMap(g => g.list.map(x => x[0])), own = all.filter(n => S.eph[n]).length;
+  // what to hunt next: elements that still miss a Lich or a Sister Ephemera
+  const need = Object.keys(PROGENITORS).map(el => [el, ADV_EPH.slice(0, 2).map(g => g.list.find(x => x[1] === el)).filter(x => x && !S.eph[x[0]]).map(x => x[0])]).filter(x => x[1].length);
+  const hunt = card('ae_next', 'What to hunt next', `<span class="cnt">${need.length ? need.length + ' elements' : 'all done'}</span>`,
+    need.length ? need.map(([el, l]) => `<div class="row"><span><b>${el}</b> <span class="muted">→ ${esc(l.join(' · '))}</span><span class="sub ephsub">Progenitor: ${esc(PROGENITORS[el])}</span></span></div>`).join('')
+      + '<div class="status" style="margin-top:6px">The Warframe that kills the Larva / Candidate sets the element. Only 20% of Liches and Sisters carry an Ephemera: check their profile before you hunt them.</div>'
+      : '<div class="empty">You have every Lich and Sister Ephemera 🎉</div>', 'wide');
+  const cards = ADV_EPH.map(g => { const list = g.list.map(x => x[0]);
+    const rows = g.list.filter(([n]) => words.every(q => (n + ' ' + g.t).toLowerCase().includes(q)) && ephShow('aeShow', n))
+      .map(([n, el]) => ephRow(n, el ? `Progenitor: ${esc(PROGENITORS[el])}` : '', el ? ` <span class="tag">${el}</span>` : '')).join('');
+    return ephCard('ae_' + g.g, g.t, list, (rows ? `<div data-sort="ae:${g.g}">${rows}</div>` : '<div class="empty">Nothing matches.</div>') + `<div class="status" style="margin-top:6px">${esc(g.note)}</div>`); }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="aeq" class="grow" placeholder="🔍 Ephemera, e.g. Vengeful, Zarina, Luv-Byte…" value="${esc(S.wp.aeQ)}">
+      ${wShowOpts('aeShow', [])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${own}/${all.length}</b> adversary Ephemera. Tick them as you get them.</div>
+    <div class="grid">${need.length && S.wp.aeShow !== 'owned' ? hunt : ''}${cards}</div>`;
+}
+function ephView(){
+  const words = ephWords('ephQ'), all = FREE_EPH.flatMap(g => g[3].map(x => x[0])), own = all.filter(n => S.eph[n]).length;
+  const baroInv = baroActive() ? (WS.voidTrader.inventory || []).map(i => nkey(i.item)) : [];
+  const cards = FREE_EPH.map(([k, title, note, list]) => {
+    const rows = list.filter(([n, how]) => words.every(q => (n + ' ' + how + ' ' + title).toLowerCase().includes(q)) && ephShow('ephShow', n))
+      .map(([n, how]) => ephRow(n, esc(how), k === 'baro' && baroInv.includes(nkey(n + ' Ephemera')) ? ' <span class="tag ok">● Baro has it now</span>' : '')).join('');
+    return ephCard('eph_' + k, title, list.map(x => x[0]), (rows ? `<div data-sort="eph:${k}">${rows}</div>` : '<div class="empty">Nothing matches.</div>') + `<div class="status" style="margin-top:6px">${esc(note)}</div>`); }).join('');
+  return `<div class="toolbar">
+      <input type="search" id="ephq" class="grow" placeholder="🔍 Ephemera, vendor or resource, e.g. Baro, Vitus, Fortuna…" value="${esc(S.wp.ephQ)}">
+      ${wShowOpts('ephShow', [])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${own}/${all.length}</b> Ephemera you can get without platinum, grouped by how you get them. Liches, Sisters and Codas: <button class="btn sm" data-tab="adveph">Adversary Ephemera</button></div>
+    <div class="grid">${cards}</div>`;
+}
+function setLw(name, patch, label){
+  remember(label); const x = {...(S.lw[name] || {}), ...patch};
+  if (!x.o && !x.e && x.p == null) delete S.lw[name]; else S.lw[name] = x; save(); render();
+}
+
+/* ================== VIEWS ================== */
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
+const TAB_LABEL = Object.fromEntries(TABS);
+function render(){
+  // keep focus/caret in text fields across re-renders (search box, etc.)
+  const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
+  const pend = pendingCount(), hl = hlCount();
+  const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending(), ix = favLiveCount(), fx = favTasks().filter(t => !isDone(t)).length, inx = incMissingWeek();
+  const badge = k => k==='list' && pend ? `<span class="badge">${pend}</span>` : k==='missions' && hl ? `<span class="badge blue">🎯${hl}</span>`
+    : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : k==='index' && ix ? `<span class="badge blue">● ${ix}</span>` : k==='fav' && fx ? `<span class="badge">${fx}</span>` : k==='incarnon' && inx ? `<span class="badge blue">● ${inx}</span>` : '';
+  navRender(badge);
+  const v = document.getElementById('view');
+  v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
+    : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
+  if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => g.dataset.sort = 'cards:' + S.tab);
+  v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
+  applySort(v);
+  if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
+  updateNet();
+}
+
+// Highlights: each row can be ticked (kept until it expires); the ⚙ menu picks which kinds to show
+const HL_KINDS = {alert:'⚡ Alerts', invasion:'⚔️ Invasions', fissure:'🎯 Fissures (rules)', arbitration:'🎯 Arbitrations (rules)'};
+function highlights(){
+  const items = [], ruleC = it => HL_COLORS[rulesFor(it)[0].color];
+  const add = (kind, id, label, inner, right, color) => { if (S.hl.off[kind]) return; if (S.hlGone[id]) { gone++; return; } items.push({kind, id, label, inner, right, color}); };
+  let gone = 0;
+  let fisMore = 0;
+  if (WS){
+    liveAlerts().filter(a => matchKw(rwStr(a.mission?.reward))).forEach(a => add('alert', 'a_'+a.id, 'Alert: '+rwStr(a.mission.reward),
+      `⚡ Alert: <b>${esc(rwStr(a.mission.reward))}</b> <span class="muted">– ${esc(a.mission.node)}</span>`, cd(a.expiry)));
+    liveAlerts().filter(a => !matchKw(rwStr(a.mission?.reward)) && rulesFor(asItem.alert(a)).length).forEach(a => add('alert', 'a_'+a.id, `Alert: ${a.mission?.type} – ${a.mission?.node}`,
+      `🎯 Alert: <b>${esc(a.mission?.type)}</b> <span class="muted">– ${esc(a.mission?.node)}</span>`, cd(a.expiry), ruleC(asItem.alert(a))));
+    liveInvasions().forEach(i => { const kw = matchKw(invRw(i)), rs = rulesFor(asItem.invasion(i)).length; if (!kw && !rs) return;
+      add('invasion', 'i_'+i.id, 'Invasion: '+invRw(i), `${kw ? '⚔️' : '🎯'} Invasion: <b>${esc(invRw(i))}</b> <span class="muted">– ${esc(i.node)}</span>`,
+        Math.round(i.completion)+'%', kw ? '' : ruleC(asItem.invasion(i))); });
+    let openF = 0;
+    liveFissures().filter(f => rulesFor(asItem.fissure(f)).length).forEach(f => {
+      if (S.hlGone['f_'+f.id]) { gone++; return; }
+      if (!S.hlDone['f_'+f.id] && ++openF > 5) { if (!S.hl.off.fissure) fisMore++; return; }
+      add('fissure', 'f_'+f.id, `Fissure: ${f.tier} ${f.missionType} – ${f.node}`,
+        `🎯 Fissure: <b>${esc(f.tier)} ${esc(f.missionType)}</b>${f.isHard?' <span class="tag bad">SP</span>':f.isStorm?' <span class="tag blue">Storm</span>':''} <span class="muted">– ${esc(f.node)}</span>`,
+        cd(f.expiry), ruleC(asItem.fissure(f))); });
+    liveArbs().filter(e => rulesFor(asItem.arbitration(e)).length).forEach(e => { const soon = e.t*1000 > Date.now(), end = (soon ? e.t : e.t+3600)*1000;
+      add('arbitration', 'arb_'+e.t, `Arbitration: ${e.type} – ${e.node}`, `🎯 Arbitration${soon ? ' at '+hhmm(e.t) : ' now'}: <b>${esc(e.type)}</b> <span class="muted">– ${esc(e.node)}</span>`,
+        `${soon ? 'in ' : 'ends in '}<span data-exp="${end}">${fmt(end - Date.now())}</span>`, ruleC(asItem.arbitration(e))); });
+  }
+  const isT = it => !!S.hlDone[it.id], ticked = items.filter(isT), open = items.filter(it => !isT(it));
+  const rows = [...open, ...(S.hl.hideDone ? [] : ticked)].map(it =>
+    `<div class="row ${it.color ? 'rule' : 'hl'} ${isT(it) ? 'hldone' : ''}" ${it.color ? `style="--hc:${it.color}"` : ''}>
+      <label class="hlchk" title="${isT(it) ? 'Untick' : 'Tick – done / not interested'}"><input type="checkbox" data-hl="${esc(it.id)}" data-hll="${esc(it.label)}" ${isT(it) ? 'checked' : ''}><span>${it.inner}</span></label>
+      <span class="r">${it.right}${isT(it) ? `<button class="x" data-hlgone="${esc(it.id)}" title="Remove from Highlights">✕</button>` : ''}</span></div>`).join('')
+    + (fisMore ? `<div class="row"><span class="muted">+${fisMore} more highlighted fissures</span><button class="btn sm" data-tab="missions">Open Missions</button></div>` : '');
+  const offN = Object.keys(S.hl.off).length;
+  const menu = `<div class="sub">Show in Highlights</div>`
+    + Object.entries(HL_KINDS).map(([k, l]) => `<label class="chk"><input type="checkbox" data-hlkind="${k}" ${S.hl.off[k] ? '' : 'checked'}> ${l}</label>`).join('')
+    + `<hr><label class="chk"><input type="checkbox" id="hlHideDone" ${S.hl.hideDone ? 'checked' : ''}> Hide ticked highlights</label>
+    <div class="acts"><button class="btn sm" id="hlUntick" ${ticked.length ? '' : 'disabled'}>Untick all</button>
+    <button class="btn sm" id="hlRestore" ${gone ? '' : 'disabled'}>Restore removed${gone ? ` (${gone})` : ''}</button></div>
+    <div class="status">Alerts and invasions use your reward keywords (Settings); fissures and Arbitrations use your highlight rules (Missions).</div>`;
+  const tools = `<div class="toolbar" style="margin-bottom:6px"><span class="status grow">Tick a highlight when it's done or you're not interested, then ✕ to remove it.</span>${ticked.length ? `<button class="btn sm" id="hlClearDone" title="Remove all ticked highlights">✕ Remove ticked (${ticked.length})</button>` : ''}${dd('hlcfg', '⚙ Customize' + (offN ? ` (${offN} hidden)` : ''), menu, true)}</div>`;
+  return card('hl', 'Highlights', `<span class="cnt">${open.length}${ticked.length ? ` · ${ticked.length} ticked` : ''}</span>`,
+    tools + (rows || `<div class="empty">${ticked.length ? 'All highlights ticked ✓' : 'Nothing urgent. Rewards matching your keywords will show up here.'}</div>`), 'wide');
+}
+
+function checklistView(){
+  const f = S.f;
+  const viewSel = (S.view ? '' : '<option value="" selected>— Custom filter —</option>')
+    + `<optgroup label="Built-in views">${opts(BUILTIN_VIEWS.map(x=>[x.id, x.name]), S.view)}</optgroup>`
+    + (S.views.length ? `<optgroup label="My views">${opts(S.views.map(x=>[x.id, '★ '+x.name]), S.view)}</optgroup>` : '');
+  const filterMenu = `
+    <label class="fld">Status<select data-f="status">${opts([['all','All'],['todo','To do'],['done','Done']], f.status)}</select></label>
+    <label class="fld">Reset<select data-f="reset">${opts([['all','All'], ...Object.entries(CATS)], f.reset)}</select></label>
+    <label class="fld">Type<select data-f="group">${opts([['all','All'], ...Object.entries(GROUPS)], f.group)}</select></label>
+    <label class="fld">Group by<select data-f="by">${opts([['reset','Reset (daily / weekly…)'],['group','Type (missions / vendors…)']], f.by)}</select></label>
+    <hr><div class="acts"><button class="btn sm gold" id="saveView">★ Save as view</button>
+    ${S.view.startsWith('u') ? '<button class="btn sm danger" id="delView">Delete this view</button>' : ''}
+    <button class="btn sm" id="resetF">Reset</button></div>`;
+  // chips for active filters
+  const chips = [];
+  if (f.status !== 'all') chips.push(['status', f.status==='todo' ? 'To do' : 'Done']);
+  if (f.reset !== 'all') chips.push(['reset', CATS[f.reset]]);
+  if (f.group !== 'all') chips.push(['group', GROUPS[f.group]]);
+  if (f.q) chips.push(['q', `“${f.q}”`]);
+  const activeN = chips.filter(c => c[0] !== 'q').length;
+
+  const T = filteredTasks();
+  const keys = f.by === 'group' ? Object.keys(GROUPS) : Object.keys(CATS);
+  const cards = keys.map(k => {
+    const list = T.filter(t => (f.by === 'group' ? t.grp : t.cat) === k);
+    if (!list.length) return '';
+    const title = f.by === 'group' ? GROUPS[k] : CATS[k];
+    const done = list.filter(isDone).length;
+    const shown = list.filter(t => f.status === 'all' || (f.status === 'done') === isDone(t));
+    const rt = f.by === 'reset' && (k === 'daily' || k === 'weekly') ? k : null;
+    const right = `<span class="cnt">${done}/${list.length}${rt ? ` · resets in <span data-exp="${nextReset(rt)}">${fmt(nextReset(rt)-Date.now())}</span>` : ''}</span>`;
+    const body = shown.length ? `<div data-sort="tasks">${shown.map(t => taskHTML(t)).join('')}</div>` : `<div class="empty">${f.status==='todo' ? 'All done! 🎉' : 'Nothing here'}</div>`;
+    const c = card('l_'+f.by+'_'+k, title, right, body);
+    // progress bar right under the title, visible even when collapsed
+    return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done/list.length*100}%"></i></div>`);
+  }).join('');
+
+  return `<div class="toolbar">
+      <select id="viewSel" title="Saved views" style="flex:0 1 auto">${viewSel}</select>
+      <input type="search" id="q" class="grow" placeholder="🔍 Search tasks…" value="${esc(f.q)}">
+      ${dd('filters', 'Filters' + (activeN ? ` (${activeN})` : ''), filterMenu, true)}
+    </div>
+    ${chips.length ? `<div class="chips">${chips.map(([k,l]) => `<span class="chip">${esc(l)}<button data-clear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
+    <div class="grid">${highlights()}${incWeekCard()}${vendorCard('eleanor')}${vendorCard('ergo')}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
+}
+
+function personalCard(){
+  return card('custom', 'Personal tasks', `<span class="cnt">${S.custom.length}</span>`,
+    `${S.custom.map(t=>`<div class="row"><span>${esc(t.name)} <span class="tag">${GROUPS[t.grp||'personal']}</span> <span class="tag">${t.reset==='hours'?t.hours+'h':RESET_LABEL[t.reset]}</span></span><button class="x" data-delc="${t.id}">✕</button></div>`).join('') || '<div class="empty">Add your own tasks (e.g. "Lich: Requiem", "Kuva Siphon", "Dojo research")</div>'}
+    <div class="form"><input type="text" id="cName" placeholder="Task name"><input type="text" id="cDesc" placeholder="Note (optional)"></div>
+    <div class="form"><select id="cReset"><option value="daily">Daily reset</option><option value="sortie">Reset at 16:00 UTC</option><option value="weekly">Weekly reset</option><option value="hours">N hours after checking</option><option value="manual">Never (manual)</option></select>
+    <select id="cGroup">${opts(Object.entries(GROUPS), 'personal')}</select></div>
+    <div class="form"><input type="number" id="cHours" placeholder="Hours (if timed)" min="1"><button class="btn gold" id="cAdd">Add</button></div>
+    <div class="status" style="margin-top:8px">They appear in the Checklist. Index → ＋ Checklist adds farming tasks here too.</div>`, 'wide');
+}
+
+function settingsView(){
+  const perm = 'Notification' in window ? Notification.permission : 'not supported';
+  const hideList = Object.entries(GROUPS).filter(([g]) => g !== 'personal').map(([g, gl]) =>
+    `<div class="sub" style="margin:8px 0 2px;color:var(--gold)">${gl}</div>` +
+    DEFAULT_TASKS.filter(t => t.grp === g).map(t=>`<label class="task" style="padding:3px 6px"><input type="checkbox" data-hide="${t.id}" ${S.hidden[t.id]?'':'checked'}><span class="t">${esc(t.name)}</span><span class="tag">${CATS[t.cat]}</span></label>`).join('')).join('');
+  const hiddenN = DEFAULT_TASKS.filter(t => S.hidden[t.id]).length;
+  const updMsg = {checking:'Checking…', latest:'✓ You have the latest version', available:`New version ${esc(latestVer)} available!`,
+    error:'Could not check (are you offline?)', local:'Updates only work on the online version'}[updState] || '';
+  return `<div class="grid">
+    ${personalCard()}
+    ${card('s_version', 'App version', `<span class="cnt">v${APP_VERSION}</span>`,
+      `<p class="muted" style="margin-top:0">The app checks for updates by itself when it opens. You can also check now:</p>
+      <button class="btn" id="chkUpd">Check for updates</button>
+      <button class="btn ${updState==='available'?'gold':''}" id="doUpd">${updState==='available' ? '⟳ Update to v'+esc(latestVer) : '⟳ Reload latest version'}</button>
+      <div class="status" style="margin-top:8px;${updState==='available'?'color:var(--ok)':''}">${updMsg}</div>`)}
+    ${card('s_get', 'Get the app', '',
+      ENV.electron ? '<p class="muted" style="margin:0">✓ You are using the <b>CheckFrame</b> Windows app.</p>'
+      : ENV.standalone ? '<p class="muted" style="margin:0">✓ CheckFrame is installed on this device.</p>'
+      : `<p class="muted" style="margin-top:0">Install CheckFrame on Windows (any browser, Firefox too), Android or iPhone.</p><button class="btn gold" id="openInstall">⬇ Install CheckFrame</button>`)}
+    ${card('s_notif', 'Notifications', `<span class="cnt">${S.notify ? 'on' : 'off'}</span>`,
+      `<p class="muted" style="margin-top:0">Get alerts for resets, Baro's arrival and alerts/invasions with rewards you care about. They work as long as the app is open (even minimized).</p>
+      <button class="btn gold" id="nToggle">${S.notify ? 'Disable notifications' : 'Enable notifications'}</button>
+      <button class="btn" id="nTest">Test</button> <span class="status">Permission: ${perm}</span>`)}
+    ${card('s_kw', 'Reward keywords', `<span class="cnt">${S.keywords.length}</span>`,
+      `<p class="muted" style="margin-top:0">Alerts, invasions and Baro items containing these words are highlighted and notified. Separate them with commas.</p>
+      <input type="text" id="kw" style="width:100%" value="${esc(S.keywords.join(', '))}">`)}
+    ${card('s_plat', 'Platform', '',
+      `<select id="plat">${opts([['pc','PC'],['ps4','PlayStation'],['xb1','Xbox'],['swi','Switch']], S.platform)}</select>
+      <div class="status" style="margin-top:8px">Live data from api.warframestat.us (backup: api.tenno.tools), refreshed every minute.</div>`)}
+    ${card('s_views', 'Saved views', `<span class="cnt">${S.views.length}</span>`,
+      (S.views.map(x=>`<div class="row"><span>★ ${esc(x.name)}</span><button class="x" data-delview="${x.id}" title="Delete">✕</button></div>`).join('')
+      || '<div class="empty">None yet. In the Checklist, set your filters and choose Filters → ★ Save as view.</div>'))}
+    ${card('s_hide', 'Show / hide tasks', `<span class="cnt">${DEFAULT_TASKS.length-hiddenN}/${DEFAULT_TASKS.length} shown</span>`, hideList)}
+    ${card('s_backup', 'Backup', '',
+      `<p class="muted" style="margin-top:0">Your data is saved on this device. Export it to move it to another PC or phone.</p>
+      <button class="btn" id="exp">Export</button> <button class="btn" id="imp">Import</button> <button class="btn danger" id="rst">Clear all checkmarks</button>
+      <input type="file" id="impFile" accept=".json" hidden>`)}
+  </div>`;
+}
+function updateNet(){
+  const el = document.getElementById('netStatus');
+  el.textContent = wsErr ? 'offline – ' + wsErr : WS ? 'live · updated ' + new Date(wsTime).toLocaleTimeString('en', {hour:'2-digit', minute:'2-digit'}) + (wsSrc ? ' (backup source)' : '') : 'connecting…';
+  el.className = wsErr ? 'err' : WS ? 'live' : '';
+}
+
+/* ================== EVENTS ================== */
+function setF(k, v){ S.f[k] = v; const m = [...BUILTIN_VIEWS, ...S.views].find(x => JSON.stringify(x.f) === JSON.stringify(S.f)); S.view = m ? m.id : ''; save(); render(); }
+
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches?.('details.dd')) return;
+  if (d.open) openDD = d.dataset.dd; else if (openDD === d.dataset.dd) openDD = null;
+}, true);
+
+document.addEventListener('click', e => {
+  const g = (sel) => e.target.closest(sel);
+  // click outside an open dropdown closes it
+  if (!g('details.dd')) document.querySelectorAll('details.dd[open]').forEach(d => d.open = false);
+  let el;
+  if ((el = g('[data-tab]'))) { S.tab = el.dataset.tab; openDD = null; save(); render(); return; }
+  if ((el = g('[data-grp]'))) { const gr = NAV_GROUPS.find(x => x.id === el.dataset.grp), last = S.lastTab[gr.id];
+    S.tab = gr.tabs.includes(last) ? last : groupTabs(gr)[0]; openDD = null; save(); render(); window.scrollTo({top:0}); return; }
+  if ((el = g('[data-theme]'))) { setUI({theme:el.dataset.theme, c:{}}); return; }
+  if ((el = g('[data-uiset]'))) { const [k, v] = el.dataset.uiset.split('|'); setUI({[k]:v}); return; }
+  if (e.target.closest('#uiAdv')) { setUI({adv:!S.ui.adv}); return; }
+  if (e.target.id === 'uiReset') { if (confirm('Reset theme, colors, font and sizes to the default look?')) { S.ui = {...UI_DEFAULT, c:{}}; applyUI(); save(); render(); } return; }
+  if (e.target.id === 'ordReset') { remember('Reset all orders'); S.ord = {}; save(); render(); return; }
+  if ((el = g('[data-coll]'))) { const k = el.dataset.coll; if (S.collapsed[k]) delete S.collapsed[k]; else S.collapsed[k] = 1; save(); render(); return; }
+  if ((el = g('[data-collall]'))) {
+    const keys = el.dataset.collall === 'missions' ? MISSION_SECTIONS : WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);
+    keys.forEach(k => { if (allC) delete S.collapsed[k]; else S.collapsed[k] = 1; }); save(); render(); return;
+  }
+  if ((el = g('[data-tfav]'))) { e.preventDefault(); tFav(el.dataset.tfav); return; }
+  if ((el = g('[data-hlgone]'))) { const id = el.dataset.hlgone; remember('Removed a highlight'); S.hlGone[id] = Date.now(); save(); render(); return; }
+  if (e.target.id === 'hlClearDone'){ remember('Removed ticked highlights'); Object.keys(S.hlDone).forEach(k => S.hlGone[k] = Date.now()); save(); render(); return; }
+  if (e.target.id === 'hlRestore'){ remember('Restored removed highlights'); S.hlGone = {}; save(); render(); return; }
+  if ((el = g('[data-toggle]'))) { e.preventDefault(); toggle(el.dataset.toggle); return; }
+  if ((el = g('[data-nw]'))) { e.preventDefault(); const id = el.dataset.nw, ch = (WS?.nightwave?.activeChallenges||[]).find(x => x.id === id);
+    remember(`${S.nw[id] ? 'Unticked' : 'Ticked'} Nightwave “${ch?.title || 'challenge'}”`); if (S.nw[id]) delete S.nw[id]; else S.nw[id] = 1; save(); render(); return; }
+  if ((el = g('[data-clear]'))) { const k = el.dataset.clear; setF(k, k === 'q' ? '' : 'all'); return; }
+  if ((el = g('[data-wsecall]'))) { S.worldHide = el.dataset.wsecall === '1' ? {} : Object.fromEntries(WORLD_SECTIONS.map(([k]) => [k,1])); save(); render(); return; }
+  if ((el = g('[data-delc]'))) { remember(`Deleted task “${S.custom.find(t => t.id === el.dataset.delc)?.name}”`); S.custom = S.custom.filter(t => t.id !== el.dataset.delc); delete S.checked[el.dataset.delc]; S.favT = S.favT.filter(id => id !== el.dataset.delc); save(); render(); return; }
+  if ((el = g('[data-undo]')) || e.target.id === 'undoBtn') { undo(); return; }
+  if ((el = g('[data-kmove]'))) { const [id, d] = el.dataset.kmove.split('|'); moveKuva(id, +d); return; }
+  if ((el = g('[data-kskip]'))) { const [id, s] = el.dataset.kskip.split('|'); skipKuva(id, s === '1'); return; }
+  if (e.target.id === 'kuvaSort'){ remember('Sorted Kuva vendors by most Kuva'); S.kuvaOrder = []; save(); render(); return; }
+  if ((el = g('[data-kuva]'))) { const [id, d] = el.dataset.kuva.split('|'), v = KUVA_VENDORS.find(x => x.id === id), n = kuvaN(v);
+    setKuva(id, d === 'all' ? (n >= v.max ? 0 : v.max) : n + (+d)); return; }
+  if ((el = g('[data-hl]'))) { const id = el.dataset.hl;
+    remember(`${S.hlDone[id] ? 'Unticked' : 'Ticked'} “${el.dataset.hll}”`);
+    if (S.hlDone[id]) delete S.hlDone[id]; else S.hlDone[id] = Date.now(); save(); render(); return; }
+  if (e.target.id === 'hlUntick'){ remember('Unticked all highlights'); S.hlDone = {}; save(); render(); return; }
+  if ((el = g('[data-ixfav]'))) { ixFav(el.dataset.ixfav); return; }
+  if ((el = g('[data-ixtask]'))) { ixTask(el.dataset.ixtask); return; }
+  if ((el = g('[data-ixopen]'))) { const k = el.dataset.ixopen; if (ixOpen.has(k)) ixOpen.delete(k); else ixOpen.add(k); render(); return; }
+  if ((el = g('[data-ixq]'))) { const [k, v] = el.dataset.ixq.split('|'); setIx(k, v); return; }
+  if ((el = g('[data-mkgo]'))) { const [m, ...n] = el.dataset.mkgo.split('|');
+    S.tab = 'index'; S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  if ((el = g('[data-mkpick]'))) { mkPick(el.dataset.mkpick); return; }
+  if ((el = g('[data-mkset]'))) { const [k, v] = el.dataset.mkset.split('|'); setMk(k, v); return; }
+  if ((el = g('[data-mkq]'))) { S.mk.view = 'parts'; setMk('q', el.dataset.mkq); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  if ((el = g('[data-mkclear]'))) { setMk(el.dataset.mkclear, MK_DEFAULT[el.dataset.mkclear]); return; }
+  if (e.target.id === 'mkMore'){ mkLimit += MK_PAGE; render(); return; }
+  if (e.target.id === 'mkReset'){ S.mk = {...MK_DEFAULT, q:S.mk.q, view:S.mk.view, sort:S.mk.sort, basis:S.mk.basis, goal:S.mk.goal}; mkLimit = MK_PAGE; openDD = null; save(); render(); return; }
+  if (e.target.id === 'mkRetry' || e.target.id === 'mkRefresh'){ pricesErr = null; if (dropsErr) dropsErr = null; loadPrices(true); render(); return; }
+  if (e.target.id === 'valRetry'){ valErr = null; loadValence(true); render(); return; }
+  if (e.target.id === 'mkClear'){ remember('Cleared the comparison'); S.mkPick = []; save(); render(); return; }
+  if ((el = g('[data-ixclear]'))) { setIx(el.dataset.ixclear, IX_DEFAULT[el.dataset.ixclear]); return; }
+  if ((el = g('[data-ixgo]'))) { const [m, ...n] = el.dataset.ixgo.split('|');
+    S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+  if (e.target.id === 'ixMore'){ ixLimit += IX_PAGE; render(); return; }
+  if (e.target.id === 'ixReset'){ S.ix = {...IX_DEFAULT, q:S.ix.q, mode:S.ix.mode, sort:S.ix.sort}; ixLimit = IX_PAGE; openDD = null; save(); render(); return; }
+  if (e.target.id === 'ixRetry'){ dropsErr = null; render(); return; }
+  if ((el = g('[data-step]'))) { e.preventDefault(); const [tid, oid, i, n] = el.dataset.step.split('|'); toggleStep(tid, oid, +i, +n); return; }
+  if (e.target.id === 'goRules'){ delete S.collapsed.m_rules; save(); render(); document.querySelector('[data-coll=m_rules]')?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  if ((el = g('[data-delrule]'))) { if (confirm('Delete this highlight rule?')){ remember('Deleted a highlight rule'); S.rules = S.rules.filter(r => r.id !== el.dataset.delrule); save(); render(); } return; }
+  if ((el = g('[data-rulebell]'))) { const r = S.rules.find(r => r.id === el.dataset.rulebell); r.notify = !r.notify; save(); render(); return; }
+  if ((el = g('[data-delview]'))) { remember('Deleted a saved view'); S.views = S.views.filter(x => x.id !== el.dataset.delview); if (S.view === el.dataset.delview) S.view = ''; save(); render(); return; }
+  const id = e.target.id;
+  if (id === 'saveView'){
+    const name = prompt('Name for this view (e.g. "Quick daily run"):'); if (!name?.trim()) return;
+    const v = {id:'u'+Date.now(), name:name.trim(), f:{...S.f}}; S.views.push(v); S.view = v.id; openDD = null; save(); render();
+  }
+  if (id === 'delView' && confirm('Delete this saved view?')){ remember('Deleted a saved view'); S.views = S.views.filter(x => x.id !== S.view); S.view = ''; save(); render(); }
+  if (id === 'rAdd'){
+    const val = k => document.getElementById(k).value;
+    const r = {id:'r'+Date.now(), on:true, kind:val('rKind'), mtype:val('rMtype'), tier:val('rTier'), mode:val('rMode'), faction:val('rFaction'),
+      text:val('rText').trim(), color:val('rColor'), name:val('rName').trim(), notify:document.getElementById('rNotify').checked};
+    if (ruleEmpty(r)) return alert('Pick at least one condition (mission, tier, mode, faction or text).');
+    // don't notify for what is already on screen, only for new ones
+    if (r.notify && WS) [...liveFissures().map(asItem.fissure), ...liveAlerts().map(asItem.alert), ...liveInvasions().map(asItem.invasion),
+      ...(arbNow() ? [asItem.arbitration(arbNow())] : [])]
+      .filter(it => ruleMatch(r, it)).forEach(it => S.notified['r_'+it.id] = Date.now());
+    S.rules.push(r); save(); render();
+  }
+  if (id === 'chkUpd') checkUpdate(true);
+  if (id === 'doUpd' || id === 'updBtn') applyUpdate();
+  if (id === 'resetF'){ S.f = {...F_DEFAULT}; S.view = 'b_todo'; save(); render(); }
+  if (id === 'cAdd'){
+    const name = document.getElementById('cName').value.trim(); if (!name) return;
+    const reset = document.getElementById('cReset').value, hours = +document.getElementById('cHours').value || 24;
+    S.custom.push({id:'c'+Date.now(), name, desc:document.getElementById('cDesc').value.trim(), reset, hours, grp:document.getElementById('cGroup').value}); save(); render();
+  }
+  if (id === 'nToggle'){
+    if (S.notify){ S.notify = false; save(); render(); return; }
+    if (!('Notification' in window)) return alert('Notifications are not supported by this browser');
+    Notification.requestPermission().then(p => { S.notify = p === 'granted'; save(); render(); });
+  }
+  if (id === 'nTest'){ const o = S.notify; S.notify = true; notify('CheckFrame', 'Notifications are working!'); S.notify = o; }
+  if (id === 'exp'){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type:'application/json'}));
+    a.download = 'checkframe-backup.json'; a.click();
+  }
+  if (id === 'imp') document.getElementById('impFile').click();
+  if (id === 'rst' && confirm('Clear all checkmarks?')){ remember('Cleared all checkmarks'); S.checked = {}; S.nw = {}; S.steps = {}; S.kuva = {}; save(); render(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') setF('q', e.target.value);
+  if (e.target.id === 'ixq') setIx('q', e.target.value);
+  if (e.target.id === 'mkq') setMk('q', e.target.value);
+  if (e.target.id === 'lwq'){ S.wp.lwQ = e.target.value; save(); render(); }
+  if (e.target.id === 'incq'){ S.wp.incQ = e.target.value; save(); render(); }
+  if (e.target.dataset.uic){ S.ui.c = {...S.ui.c, [e.target.dataset.uic]:e.target.value}; applyUI(); save(); }
+  if (e.target.dataset.ui && e.target.type === 'range'){ S.ui[e.target.dataset.ui] = +e.target.value; applyUI(); save(); }
+  if (e.target.id === 'ephq'){ S.wp.ephQ = e.target.value; save(); render(); }
+  if (e.target.id === 'aeq'){ S.wp.aeQ = e.target.value; save(); render(); }
+  if (e.target.id === 'mkadd'){ const v = e.target.value.trim().toLowerCase(), n = v && mkMemo?.names.find(x => x.toLowerCase() === v);
+    if (n && !S.mkPick.includes(n)) mkPick(n); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
+  if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
+  if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
+  if (t.dataset.wp) { S.wp[t.dataset.wp] = t.value; save(); render(); return; }
+  if (t.dataset.uic || (t.dataset.ui && t.type === 'range')){ render(); return; }
+  if (t.dataset.ui){ setUI({[t.dataset.ui]:t.value}); return; }
+  if (t.dataset.eph){ const n = t.dataset.eph; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n} Ephemera`); if (t.checked) S.eph[n] = Date.now(); else delete S.eph[n]; save(); render(); return; }
+  if (t.dataset.inc){ const n = t.dataset.inc; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n}`); if (t.checked) S.inc[n] = Date.now(); else delete S.inc[n]; save(); render(); return; }
+  if (t.dataset.lwo){ setLw(t.dataset.lwo, {o:t.checked ? 1 : 0}, `${t.checked ? 'Owned' : 'Not owned'}: ${t.dataset.lwo}`); return; }
+  if (t.dataset.lwe){ setLw(t.dataset.lwe, {e:t.value || undefined, o:1}, `${t.dataset.lwe}: element ${t.value || 'cleared'}`); return; }
+  if (t.dataset.lwp){ const v = t.value === '' ? undefined : Math.max(25, Math.min(60, Math.round(+t.value)));
+    setLw(t.dataset.lwp, {p:v, ...(v != null ? {o:1} : {})}, `${t.dataset.lwp}: ${v != null ? v + '%' : 'bonus cleared'}`); return; }
+  if (t.dataset.hlkind){ if (t.checked) delete S.hl.off[t.dataset.hlkind]; else S.hl.off[t.dataset.hlkind] = 1; save(); render(); return; }
+  if (t.id === 'hlHideDone'){ S.hl.hideDone = t.checked; save(); render(); return; }
+  if (t.id === 'viewSel' && t.value){ const v = [...BUILTIN_VIEWS, ...S.views].find(x => x.id === t.value); if (v){ S.f = {...F_DEFAULT, ...v.f}; S.view = v.id; save(); render(); } return; }
+  if (t.dataset.wf){ S.wf[t.dataset.wf] = t.value; save(); render(); return; }
+  if (t.dataset.wsec){ if (t.checked) delete S.worldHide[t.dataset.wsec]; else S.worldHide[t.dataset.wsec] = 1; save(); render(); return; }
+  if (t.id === 'kwOnly'){ S.wf.kwOnly = t.checked; save(); render(); return; }
+  if (t.id === 'baroKw'){ S.wf.baroKw = t.checked; save(); render(); return; }
+  if (t.id === 'mShow'){ S.wf.show = t.value; save(); render(); return; }
+  if (t.dataset.ruleon){ const r = S.rules.find(r => r.id === t.dataset.ruleon); r.on = t.checked; save(); render(); return; }
+  if (t.dataset.hide){ remember(`${t.checked ? 'Showed' : 'Hid'} “${DEFAULT_TASKS.find(x => x.id === t.dataset.hide)?.name}”`); if (t.checked) delete S.hidden[t.dataset.hide]; else S.hidden[t.dataset.hide] = 1; save(); render(); }
+  if (t.dataset.khide){ if (t.checked) delete S.hidden[t.dataset.khide]; else S.hidden[t.dataset.khide] = 1; save(); render(); return; }
+  if (t.id === 'kw'){ S.keywords = t.value.split(',').map(s=>s.trim()).filter(Boolean); save(); }
+  if (t.id === 'plat'){ S.platform = t.value; save(); WS = null; fetchWS(); }
+  if (t.id === 'impFile' && t.files[0]){
+    t.files[0].text().then(txt => { try { S = normalize(JSON.parse(txt)); save(); render(); alert('Backup imported'); } catch { alert('Invalid file'); } });
+  }
+});
+
+/* ================== LOOP ================== */
+function setTimer(id, ms){
+  const el = document.getElementById(id); el.textContent = fmt(ms);
+  el.parentElement.classList.toggle('soon', ms != null && ms > 0 && ms < H);
+}
+function tick(){
+  const now = Date.now();
+  setTimer('tDaily', nextReset('daily') - now);
+  setTimer('tSortie', nextReset('sortie') - now);
+  setTimer('tWeekly', nextReset('weekly') - now);
+  const vk = vendorCycle('ergo').start + '|' + vendorCycle('eleanor').start;
+  if (vk !== vendorKey){ const first = !vendorKey; vendorKey = vk; if (!first){ if (VAL) VAL.t = 0; render(); } }
+  document.querySelectorAll('[data-exp]').forEach(el => { const x = +el.dataset.exp; if (x) el.textContent = fmt(x - now); });
+  checkResets();
+}
+
+/* ================== INSTALLABLE APP (PWA) ================== */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+const UA = navigator.userAgent;
+const ENV = {
+  electron: /Electron\//.test(UA),
+  standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  firefox: /Firefox\//.test(UA),
+  android: /Android/.test(UA),
+  ios: /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  windows: /Windows/.test(UA),
+};
+ENV.installed = ENV.electron || ENV.standalone;
+const SETUP_URL = 'https://github.com/TheSnif/warframe-checklist/releases/latest/download/CheckFrame-Setup.exe';
+let installEvt = null;
+const installBtn = document.getElementById('installBtn');
+installBtn.hidden = ENV.installed;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installEvt = null; installBtn.hidden = true; closeInstall(); });
+installBtn.addEventListener('click', openInstall);
+
+// Install guide: the right instructions for this device / browser
+function openInstall(){
+  const mobile = ENV.android || ENV.ios;
+  const win = `<div class="isec ${!mobile ? 'first' : ''}">
+      <h3>🪟 Windows app <span class="tag ok">any browser – Firefox too</span></h3>
+      <p>A real program with its own window, Start-menu and desktop shortcuts. It updates itself.</p>
+      <a class="btn gold" href="${SETUP_URL}" rel="noopener">⬇ Download CheckFrame-Setup.exe</a>
+      <ol class="sub">
+        <li>Open the downloaded file. The installer lets you <b>choose the folder</b> (default: <code>…\\AppData\\Local\\Programs\\CheckFrame</code>).</li>
+        <li>If Windows shows <i>“Windows protected your PC”</i>, click <b>More info → Run anyway</b> (the app isn't code-signed, it's a free fan project).</li>
+        <li>Your checkmarks don't move by themselves: use Settings → Backup → Export here, then Import in the app.</li>
+      </ol></div>`;
+  const browser = ENV.firefox ? '' : `<div class="isec">
+      <h3>🌐 Install from this browser <span class="tag">Chrome / Edge</span></h3>
+      ${installEvt ? '<button class="btn gold" id="pwaInstall">⬇ Install in this browser</button>'
+        : '<p class="sub">Use the install icon at the right of the address bar (or menu → <i>Install CheckFrame</i>).</p>'}</div>`;
+  const phone = `<div class="isec ${mobile ? 'first' : ''}">
+      <h3>📱 Phone</h3>
+      <ul class="sub">
+        <li><b>Android – Chrome:</b> menu ⋮ → <i>Install app</i></li>
+        <li><b>Android – Firefox:</b> menu ⋮ → <i>Add app to Home screen</i></li>
+        <li><b>iPhone / iPad:</b> open in <b>Safari</b> → Share → <i>Add to Home Screen</i></li>
+      </ul></div>`;
+  const ff = ENV.firefox && !mobile ? '<p class="note">🦊 Firefox on PC can’t install web apps, so use the Windows app below.</p>' : '';
+  document.getElementById('instBody').innerHTML = ff + (mobile ? phone + win : win + browser + phone);
+  document.getElementById('instDlg').hidden = false;
+}
+function closeInstall(){ document.getElementById('instDlg').hidden = true; }
+document.addEventListener('click', async e => {
+  if (e.target.id === 'instDlg' || e.target.closest('#instClose')) closeInstall();
+  if (e.target.id === 'pwaInstall' && installEvt){ installEvt.prompt(); await installEvt.userChoice; installEvt = null; closeInstall(); }
+  if (e.target.id === 'openInstall') openInstall();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeInstall();
+  // Ctrl+Z = Undo (but not while typing in a text field)
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input, textarea, select')){ e.preventDefault(); undo(); }
+});
+/* ================== UPDATES ================== */
+let updState = '', latestVer = '';
+const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) - (y[i]||0); return 0; };
+async function checkUpdate(manual){
+  if (location.protocol === 'file:'){ updState = 'local'; if (manual) render(); return; }
+  if (manual){ updState = 'checking'; render(); }
+  try {
+    // "nosw" makes the service worker step aside so we read the real online file
+    const html = await fetch('mobile.html?nosw=' + Date.now(), {cache:'no-store'}).then(r => r.text());
+    latestVer = (html.match(/name="app-version" content="([^"]+)"/) || [])[1] || '';
+    updState = latestVer && cmpVer(latestVer, APP_VERSION) > 0 ? 'available' : 'latest';
+  } catch { updState = 'error'; }
+  const b = document.getElementById('updBtn');
+  b.hidden = updState !== 'available'; b.textContent = `⟳ Update to v${latestVer}`;
+  if (manual || S.tab === 'settings') render();
+}
+async function applyUpdate(){
+  document.querySelectorAll('#updBtn, #doUpd').forEach(b => { b.disabled = true; b.textContent = 'Updating…'; });
+  try {
+    // drop the cached app files (keep your data and the last world state), fetch the new service worker, reload
+    for (const k of await caches.keys()) if (k !== 'wfchk-api') await caches.delete(k);
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.update().catch(() => {});
+  } catch {}
+  location.reload();
+}
+
+applyUI(); render(); tick(); fetchWS(); loadArb(); checkUpdate(false);
+setInterval(tick, 1000);
+setInterval(() => { fetchWS(); loadArb(); }, 60e3);
+setInterval(() => checkUpdate(false), 3 * H);
+</script>
+</body>
+</html>

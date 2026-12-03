@@ -4,6 +4,9 @@ A daily / weekly checklist for Warframe that resets itself at the right time, wi
 
 **Open the app:** https://thesnif.github.io/warframe-checklist/
 
+## PC and phone versions
+From v1.16 only the PC version (`index.html`) gets new features. Phones are sent to `mobile.html`, which stays at v1.15.0. Add `?pc` to the address to open the PC version on a phone anyway.
+
 ## Install
 - **Windows app – any browser, Firefox too:** download **[CheckFrame-Setup.exe](https://github.com/TheSnif/warframe-checklist/releases/latest/download/CheckFrame-Setup.exe)** and run it. You can choose the install folder (default `%LOCALAPPDATA%\Programs\CheckFrame`); it creates *CheckFrame* shortcuts on the desktop and in the Start menu. If Windows shows “Windows protected your PC”, click **More info → Run anyway** (the app is not code-signed).
 - **Chrome / Edge on PC:** open the link and click **⬇ Install** at the top.
@@ -37,6 +40,7 @@ warframe.market can't be called directly from a web page, so the GitHub Action *
 ## Look and order (Custom)
 - The menu is a sidebar on desktop, grouped as Tasks, Live, Collections, Data and Settings. On a phone it becomes a bottom bar with the five groups, plus a row with the tabs of the current group.
 - **Settings → Custom** has six themes (Orokin, Lotus, Void, Grineer, Corpus, Day), four color pickers (accent, background, cards, text) and an **Advanced** section for font, text size, density, corner radius and icons (shown, menu only or hidden). Fonts other than System come from Google Fonts the first time and are then kept for offline use.
+- Each page is a board: cards sit in columns with no gaps under short cards. Drag a card by its handle into any column, or into the empty space at the bottom of a column. The layout is kept separately for each column count, so a wide and a narrow window each keep their own.
 - Drag the ⋮⋮ handle to reorder the menu, the cards on each page, Checklist tasks, Favorites, Kuva vendors, highlight rules and the Lich weapon / Incarnon / Ephemera lists. Ctrl+Z undoes a move, and **Reset all orders** puts everything back.
 
 ## Building the Windows app
