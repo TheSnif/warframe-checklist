@@ -1,5 +1,5 @@
 // Service worker: app shell works offline; live API falls back to the last saved response.
-const VERSION = 'wfchk-v15';
+const VERSION = 'wfchk-v16';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'];
@@ -23,8 +23,8 @@ self.addEventListener('fetch', e => {
   // Update check: always go straight to the network
   if (url.searchParams.has('nosw')) return;
 
-  // Live world state and market prices: network first, last good response when offline
-  if (url.hostname === 'api.warframestat.us' || url.hostname === 'api.tenno.tools' || url.hostname === 'raw.githubusercontent.com') {
+  // Live world state, market prices and wiki bonus values: network first, last good response when offline
+  if (url.hostname === 'api.warframestat.us' || url.hostname === 'api.tenno.tools' || url.hostname === 'raw.githubusercontent.com' || url.hostname === 'wiki.warframe.com') {
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open('wfchk-api').then(c => c.put(req.url, copy)); }
       return res;
