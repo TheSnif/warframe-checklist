@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.16.1">
+<meta name="app-version" content="1.17.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -235,6 +235,11 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .wrow.wmiss .hlchk b{color:var(--muted)}
 .wctl{display:flex;gap:6px;align-items:center;flex-shrink:0}
 .wctl select{padding:3px 6px;font-size:12.5px}
+.fmset{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.fmset label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.fmset .fld select{width:100%}
+.fmn{width:62px;padding:3px 6px !important;font-size:12.5px !important}
+.fmtier{margin-bottom:6px}.fmtier > b{display:block;font-size:12px;color:var(--gold2);margin:6px 0 2px}
 .wctl input[type=number]{width:64px;padding:3px 6px;font-size:12.5px}
 @media (max-width:700px){.wrow{flex-wrap:wrap}.wctl{margin-left:auto}}
 /* market */
@@ -466,6 +471,7 @@ const FREE_EPH = [
     ['Liftbalon', 'Operation: Atramentum – Zorba, 65 Nightmare Tatters (community 90%)']]]];
 const MK_DEFAULT = {view:'parts', q:'', tier:'all', rar:'all', vault:'all', min:'0', vol:'0', sort:'plat', basis:'med', ref:'Intact', squad:'1', goal:'plat'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
+const FARM_DEFAULT = {q:'', tier:'all', avail:'farm', ref:'Radiant', squad:'4', vol:'2', crack:'3', sort:'hour'};
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
   'Void Armageddon','Void Cascade','Void Flood','Volatile'];
@@ -480,12 +486,12 @@ document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, lastTab:{}, ui:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
-  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.ui = {...UI_DEFAULT, ...(o.ui||{}), c:{...(o.ui?.c||{})}}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
-  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','world','settings','custom'].includes(s.tab)) s.tab = 'list';
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.farm = {...FARM_DEFAULT, ...(o.farm||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.ui = {...UI_DEFAULT, ...(o.ui||{}), c:{...(o.ui?.c||{})}}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -573,15 +579,15 @@ const NAV_GROUPS = [
   {id:'tasks', l:'Tasks', i:'check', c:'var(--g-tasks)', tabs:['list','fav','kuva']},
   {id:'live', l:'Live', i:'globe', c:'var(--g-live)', tabs:['missions','sortie','world']},
   {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['lich','incarnon','adveph','eph']},
-  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market']},
+  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market','farm']},
   {id:'set', l:'Settings', i:'sliders', c:'var(--g-set)', tabs:['settings','custom']}];
 const TAB_ICON = {list:'check', fav:'star', kuva:'drop', missions:'target', sortie:'shield', world:'globe', lich:'sword', incarnon:'flame',
-  adveph:'skull', eph:'spark', index:'book', market:'coins', settings:'sliders', custom:'palette'};
+  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', settings:'sliders', custom:'palette'};
 const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[0];
 const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
   return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
 // card title icons, by card key
-const CARD_ICONS = [[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+const CARD_ICONS = [[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
   [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
   [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
   [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
@@ -1423,11 +1429,142 @@ function mkPick(name){
   remember(`${on ? 'Removed' : 'Added'} “${name}” ${on ? 'from' : 'to'} the comparison`);
   S.mkPick = on ? S.mkPick.filter(n => n !== name) : [...S.mkPick, name]; save(); render();
 }
-setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); }, 10 * 60e3);
+setInterval(() => { if ((S.tab === 'market' || S.tab === 'farm') && !document.hidden) loadPrices(); }, 10 * 60e3);
+
+/* ================== PLAT FARMING: which relics are worth farming and opening ================== */
+const FARM_PAGE = 30;
+let farmLimit = FARM_PAGE, farmMemo = null;
+// rough minutes per reward roll (one rotation, or one whole mission when there are no rotations) at a normal squad pace
+const ROLL_MIN = [[/Excavation/, 1.6], [/Disruption/, 2], [/Survival/, 5], [/Mirror Defense/, 3], [/Mobile Defense/, 5], [/Defense/, 4], [/Interception/, 3],
+  [/Capture/, 2], [/Exterminate/, 3.5], [/Rescue/, 3.5], [/Sabotage/, 3.5], [/Spy/, 4], [/Assassination/, 6], [/Void (Flood|Cascade|Armageddon)/, 3],
+  [/Alchemy/, 2.5], [/Defection/, 3], [/Hijack/, 4], [/Infested Salvage/, 3]];
+const rollMin = type => (ROLL_MIN.find(([re]) => re.test(type)) || [0, 4])[1];
+const FAST_FISSURE = /^(Capture|Exterminat(e|ion)|Rescue|Sabotage)$/;
+const n2 = x => x >= 10 ? Math.round(x) : +x.toFixed(x < 1 ? 2 : 1);
+
+// For every relic: the mission nodes that drop it, as relics per hour
+function farmModel(){
+  const M = mkModel(), D = M.D;
+  if (farmMemo?.M === M) return farmMemo;
+  const rots = new Map(), missionSec = D.sections.indexOf('Missions');
+  for (const r of D.rows){ const t = subTxt(r); if (/^Rotation [ABC]$/.test(t)) (rots.get(r.src) || rots.set(r.src, new Set()).get(r.src)).add(t.slice(-1)); }
+  const where = new Map(), nodes = new Map();
+  for (const rel of M.relics){
+    const rows = D.byItem.get(D.idx.get(rel.n)) || [], by = new Map();
+    for (const r of rows){
+      const s = D.src[r.src]; if (s.s !== missionSec || /^Event:/.test(s.n)) continue;
+      // endless missions roll A, A, B, C, … so A is half of the rolls
+      const rs = rots.get(r.src), t = subTxt(r), share = rs && rs.size > 1 ? (t.endsWith('A') ? .5 : .25) : 1;
+      by.set(r.src, (by.get(r.src) || 0) + share * r.c / 100);
+    }
+    const all = [...by].map(([src, p]) => { const s = D.src[src]; return {s, p, rph:p * 60 / rollMin(s.type)}; }).sort((a, b) => b.rph - a.rph), best = all.slice(0, 3);
+    all.forEach(x => (nodes.get(x.s.i) || nodes.set(x.s.i, {s:x.s, rel:[]}).get(x.s.i)).rel.push({r:rel, rph:x.rph}));
+    const other = rows.find(r => D.src[r.src].s !== missionSec && D.src[r.src].s !== D.relicSec);
+    where.set(rel.n, {best, other:other ? D.src[other.src].n : ''});
+  }
+  return farmMemo = {M, where, nodes:[...nodes.values()]};
+}
+// Average platinum per opening; parts that hardly sell (fewer trades than the filter) count as 0
+function farmEV(rel, ref, squad, minVol){
+  const list = (rel.rows[ref] || []).map(x => { const p = mkp(x.it); return {v:p && (p[5] || 0) >= minVol ? plat(x.it) ?? 0 : 0, p:x.c / 100}; });
+  if (squad <= 1) return list.reduce((s, x) => s + x.v * x.p, 0);
+  list.sort((a, b) => a.v - b.v);
+  let F = 0, prev = 0, ev = 0;
+  for (const x of list){ F = Math.min(1, F + x.p); const c = Math.pow(F, squad); ev += x.v * (c - prev); prev = c; }
+  return ev;
+}
+function farmList(F){
+  const f = S.farm, words = f.q.toLowerCase().split(/\s+/).filter(Boolean), sq = +f.squad, vol = +f.vol, crack = +f.crack;
+  return F.M.relics.filter(r => (f.tier === 'all' || r.tier === f.tier) && (f.avail === 'all' || (f.avail === 'farm') !== r.vaulted)
+      && (!words.length || [r.n, ...(r.rows.Intact || []).map(x => x.it)].some(n => words.every(w => n.toLowerCase().includes(w)))))
+    .map(r => { const ev = farmEV(r, f.ref, sq, vol), w = F.where.get(r.n), rph = w.best[0]?.rph || 0;
+      // one relic costs the time to farm it at the best node plus the time to open it in a fissure
+      return {r, ev, w, rph, perH:rph ? ev * 60 / (60 / rph + crack) : 0, gain:farmEV(r, 'Radiant', sq, vol) - farmEV(r, 'Intact', sq, vol)}; })
+    .sort((a, b) => (f.sort === 'hour' ? b.perH - a.perH : 0) || b.ev - a.ev || natCmp(a.r.n, b.r.n));
+}
+// A node drops several relics: its value per hour adds them all up (opening time included)
+function farmNodes(F){
+  const f = S.farm, sq = +f.squad, vol = +f.vol, crack = +f.crack, evs = new Map();
+  const ev = r => evs.has(r.n) ? evs.get(r.n) : evs.set(r.n, farmEV(r, f.ref, sq, vol)).get(r.n);
+  return F.nodes.map(n => { const rph = n.rel.reduce((s, x) => s + x.rph, 0), val = n.rel.reduce((s, x) => s + x.rph * ev(x.r), 0);
+      return {...n, rph, avg:rph ? val / rph : 0, perH:val / (1 + rph * crack / 60), top:[...n.rel].sort((a, b) => ev(b.r) - ev(a.r)).slice(0, 3).map(x => x.r.n)}; })
+    .filter(n => f.tier === 'all' || n.rel.some(x => x.r.tier === f.tier)).sort((a, b) => b.perH - a.perH).slice(0, 8);
+}
+function farmNodesCard(F){
+  return card('fm_nodes', 'Best places to farm', '', farmNodes(F).map((n, i) => `<div class="row"><span><b>${i + 1}. ${esc(n.s.n)}</b>
+      <span class="sub" style="display:block">≈ ${n2(n.rph)} relics/h · ≈ ${pl(n.avg)} each · best: ${n.top.map(t => `<button class="lnk" data-fmq="${esc(t.replace(/ Relic$/, ''))}">${esc(t.replace(/ Relic$/, ''))}</button>`).join(', ')}</span></span>
+      <span class="r"><b class="plat big" title="Platinum per hour: farming here and opening everything it drops">≈ ${pl(n.perH)}/h</b></span></div>`).join('')
+    + '<div class="status" style="margin-top:6px">Everything the node drops counts, so these beat farming one relic at a time.</div>');
+}
+function farmRow(x){
+  const f = S.farm, r = x.r, own = S.farmOwn[r.n] != null, b = x.w.best[0];
+  const top = (r.rows[f.ref] || []).map(y => ({...y, v:plat(y.it), vol:mkp(y.it)?.[5] || 0})).sort((a, c) => (c.v ?? 0) - (a.v ?? 0)).slice(0, 3);
+  const loc = b ? `<span title="${esc(x.w.best.map(z => `${z.s.n}: ≈ ${n2(z.rph)} relics/h`).join('\n'))}">${esc(b.s.n)} · ≈ ${n2(x.rph)} relics/h</span>`
+    : x.w.other ? `Only from ${esc(x.w.other)}` : 'Vaulted – trade or Varzia only';
+  return `<div class="row mkrow"><span><button class="btn sm ${own ? 'gold' : ''}" data-fadd="${esc(r.n)}" title="${own ? 'Remove from' : 'Add to'} My relics">${own ? '✓' : '＋'}</button>
+    <button class="lnk" ${mkGo('source', r.n)} title="Open in the Index"><b>${esc(r.n)}</b></button>${vaultTag(r.vaulted)}
+    <span class="sub" style="display:block">${top.map(y => `${esc(y.it)} <b class="plat">${pl(y.v)}</b> <span class="muted">${pct(y.c)}${y.v && y.vol < +f.vol ? ' · rarely sold' : ''}</span>`).join(' · ')}</span>
+    <span class="sub" style="display:block">${ic('target')} ${loc}${x.gain >= 1 ? ` · Radiant adds <b class="up">+${pl(x.gain)}</b>` : ''}</span></span>
+    <span class="r"><span class="mkval"><b class="plat big" title="Platinum per hour: farming it at the best node, then opening it">${x.perH ? '≈ ' + pl(x.perH) + '/h' : '–'}</b><span class="sub">≈ ${pl(x.ev)} per opening</span></span></span></div>`;
+}
+function farmMine(F){
+  const f = S.farm, sq = +f.squad, vol = +f.vol, rels = new Map(F.M.relics.map(r => [r.n, r]));
+  const list = Object.entries(S.farmOwn).map(([n, q]) => ({n, q, r:rels.get(n)})).filter(x => x.r)
+    .map(x => ({...x, ev:farmEV(x.r, f.ref, sq, vol)})).sort((a, b) => b.ev - a.ev);
+  const tot = list.reduce((s, x) => s + x.ev * x.q, 0);
+  return card('fm_mine', 'My relics – open these first', list.length ? `<span class="cnt">≈ ${pl(tot)} in all</span>` : '',
+    `<div class="toolbar" style="margin:0 0 8px"><input type="text" list="fmRelics" id="fmAdd" class="grow" autocomplete="off" placeholder="Add a relic you own, e.g. Axi A1">
+      <datalist id="fmRelics">${F.M.relics.map(r => `<option value="${esc(r.n)}">`).join('')}</datalist><button class="btn sm" id="fmAddBtn">＋ Add</button></div>`
+    + (list.map(x => `<div class="row"><span><button class="lnk" ${mkGo('source', x.n)}><b>${esc(x.n)}</b></button>${vaultTag(x.r.vaulted)} <span class="sub">≈ ${pl(x.ev)} each</span></span>
+      <span class="r"><input type="number" min="0" max="999" class="fmn" data-fown="${esc(x.n)}" value="${x.q}" title="How many you have"> <b class="plat" title="All of them">${pl(x.ev * x.q)}</b>
+      <button class="btn sm" data-fdel="${esc(x.n)}" title="Remove">✕</button></span></div>`).join('')
+    || '<div class="empty">Add the relics in your inventory (or press ＋ in the list below) to see which ones are worth opening first.</div>'));
+}
+function farmFissures(){
+  if (!WS) return card('fm_fis', 'Open them now', '', '<div class="empty">Waiting for the live world state…</div>');
+  const fs = liveFissures().filter(x => !x.isStorm);
+  const rows = TIERS.map(t => [t, fs.filter(x => x.tier === t).sort((a, b) => FAST_FISSURE.test(b.missionType) - FAST_FISSURE.test(a.missionType) || a.isHard - b.isHard).slice(0, 3)]).filter(x => x[1].length);   // the 3 best per tier keep the card short
+  return card('fm_fis', 'Open them now', `<span class="cnt">${fs.length} fissures</span>`,
+    rows.map(([t, list]) => `<div class="fmtier"><b>${t}</b>${list.map(x => `<div class="row"><span>${FAST_FISSURE.test(x.missionType) ? '<span class="tag ok" title="Short mission: good for opening many relics">fast</span> ' : ''}${esc(x.missionType)}${x.isHard ? ' <span class="tag bad">SP</span>' : ''} <span class="muted">– ${esc(x.node)}</span></span><span class="r">${cd(x.expiry)}</span></div>`).join('')}</div>`).join('')
+    || '<div class="empty">No fissures right now</div>');
+}
+function farmView(){
+  loadPrices();
+  if (!DROPS){ loadDrops(); if (!dropsErr) return '<div class="card">Loading the drop tables…</div>'; }
+  if (!PRICES || !DROPS){
+    const err = pricesErr || dropsErr;
+    return `<div class="card">${err ? `Could not load the market prices (${esc(err)}). <button class="btn sm" id="mkRetry">Retry</button>` : 'Loading the market prices…'}</div>`;
+  }
+  const f = S.farm, F = farmModel(), list = farmList(F);
+  const sel = (k, label, pairs) => `<label class="fld">${label}<select data-fm="${k}">${opts(pairs, f[k])}</select></label>`;
+  const set = card('fm_set', 'How you play', '',
+    `<div class="fmset">${sel('ref', 'Refinement', REFS.map(x => [x, x]))}
+      ${sel('squad', 'Opening', [['1', 'Solo / random squad'], ['4', 'Radshare (squad of 4, same relic)']])}
+      ${sel('crack', 'Minutes to open one relic', [['1.5', '1.5 (fast fissure)'], ['3', '3'], ['5', '5']])}
+      ${sel('vol', 'Count parts that sold', [['0', 'Any (even unsold)'], ['1', '≥ 1 time / 48h'], ['2', '≥ 2 times / 48h'], ['5', '≥ 5 times / 48h'], ['10', '≥ 10 times / 48h']])}
+      <label class="fld">Price<select data-mk="basis">${opts(Object.entries(MK_BASIS).map(([k, l]) => [k, l]), S.mk.basis)}</select></label></div>
+    <div class="status" style="margin-top:10px">Platinum per hour = average value of one opening ÷ (time to farm one relic at its best node + time to open it). Farming times are estimates for a normal squad (e.g. a Survival rotation ≈ 5 min, an Excavator ≈ 1.6 min). Void Traces for refining are not counted.</div>`, 'wide');
+  const best = card('fm_best', f.sort === 'hour' ? 'Best relics to farm' : 'Best relics to open', `<span class="cnt">${num(list.length)}</span>`,
+    `<div class="toolbar" style="margin:0 0 8px"><input type="search" id="fmq" class="grow" autocomplete="off" placeholder="🔍 Relic or part, e.g. Axi, Ash Prime…" value="${esc(f.q)}">
+      <select data-fm="tier" title="Relic tier">${opts([['all', 'Any tier'], ...DROPS.tiers.map(t => [t, t])], f.tier)}</select>
+      <select data-fm="avail" title="Availability">${opts([['farm', 'Farmable now'], ['all', 'All relics'], ['vaulted', 'Vaulted only']], f.avail)}</select>
+      <select data-fm="sort" title="Sort by">${opts([['hour', 'Platinum per hour'], ['open', 'Platinum per opening']], f.sort)}</select></div>`
+    + (list.length ? list.slice(0, farmLimit).map(farmRow).join('') : '<div class="empty">Nothing matches – try fewer words or another filter.</div>')
+    + (list.length > farmLimit ? `<div style="text-align:center;margin-top:10px"><button class="btn" id="fmMore">Show ${Math.min(FARM_PAGE, list.length - farmLimit)} more (${num(list.length - farmLimit)} left)</button></div>` : ''), 'wide');
+  const age = (Date.now() - Date.parse(PRICES.built)) / 3600e3;
+  return `<div class="grid">${set}${farmNodesCard(F)}${farmMine(F)}${farmFissures()}${best}</div>
+    <div class="status" style="margin-top:10px">Prices from <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a> (PC), updated ${age < 1 ? Math.max(1, Math.round(age * 60)) + ' min' : Math.round(age) + ' h'} ago. Drop chances from DE's official drop tables. Radshare = 4 players open the same Radiant relic and you pick the best of the 4 rewards.</div>`;
+}
+function farmAdd(name){
+  const n = String(name || '').trim().toLowerCase().replace(/\s+relic$/, ''); if (!n) return;
+  const rel = mkModel().relics.find(r => r.n.toLowerCase().replace(/ relic$/, '') === n);
+  if (!rel) return toast('No relic with that name', false);
+  remember(`Added “${rel.n}” to My relics`); S.farmOwn = {...S.farmOwn, [rel.n]:(S.farmOwn[rel.n] || 0) + 1}; save(); render();
+}
 
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol','farmOwn'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -1912,7 +2049,7 @@ function setLw(name, patch, label){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
 const TAB_LABEL = Object.fromEntries(TABS);
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
@@ -1924,7 +2061,7 @@ function render(){
   navRender(badge);
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
-    : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
+    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
   if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => { g.dataset.sort = 'cards:' + S.tab; boardify(g); });
   v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
   applySort(v);
@@ -2130,6 +2267,12 @@ document.addEventListener('click', e => {
   if ((el = g('[data-mkgo]'))) { const [m, ...n] = el.dataset.mkgo.split('|');
     S.tab = 'index'; S.ix = {...IX_DEFAULT, sort:S.ix.sort, mode:m, q:n.join('|')}; ixLimit = IX_PAGE; save(); render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
   if ((el = g('[data-mkpick]'))) { mkPick(el.dataset.mkpick); return; }
+  if ((el = g('[data-fadd]'))) { const n = el.dataset.fadd, on = S.farmOwn[n] != null; remember(`${on ? 'Removed' : 'Added'} “${n}” ${on ? 'from' : 'to'} My relics`);
+    const o = {...S.farmOwn}; if (on) delete o[n]; else o[n] = 1; S.farmOwn = o; save(); render(); return; }
+  if ((el = g('[data-fdel]'))) { const n = el.dataset.fdel; remember(`Removed “${n}” from My relics`); const o = {...S.farmOwn}; delete o[n]; S.farmOwn = o; save(); render(); return; }
+  if (e.target.id === 'fmAddBtn') { farmAdd(document.getElementById('fmAdd').value); return; }
+  if ((el = g('[data-fmq]'))) { S.farm.q = el.dataset.fmq; farmLimit = FARM_PAGE; save(); render(); document.querySelector('[data-sid="fm_best"]')?.scrollIntoView({behavior:'smooth'}); return; }
+  if (e.target.id === 'fmMore') { farmLimit += FARM_PAGE; render(); return; }
   if ((el = g('[data-mkset]'))) { const [k, v] = el.dataset.mkset.split('|'); setMk(k, v); return; }
   if ((el = g('[data-mkq]'))) { S.mk.view = 'parts'; setMk('q', el.dataset.mkq); window.scrollTo({top:0, behavior:'smooth'}); return; }
   if ((el = g('[data-mkclear]'))) { setMk(el.dataset.mkclear, MK_DEFAULT[el.dataset.mkclear]); return; }
@@ -2192,6 +2335,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'q') setF('q', e.target.value);
   if (e.target.id === 'ixq') setIx('q', e.target.value);
   if (e.target.id === 'mkq') setMk('q', e.target.value);
+  if (e.target.id === 'fmq'){ S.farm.q = e.target.value; farmLimit = FARM_PAGE; save(); render(); }
   if (e.target.id === 'lwq'){ S.wp.lwQ = e.target.value; save(); render(); }
   if (e.target.id === 'incq'){ S.wp.incQ = e.target.value; save(); render(); }
   if (e.target.dataset.uic){ S.ui.c = {...S.ui.c, [e.target.dataset.uic]:e.target.value}; applyUI(); save(); }
@@ -2206,6 +2350,9 @@ document.addEventListener('change', e => {
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
+  if (t.dataset.fm) { S.farm[t.dataset.fm] = t.value; farmLimit = FARM_PAGE; save(); render(); return; }
+  if (t.dataset.fown) { const n = t.dataset.fown, q = Math.max(0, Math.min(999, parseInt(t.value) || 0)); remember(`Changed how many “${n}” you have`);
+    const o = {...S.farmOwn}; if (q) o[n] = q; else delete o[n]; S.farmOwn = o; save(); render(); return; }
   if (t.dataset.wp) { S.wp[t.dataset.wp] = t.value; save(); render(); return; }
   if (t.dataset.uic || (t.dataset.ui && t.type === 'range')){ render(); return; }
   if (t.dataset.ui){ setUI({[t.dataset.ui]:t.value}); return; }
@@ -2304,6 +2451,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeInstall();
+  if (e.key === 'Enter' && e.target.id === 'fmAdd') farmAdd(e.target.value);
   // Ctrl+Z = Undo (but not while typing in a text field)
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input, textarea, select')){ e.preventDefault(); undo(); }
 });

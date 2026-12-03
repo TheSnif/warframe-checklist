@@ -37,6 +37,14 @@ The **Market** tab shows the platinum price of every Prime part and set from [wa
 
 warframe.market can't be called directly from a web page, so the GitHub Action *Update market prices* (`.github/workflows/prices.yml`) checks every hour and runs `tools/build-prices.js` when the prices are more than 3.5 hours old (staying under the site's limit of 3 requests per second) and publishes `prices.json` on the `market-data` branch, which keeps only the latest copy. To refresh by hand: Actions → *Update market prices* → **Run workflow**, or locally `node tools/build-prices.js` (writes `data/prices.json`, which the app uses when the branch is unreachable).
 
+## Plat Farming
+Data → **Plat Farming** shows which relics are worth farming and opening to sell the rewards on warframe.market:
+- **Best places to farm**: mission nodes ranked by platinum per hour, adding up every relic the node drops (farming time + time to open them).
+- **Best relics to farm / to open**: each relic with its average platinum per opening, its 3 most valuable rewards, the best node to farm it and how much Radiant adds. Filter by tier, farmable / vaulted, or search a part.
+- **My relics**: add the relics you own (with how many) to see which to open first and what they are worth in all.
+- **Open them now**: live Void Fissures per tier, short missions first.
+- Settings: refinement, solo or radshare (best of 4), minutes to open one relic, the minimum number of trades a part needs to count, and the price basis. Farming times are estimates for a normal squad; Void Traces are not counted.
+
 ## Look and order (Custom)
 - The menu is a sidebar on desktop, grouped as Tasks, Live, Collections, Data and Settings. On a phone it becomes a bottom bar with the five groups, plus a row with the tabs of the current group.
 - **Settings → Custom** has six themes (Orokin, Lotus, Void, Grineer, Corpus, Day), four color pickers (accent, background, cards, text) and an **Advanced** section for font, text size, density, corner radius and icons (shown, menu only or hidden). Fonts other than System come from Google Fonts the first time and are then kept for offline use.
