@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.14.0">
+<meta name="app-version" content="1.15.0">
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
@@ -16,15 +16,18 @@
 :root{
   --bg:#0b0e14; --panel:#141924; --panel2:#1b2230; --line:#2a3344;
   --text:#e6e9ef; --muted:#8b95a7; --gold:#d4b25f; --gold2:#f0d78c;
-  --ok:#4fbf7f; --warn:#e0a24a; --bad:#e05a5a; --blue:#5aa9e0;
+  --ok:#4fbf7f; --warn:#e0a24a; --bad:#e05a5a; --blue:#5aa9e0; --on:#111;
+  --tint:color-mix(in srgb,var(--gold) 8%,transparent); --tint2:color-mix(in srgb,var(--gold) 13%,transparent);
+  --font:"Segoe UI",system-ui,sans-serif; --fs:15px; --radius:10px; --pad:12px; --rowpad:7px; --gap:12px; --hh:150px;
+  --g-tasks:#d4b25f; --g-live:#5aa9e0; --g-coll:#b48cf0; --g-data:#4fbf7f; --g-set:#8b95a7; --gc:var(--g-tasks);
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:var(--fs)/1.45 var(--font)}
 a{color:var(--gold)}
 
 /* ---------- header / HUD ---------- */
-header{position:sticky;top:0;z-index:20;background:#0b0e14f2;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 16px}
-.hd{max-width:1100px;margin:0 auto}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 16px}
+.hd{max-width:1340px;margin:0 auto}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{margin:0;font-size:18px;letter-spacing:.08em;color:var(--gold2);text-transform:uppercase}
 #netStatus{font-size:12px;color:var(--muted)}
@@ -39,14 +42,70 @@ h1{margin:0;font-size:18px;letter-spacing:.08em;color:var(--gold2);text-transfor
 nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
 nav.tabs button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
 nav.tabs button:hover{color:var(--text)}
-nav.tabs button.on{color:var(--gold2);border-color:var(--gold);background:#d4b25f14}
-.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold);color:#111;font-size:11px;font-weight:600;text-align:center}
+nav.tabs button.on{color:var(--gold2);border-color:var(--gold);background:var(--tint)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--gold);color:var(--on);font-size:11px;font-weight:600;text-align:center}
 #tabSel{display:none;flex:1}
 
+/* ---------- icons, sidebar, drag & drop, custom ---------- */
+.ic{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;flex:none;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+.card h2 .tile{width:21px;height:21px;margin-right:7px;--c:var(--gc)}
+.card h2 > span:first-child{display:inline-flex;align-items:center;min-width:0}
+body.ic-off .tile,body.ic-tabs .card .tile{display:none}
+.shell{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:212px minmax(0,1fr)}
+#side{position:sticky;top:var(--hh);align-self:start;max-height:calc(100vh - var(--hh));overflow:auto;padding:14px 4px 14px 16px;display:flex;flex-direction:column}
+#side .gh{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:12px 8px 4px}
+#side .gh:first-child{margin-top:0}
+.ni{width:100%;background:none;border:1px solid transparent;color:var(--muted);text-align:left;padding:5px 6px;border-radius:8px;font:inherit;font-size:14px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.ni:hover{color:var(--text);background:var(--panel)}
+.ni.on{color:var(--gold2);background:var(--tint);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.ni .nl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ni .badge{margin-left:0}
+.ni .grip{width:12px;margin:0 -4px 0 -4px;opacity:0}
+.ni:hover .grip{opacity:.45}
+#subnav,#bottombar{display:none}
+.grip{display:inline-flex;align-items:center;justify-content:center;cursor:grab;color:var(--muted);opacity:.45;touch-action:none;flex:none;padding:2px 0;margin-right:2px;user-select:none}
+.grip:hover{opacity:1;color:var(--gold2)}
+.grip .ic{width:14px;height:14px}
+.card h2 .grip{display:none}
+.grid[data-sort] > .card > h2 .grip{display:inline-flex;margin-right:4px}
+.task .grip{align-self:center;margin:0 -4px 0 -4px}
+.row > .grip{align-self:center;margin-right:-2px}
+.sorting{opacity:.55;outline:1px dashed var(--gold);outline-offset:-1px;border-radius:6px}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.themes button{border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer;background:var(--panel2);color:var(--text);font:inherit;font-size:12.5px;text-align:left}
+.themes button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.themes .sw{display:flex;gap:3px;margin-bottom:5px}
+.themes .sw i{flex:1;height:18px;border-radius:3px;border:1px solid #8883}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.colors label{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 4px 4px 9px;font-size:13px}
+.colors input{width:36px;height:26px;border:none;background:none;padding:0;cursor:pointer}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{flex:1;background:var(--panel2);border:none;color:var(--muted);padding:6px 4px;font:inherit;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--tint2);color:var(--gold2)}
+.cfld{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted);margin-top:12px}
+.cfld input[type=range]{accent-color:var(--gold)}
+@media (max-width:760px){
+  .shell{display:block}
+  #side{display:none}
+  #subnav{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 0;scrollbar-width:none}
+  #subnav button{flex:none;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:18px;padding:5px 11px 5px 6px;font:inherit;font-size:13.5px;display:flex;align-items:center;gap:6px;cursor:pointer}
+  #subnav button .tile{width:20px;height:20px}
+  #subnav button.on{border-color:var(--gold);color:var(--gold2);background:var(--tint)}
+  #bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #bottombar button{flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative}
+  #bottombar button.on{color:var(--gold2)}
+  #bottombar button.on .tile{box-shadow:0 0 0 1px var(--c)}
+  #bottombar .dot{position:absolute;top:0;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+  body{padding-bottom:64px}
+  #toast{bottom:76px}
+}
 /* ---------- layout ---------- */
-main{max-width:1100px;margin:0 auto;padding:14px 16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+main{max-width:1100px;margin:0 auto;padding:14px 16px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:var(--gap);align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad) 14px}
 .card h2{margin:0;font-size:14px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;user-select:none}
 .card h2 .cd,.card h2 .cnt{font-size:12.5px;color:var(--muted);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums;font-weight:400}
 .card .body{margin-top:10px}
@@ -61,7 +120,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .toolbar .grow{flex:1 1 180px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
-.chip{font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;border:1px solid var(--gold);color:var(--gold2);background:#d4b25f14;display:inline-flex;align-items:center;gap:2px}
+.chip{font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;border:1px solid var(--gold);color:var(--gold2);background:var(--tint);display:inline-flex;align-items:center;gap:2px}
 .chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
 .chip button:hover{color:var(--bad)}
 details.dd{position:relative}
@@ -77,7 +136,7 @@ details.dd[open] > summary{border-color:var(--gold);color:var(--gold2)}
 .menu .acts{display:flex;gap:6px;flex-wrap:wrap}
 
 /* ---------- rows ---------- */
-.task{display:flex;gap:10px;align-items:flex-start;padding:7px 6px;border-radius:6px;cursor:pointer;user-select:none}
+.task{display:flex;gap:10px;align-items:flex-start;padding:var(--rowpad) 6px;border-radius:6px;cursor:pointer;user-select:none}
 .task:hover{background:var(--panel2)}
 .task input{margin-top:3px;accent-color:var(--gold);width:17px;height:17px;flex:none;cursor:pointer}
 .task .t{flex:1;min-width:0}
@@ -90,11 +149,11 @@ details.dd[open] > summary{border-color:var(--gold);color:var(--gold2)}
 .tag.ok{color:var(--ok);border-color:var(--ok)}
 .tag.bad{color:var(--bad);border-color:var(--bad)}
 .tag.blue{color:var(--blue);border-color:var(--blue)}
-.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:calc(var(--rowpad) - 1px) 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}
 .row .r{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sub{font-size:12.5px;color:var(--muted)}
-.hl{background:#d4b25f1c;border-radius:6px;padding-left:6px;padding-right:6px}
+.hl{background:var(--tint2);border-radius:6px;padding-left:6px;padding-right:6px}
 .muted{color:var(--muted)}
 .empty{color:var(--muted);font-style:italic;padding:6px}
 button.btn,select,input[type=text],input[type=number],input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit;font-size:14px}
@@ -134,14 +193,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .kmove{display:flex;align-items:center;gap:2px;color:var(--muted)}
 .kmove .x{font-size:11px;padding:2px 3px}
 .kmove .x:disabled{opacity:.25;cursor:default}
-.grip{cursor:grab;font-size:16px;padding:0 4px;user-select:none}
-.krow[draggable=true]:active .grip{cursor:grabbing}
-.krow.dragging{opacity:.4}
-.krow.dropbefore{box-shadow:inset 0 3px 0 var(--gold)}
-.krow.dropafter{box-shadow:inset 0 -3px 0 var(--gold)}
 .krow.skipped{opacity:.65}
 .kskip{font-size:14px}
-@media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 110px)}.kstep{margin-left:auto}.grip{display:none}}
+@media (max-width:700px){.krow{flex-wrap:wrap}.krow .t{flex-basis:calc(100% - 110px)}.kstep{margin-left:auto}}
 /* index (drop tables) */
 .ixgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
 .ixg{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
@@ -174,7 +228,7 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .wctl input[type=number]{width:64px;padding:3px 6px;font-size:12.5px}
 @media (max-width:700px){.wrow{flex-wrap:wrap}.wctl{margin-left:auto}}
 /* market */
-.plat{color:#9fd3ff;font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px;margin-left:4px}
+.plat{color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px;margin-left:4px}
 .plat.big{font-size:16px;margin-left:0}
 .dc{color:var(--gold2);font-size:12px;white-space:nowrap}
 .up{color:var(--ok)} .down{color:var(--bad)} b.warn{color:var(--warn)}
@@ -194,7 +248,7 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .row.hldone{opacity:.5}
 .row.hldone .hlchk > span{text-decoration:line-through}
 /* undo */
-#undoBtn{margin-left:auto}
+
 #undoBtn:disabled{opacity:.35;cursor:default;border-color:var(--line)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--panel);border:1px solid var(--gold);border-radius:10px;
   padding:8px 10px 8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #000c;max-width:calc(100vw - 24px)}
@@ -212,9 +266,9 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .isec ol,.isec ul{margin:10px 0 0;padding-left:20px}
 .isec li{margin:4px 0}
 .isec a.btn{display:inline-block;text-decoration:none;background:var(--panel2);border:1px solid var(--gold);color:var(--gold2);border-radius:6px;padding:8px 14px;font-weight:600}
-.isec a.btn:hover{background:#d4b25f22}
+.isec a.btn:hover{background:var(--tint2)}
 .mbox{overflow-x:hidden;overflow-wrap:anywhere}
-.note{order:-2;background:#e0a24a1a;border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 6px}
+.note{order:-2;background:color-mix(in srgb,var(--warn) 10%,transparent);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 6px}
 code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px}
 
 @media (max-width:700px){
@@ -239,6 +293,7 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px
       <span style="margin-left:auto;display:flex;gap:6px">
         <button class="btn sm" id="updBtn" hidden>⟳ Update available</button>
         <button class="btn gold sm" id="installBtn" hidden>⬇ Install</button>
+        <button class="btn sm" id="undoBtn" disabled title="Nothing to undo">↶ Undo</button>
       </span>
     </div>
     <div class="timers">
@@ -246,14 +301,10 @@ code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px
       <div class="timer" title="Sortie reset at 16:00 UTC"><b>Sortie</b><span id="tSortie">–</span></div>
       <div class="timer" title="Weekly reset on Monday 00:00 UTC"><b>Weekly</b><span id="tWeekly">–</span></div>
     </div>
-    <div class="navrow">
-      <nav class="tabs" id="tabs"></nav>
-      <select id="tabSel" aria-label="Section"></select>
-      <button class="btn sm" id="undoBtn" disabled title="Nothing to undo">↶ Undo</button>
-    </div>
   </div>
 </header>
-<main id="view"></main>
+<div class="shell"><nav id="side" aria-label="Sections"></nav><div class="col"><div id="subnav"></div><main id="view"></main></div></div>
+<nav id="bottombar" aria-label="Groups"></nav>
 <div id="toast" role="status" hidden></div>
 <div class="modal" id="instDlg" hidden>
   <div class="mbox" role="dialog" aria-label="Install CheckFrame">
@@ -347,6 +398,7 @@ const IX_DEFAULT = {q:'', mode:'item', sec:'all', planet:'all', mtype:'all', rot
 // Adversary weapons (bonus element 25–60%) and Incarnon weapons. P = Primary, S = Secondary, M = Melee, A = Arch-gun
 const LICH_WEAPONS = {Kuva:'Kuva Ayanga:A,Kuva Brakk:S,Kuva Bramma:P,Kuva Chakkhurr:P,Kuva Drakgoon:P,Kuva Ghoulsaw:M,Kuva Grattler:A,Kuva Hek:P,Kuva Hind:P,Kuva Karak:P,Kuva Kohm:P,Kuva Kraken:S,Kuva Nukor:S,Kuva Ogris:P,Kuva Quartakk:P,Kuva Seer:S,Kuva Shildeg:M,Kuva Sobek:P,Kuva Tonkor:P,Kuva Twin Stubbas:S,Kuva Zarr:P', Tenet:'Tenet Agendus:M,Tenet Arca Plasmor:P,Tenet Cycron:S,Tenet Detron:S,Tenet Diplos:S,Tenet Envoy:P,Tenet Exec:M,Tenet Ferrox:P,Tenet Flux Rifle:P,Tenet Glaxion:P,Tenet Grigori:M,Tenet Livia:M,Tenet Plinx:S,Tenet Quanta:P,Tenet Spirex:S,Tenet Tetra:P', Coda:'Coda Bassocyst:P,Coda Bubonico:P,Coda Catabolyst:S,Coda Caustacyst:M,Dual Coda Torxica:S,Coda Hema:P,Coda Hirudo:M,Coda Mire:M,Coda Motovore:M,Coda Pathocyst:M,Coda Pox:S,Coda Sporothrix:P,Coda Synapse:P,Coda Tysis:S'};
 const INCARNON = {genesis:'Ack & Brunt:M,Angstrum:S,Anku:M,Atomos:S,Ballistica:S,Bo:M,Boar:P,Boltor:P,Braton:P,Bronco:S,Burston:P,Ceramic Dagger:M,Cestra:S,Dera:P,Despair:S,Destreza:M,Dread:P,Dual Ichor:M,Dual Toxocyst:S,Furax:M,Furis:S,Gammacor:S,Gorgon:P,Hate:M,Kunai:S,Lato:S,Latron:P,Lex:S,Magistar:M,Miter:P,Nami Solo:M,Obex:M,Okina:M,Paris:P,Sibear:M,Sicarus:S,Skana:M,Soma:P,Strun:P,Stug:S,Sybaris:P,Torid:P,Vasto:S,Vectis:P,Zylok:S', native:'Felarx:P,Innodem:M,Laetum:S,Onos:S,Phenmor:P,Praedos:M,Ruvox:M,Thalys:M'};
+const UI_DEFAULT = {theme:'orokin', c:{}, font:'system', fs:15, dens:'normal', rad:10, icons:'on', adv:false};
 const WP_DEFAULT = {lwQ:'', lwShow:'all', incQ:'', incShow:'all', ephQ:'', ephShow:'all', aeQ:'', aeShow:'all'};
 // Adversary Ephemera (WARFRAME Wiki). Kuva Liches and Sisters: 20% chance to carry one, set by the progenitor's element.
 const PROGENITORS = {Impact:'Baruuk, Dante, Gauss, Grendel, Rhino, Sevagoth, Sirius & Orion, Wukong, Zephyr',
@@ -415,12 +467,12 @@ const APP_VERSION = document.querySelector('meta[name=app-version]').content;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
-  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
-  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','world','settings'].includes(s.tab)) s.tab = 'list';
+  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.ui = {...UI_DEFAULT, ...(o.ui||{}), c:{...(o.ui?.c||{})}}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -465,10 +517,194 @@ const rwStr = r => !r ? '' : r.asString || [...(r.countedItems||[]).map(c => (c.
 const invRw = i => [rwStr(i.attacker?.reward), rwStr(i.defender?.reward)].filter(Boolean).join(' / ');
 const baroActive = () => { const v = WS?.voidTrader; return !!v && until(v.activation) <= 0 && until(v.expiry) > 0; };
 
+/* ================== LOOK: icons, navigation groups, themes ================== */
+const ICONS = {
+  check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 12.2l2.8 2.8L16.2 9"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.9z"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  shield:'<path d="M12 3l7 3v5.5c0 4.6-3 8-7 9.5-4-1.5-7-4.9-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  drop:'<path d="M12 3.5c3 4 6 7.3 6 10.7a6 6 0 0 1-12 0c0-3.4 3-6.7 6-10.7z"/>',
+  sword:'<path d="M19.5 4.5L9 15M19.5 4.5h-4.5M19.5 4.5V9M6.5 12.5l5 5M4 20l3.5-3.5"/>',
+  flame:'<path d="M12 3c.8 3.6 5 5.4 5 10a5 5 0 0 1-10 0c0-2.4 1.3-3.6 2-5.2.9 1.4 2 2 2 2-.2-2.7.6-4.8 1-6.8z"/>',
+  skull:'<path d="M12 3.5a7 7 0 0 0-7 7c0 2.4 1.1 4 3 5v3h8v-3c1.9-1 3-2.6 3-5a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10.8" r="1.2"/><circle cx="14.5" cy="10.8" r="1.2"/><path d="M10.5 18.5v2M13.5 18.5v2"/>',
+  spark:'<path d="M11 3.5l1.7 4.6 4.6 1.7-4.6 1.7L11 16.1l-1.7-4.6-4.6-1.7 4.6-1.7zM18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  book:'<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5v-15M9 7.5h6M9 11h6"/>',
+  coins:'<ellipse cx="12" cy="6.5" rx="6.5" ry="2.8"/><path d="M5.5 6.5v5.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V6.5M5.5 12v5.5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V12"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.5 3.5 5.3 3.5 8.5s-1.2 6-3.5 8.5c-2.3-2.5-3.5-5.3-3.5-8.5s1.2-6 3.5-8.5z"/>',
+  sliders:'<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8h2.2a4.2 4.2 0 0 0 4.2-4.2c0-3.7-4-6.8-9-6.8z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.3" cy="7.3" r="1"/><circle cx="14.8" cy="7.3" r="1"/>',
+  bolt:'<path d="M13 3L5 13.5h6.5L10.5 21 19 10.5h-6.5z"/>',
+  sun:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  store:'<path d="M4.5 9.5L6 4h12l1.5 5.5M4.5 9.5h15V20h-15zM9.5 20v-5.5h5V20"/>',
+  user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
+  chart:'<path d="M4 20.5h16M7 17v-5M12 17V7M17 17v-8"/>',
+  repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/>',
+  filter:'<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>',
+  download:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+  tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.3"/>',
+  monitor:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:'<path d="M4 4l16 16M10 6c.6-.2 1.3-.3 2-.3 6 0 9.5 6.3 9.5 6.3s-1 1.8-2.9 3.5M6.5 7.6C4 9.4 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1"/>',
+  save:'<path d="M5 3.5h11l3.5 3.5v13.5H5z"/><path d="M8 3.5V9h7V3.5M8 20.5v-6h8v6"/>',
+  wave:'<path d="M3 13c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/><path d="M3 8c2-4 4-4 6 0s4 4 6 0 4-4 6 0" opacity=".5"/>',
+  scale:'<path d="M12 4v16M6 20.5h12M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
+  grip:'<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.info}</svg>`;
+const tile = (n, c) => `<span class="tile"${c ? ` style="--c:${c}"` : ''}>${ic(n)}</span>`;
+const GRIP = `<span class="grip" data-grip title="Drag to reorder">${ic('grip')}</span>`;
+const NAV_GROUPS = [
+  {id:'tasks', l:'Tasks', i:'check', c:'var(--g-tasks)', tabs:['list','fav','kuva']},
+  {id:'live', l:'Live', i:'globe', c:'var(--g-live)', tabs:['missions','sortie','world']},
+  {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['lich','incarnon','adveph','eph']},
+  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market']},
+  {id:'set', l:'Settings', i:'sliders', c:'var(--g-set)', tabs:['settings','custom']}];
+const TAB_ICON = {list:'check', fav:'star', kuva:'drop', missions:'target', sortie:'shield', world:'globe', lich:'sword', incarnon:'flame',
+  adveph:'skull', eph:'spark', index:'book', market:'coins', settings:'sliders', custom:'palette'};
+const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[0];
+const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
+  return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
+// card title icons, by card key
+const CARD_ICONS = [[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+  [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
+  [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
+  [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
+  [/^ix_/,'book'],[/^mk_help$/,'scale'],[/^mk_/,'coins'],[/^s_version$/,'info'],[/^s_get$/,'download'],[/^s_notif$/,'bell'],[/^s_kw$/,'tag'],[/^s_plat$/,'monitor'],
+  [/^s_views$/,'eye'],[/^s_hide$/,'eyeoff'],[/^s_backup$/,'save'],[/^c_theme$/,'palette'],[/^c_adv$/,'sliders'],[/^c_order$/,'grip']];
+const cardIcon = key => (CARD_ICONS.find(([re]) => re.test(key)) || [0, 'check'])[1];
+
+const THEMES = {
+  orokin:{l:'Orokin (default)', v:{bg:'#0b0e14',panel:'#141924',panel2:'#1b2230',line:'#2a3344',text:'#e6e9ef',muted:'#8b95a7',gold:'#d4b25f',gold2:'#f0d78c'}},
+  lotus:{l:'Lotus', v:{bg:'#0b1116',panel:'#111b22',panel2:'#17242d',line:'#23343f',text:'#e3eff2',muted:'#86a0ab',gold:'#3fb8af',gold2:'#86e3d9'}},
+  void:{l:'Void', v:{bg:'#0d0b15',panel:'#161223',panel2:'#1e182f',line:'#2e2645',text:'#ece6f5',muted:'#9a8fb0',gold:'#a77be0',gold2:'#d2b6ff'}},
+  grineer:{l:'Grineer', v:{bg:'#110f0b',panel:'#1a1711',panel2:'#232017',line:'#37311f',text:'#ece6d8',muted:'#a39a85',gold:'#c8763a',gold2:'#f2a96a'}},
+  corpus:{l:'Corpus', v:{bg:'#09101a',panel:'#0f1824',panel2:'#15212f',line:'#22344b',text:'#e5f0fb',muted:'#8aa2bd',gold:'#4aa3df',gold2:'#a6d8ff'}},
+  day:{l:'Day (light)', light:true, v:{bg:'#f2f3f6',panel:'#ffffff',panel2:'#eceff4',line:'#d5dae3',text:'#1b2230',muted:'#5d697b',gold:'#a37f22',gold2:'#7d5f10',
+    ok:'#2e9a5e',warn:'#b97a1e',bad:'#c43e3e',blue:'#2f7fbf',on:'#fff','g-tasks':'#a37f22','g-live':'#2f7fbf','g-coll':'#7b52c2','g-data':'#2e9a5e','g-set':'#6b7686'}}};
+const THEME_KEYS = ['bg','panel','panel2','line','text','muted','gold','gold2','ok','warn','bad','blue','on','g-tasks','g-live','g-coll','g-data','g-set'];
+const BASE_VARS = {ok:'#4fbf7f',warn:'#e0a24a',bad:'#e05a5a',blue:'#5aa9e0',on:'#111','g-tasks':'#d4b25f','g-live':'#5aa9e0','g-coll':'#b48cf0','g-data':'#4fbf7f','g-set':'#8b95a7'};
+const FONTS = {system:{l:'System (Segoe UI)', css:'"Segoe UI",system-ui,sans-serif'},
+  rajdhani:{l:'Rajdhani – sci-fi, close to the game', css:'"Rajdhani","Segoe UI",sans-serif', g:'Rajdhani:wght@500;600;700'},
+  exo:{l:'Exo 2 – futuristic', css:'"Exo 2","Segoe UI",sans-serif', g:'Exo+2:wght@400;500;600'},
+  inter:{l:'Inter – clean', css:'"Inter","Segoe UI",sans-serif', g:'Inter:wght@400;500;600'}};
+const DENS = {compact:['8px','4px','8px'], normal:['12px','7px','12px'], comfy:['16px','10px','16px']};
+const UI_COLORS = [['gold','Accent'],['bg','Background'],['panel','Cards'],['text','Text']];
+// Google Fonts load only when picked; the service worker keeps them for offline use
+function loadFont(f){ if (!f.g || document.querySelector(`link[data-font="${f.g}"]`)) return;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = f.g; l.href = `https://fonts.googleapis.com/css2?family=${f.g}&display=swap`; document.head.appendChild(l); }
+function themeVars(){
+  const u = S.ui, t = THEMES[u.theme] || THEMES.orokin, v = {...BASE_VARS, ...t.v}, c = u.c || {};
+  Object.assign(v, c);
+  if (c.gold) v.gold2 = `color-mix(in srgb, ${c.gold} ${t.light ? '70%, #000' : '62%, #fff'})`;
+  if (c.panel){ v.panel2 = `color-mix(in srgb, ${c.panel} 90%, ${v.text})`; v.line = `color-mix(in srgb, ${c.panel} 80%, ${v.text})`; }
+  if (c.text || c.bg) v.muted = `color-mix(in srgb, ${v.text} 58%, ${v.bg})`;
+  return v;
+}
+function applyUI(){
+  const u = S.ui, r = document.documentElement.style, v = themeVars();
+  THEME_KEYS.forEach(k => r.setProperty('--' + k, v[k]));
+  const f = FONTS[u.font] || FONTS.system; r.setProperty('--font', f.css); loadFont(f);
+  r.setProperty('--fs', (+u.fs || 15) + 'px'); r.setProperty('--radius', (+u.rad >= 0 ? +u.rad : 10) + 'px');
+  const d = DENS[u.dens] || DENS.normal; r.setProperty('--pad', d[0]); r.setProperty('--rowpad', d[1]); r.setProperty('--gap', d[2]);
+  document.body.classList.toggle('ic-off', u.icons === 'off'); document.body.classList.toggle('ic-tabs', u.icons === 'tabs');
+  document.documentElement.style.colorScheme = THEMES[u.theme]?.light ? 'light' : 'dark';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = String(v.bg).startsWith('#') ? v.bg : '#0b0e14';
+}
+// Navigation: sidebar on wide screens, group bar + group tabs on phones
+function navRender(badge){
+  const g0 = groupOf(S.tab); S.lastTab[g0.id] = S.tab;
+  document.getElementById('side').innerHTML = NAV_GROUPS.map(g => `<div class="gh">${g.l}</div><div data-sort="tabs:${g.id}">${groupTabs(g).map(k =>
+    `<button class="ni ${S.tab === k ? 'on' : ''}" data-tab="${k}" data-sid="${k}" title="${esc(TAB_LABEL[k])}">${GRIP}${tile(TAB_ICON[k], g.c)}<span class="nl">${esc(TAB_LABEL[k])}</span>${badge(k)}</button>`).join('')}</div>`).join('');
+  document.getElementById('bottombar').innerHTML = NAV_GROUPS.map(g => `<button class="${g === g0 ? 'on' : ''}" data-grp="${g.id}">${tile(g.i, g.c)}<span>${g.l}</span>${g.tabs.some(k => badge(k)) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  document.getElementById('subnav').innerHTML = groupTabs(g0).map(k => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${tile(TAB_ICON[k], g0.c)}${esc(TAB_LABEL[k])}${badge(k)}</button>`).join('');
+  document.getElementById('view').style.setProperty('--gc', g0.c);
+}
+new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
+
+/* ================== DRAG & DROP (any [data-sort] list; items carry data-sid and a .grip handle) ================== */
+const SORT_SPECIAL = new Set(['fav', 'kuva', 'rules']);   // these keep their order in their own data
+const SORT_TABS_OFF = new Set(['index', 'market']);         // result grids keep their sort order
+function applySort(root){
+  root.querySelectorAll('[data-sort]').forEach(box => {
+    const k = box.dataset.sort, ord = S.ord[k]; if (SORT_SPECIAL.has(k) || !ord?.length) return;
+    const pos = new Map(ord.map((id, i) => [id, i]));
+    [...box.children].filter(x => x.dataset.sid != null).map((el, i) => [el, pos.has(el.dataset.sid) ? pos.get(el.dataset.sid) : ord.length + i])
+      .sort((a, b) => a[1] - b[1]).forEach(([el]) => box.appendChild(el));
+  });
+}
+function mergeOrder(old, seq){
+  const set = new Set(seq), rest = old.filter(x => !set.has(x)), first = old.findIndex(x => set.has(x));
+  const at = first < 0 ? rest.length : old.slice(0, first).filter(x => !set.has(x)).length;
+  return [...rest.slice(0, at), ...seq, ...rest.slice(at)];
+}
+function saveOrder(k, seq){
+  remember('Changed the order');
+  if (k === 'fav') S.favT = mergeOrder(S.favT, seq);
+  else if (k === 'kuva') S.kuvaOrder = [...seq, ...kuvaOrdered().filter(v => S.hidden[v.id]).map(v => v.id)];
+  else if (k === 'rules') S.rules = mergeOrder(S.rules.map(r => r.id), seq).map(id => S.rules.find(r => r.id === id)).filter(Boolean);
+  else S.ord[k] = mergeOrder(S.ord[k]?.length ? S.ord[k] : k === 'tasks' ? allTasks().map(t => t.id) : [], seq);
+  save(); render();
+}
+let DRAG = null, dragEnd = 0;
+window.addEventListener('pointerdown', e => {
+  const g = e.target.closest?.('.grip[data-grip]'); if (!g || e.button > 0) return;
+  const item = g.closest('[data-sid]'), box = item?.parentElement; if (!box?.dataset.sort) return;
+  e.preventDefault(); DRAG = {item, box, x:e.clientX, y:e.clientY, on:false};
+}, true);
+window.addEventListener('pointermove', e => {
+  if (!DRAG) return;
+  if (!DRAG.on){ if (Math.hypot(e.clientX - DRAG.x, e.clientY - DRAG.y) < 5) return;
+    DRAG.on = true; DRAG.item.classList.add('sorting'); document.body.classList.add('dragging'); openDD = null; }
+  e.preventDefault();
+  let t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-sid]');
+  while (t && t.parentElement !== DRAG.box) t = t.parentElement?.closest('[data-sid]');
+  if (t && t !== DRAG.item){
+    const r = t.getBoundingClientRect(), ir = DRAG.item.getBoundingClientRect(), grid = getComputedStyle(DRAG.box).display === 'grid';
+    const side = grid && Math.abs(r.top - ir.top) < Math.min(r.height, ir.height) / 2;
+    const after = side ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+    const ref = after ? t.nextSibling : t; if (ref !== DRAG.item) DRAG.box.insertBefore(DRAG.item, ref);
+  }
+  const top = document.querySelector('header').offsetHeight;
+  if (e.clientY < top + 50) scrollBy(0, -14); else if (e.clientY > innerHeight - 60) scrollBy(0, 14);
+}, {passive:false});
+function endDrag(){
+  if (!DRAG) return; const {item, box, on} = DRAG; DRAG = null; if (!on) return;
+  item.classList.remove('sorting'); document.body.classList.remove('dragging'); dragEnd = Date.now();
+  saveOrder(box.dataset.sort, [...box.children].filter(x => x.dataset.sid != null).map(x => x.dataset.sid));
+}
+window.addEventListener('pointerup', endDrag, true); window.addEventListener('pointercancel', endDrag, true);
+// a click on a handle (or right after a drag) must not tick a task, fold a card or switch tab
+window.addEventListener('click', e => { if (e.target.closest?.('.grip[data-grip]') || Date.now() - dragEnd < 250){ e.preventDefault(); e.stopPropagation(); } }, true);
+
+/* ================== CUSTOM (appearance) ================== */
+function customView(){
+  const u = S.ui, v = themeVars(), hex = x => /^#[0-9a-f]{6}$/i.test(x) ? x : '#888888';
+  const seg = (key, list) => `<div class="seg">${list.map(([val, l]) => `<button data-uiset="${key}|${val}" class="${String(u[key]) === val ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const theme = card('c_theme', 'Theme', `<span class="cnt">${esc((THEMES[u.theme] || THEMES.orokin).l)}${Object.keys(u.c).length ? ' · edited' : ''}</span>`,
+    `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button data-theme="${k}" class="${u.theme === k && !Object.keys(u.c).length ? 'on' : ''}"><div class="sw">${['bg','panel','gold','text'].map(x => `<i style="background:${t.v[x]}"></i>`).join('')}</div>${esc(t.l)}</button>`).join('')}</div>
+    <div class="colors">${UI_COLORS.map(([k, l]) => `<label>${l}<input type="color" data-uic="${k}" value="${hex(u.c[k] || (THEMES[u.theme] || THEMES.orokin).v[k])}"></label>`).join('')}</div>
+    <div class="toolbar" style="margin:12px 0 0"><button class="btn sm" id="uiAdv">${ic('sliders')} Advanced ${u.adv ? '▴' : '▾'}</button><button class="btn sm" id="uiReset">↺ Reset appearance</button></div>`, 'wide');
+  const adv = !u.adv ? '' : card('c_adv', 'Advanced', '',
+    `<label class="cfld">Font<select data-ui="font">${opts(Object.entries(FONTS).map(([k, f]) => [k, f.l]), u.font)}</select></label>
+    <label class="cfld">Text size: ${u.fs} px<input type="range" data-ui="fs" min="13" max="19" step="1" value="${u.fs}"></label>
+    <div class="cfld">Density${seg('dens', [['compact', 'Compact'], ['normal', 'Normal'], ['comfy', 'Comfortable']])}</div>
+    <label class="cfld">Corners: ${u.rad} px<input type="range" data-ui="rad" min="0" max="16" step="1" value="${u.rad}"></label>
+    <div class="cfld">Icons${seg('icons', [['on', 'Shown'], ['tabs', 'Menu only'], ['off', 'Hidden']])}</div>
+    <div class="status" style="margin-top:10px">Fonts other than System are downloaded from Google Fonts the first time you pick them, then kept for offline use.</div>`);
+  const nOrd = Object.values(S.ord).filter(x => x?.length).length;
+  const order = card('c_order', 'Order', `<span class="cnt">${nOrd} custom</span>`,
+    `<p class="muted" style="margin-top:0">Drag the ${ic('grip')} handle to reorder the menu, the cards on each page, tasks, favorites, Kuva vendors, highlight rules and the weapon / Incarnon / Ephemera lists. Ctrl+Z undoes a move.</p>
+    <button class="btn" id="ordReset" ${nOrd ? '' : 'disabled'}>↺ Reset all orders</button>`);
+  return `<div class="grid">${theme}${adv}${order}</div>`;
+}
+function setUI(patch, rerender = true){ Object.assign(S.ui, patch); applyUI(); save(); if (rerender) render(); }
 // Collapsible card: click the title to fold / unfold (remembered)
 function card(key, title, right, body, cls=''){
   const c = !!S.collapsed[key];
-  return `<div class="card ${cls} ${c?'collapsed':''}"><h2 data-coll="${key}"><span><span class="chev">▼</span>${title}</span>${right||''}</h2>${c ? '' : `<div class="body">${body}</div>`}</div>`;
+  return `<div class="card ${cls} ${c?'collapsed':''}" data-sid="${key}"><h2 data-coll="${key}"><span>${GRIP}<span class="chev">▼</span>${tile(cardIcon(key))}${title}</span>${right||''}</h2>${c ? '' : `<div class="body">${body}</div>`}</div>`;
 }
 // Dropdown menu that stays open across re-renders
 const dd = (name, label, inner, right=false) =>
@@ -495,7 +731,7 @@ function taskHTML(t, showCat){
   const tags = [`<span class="tag">${t.reset==='hours' ? t.hours+'h' : RESET_LABEL[t.reset]}</span>`];
   if (t.id === 'w_circuitsp'){ const w = circuitWeek(); if (w?.inc.length) extra = ` · this week: ${esc(w.inc.join(', '))}`; }
   if (showCat || S.f.by === 'group') tags.unshift(`<span class="tag">${CATS[t.cat]}</span>`);
-  return `<label class="task ${done?'done':''}" data-toggle="${t.id}">
+  return `<label class="task ${done?'done':''}" data-toggle="${t.id}" data-sid="${t.id}">${GRIP}
     <input type="checkbox" ${done?'checked':''} tabindex="-1">
     <span class="t"><span class="n">${esc(t.name)}</span><span class="d">${esc(t.desc||'')}${extra}</span></span>
     <span class="tags">${tags.join('')}</span><button class="x star ${fav ? 'on' : ''}" data-tfav="${t.id}" title="${fav ? 'Remove from Favorites' : 'Add to Favorites'}">${fav ? '★' : '☆'}</button></label>`;
@@ -646,8 +882,8 @@ function kuvaRow(v, i, skipped){
       <span class="t"><b>${esc(v.name)}</b> <span class="muted">– ${esc(v.where)}</span>${detail}</span>
       <span class="ktot">${num(v.amount*v.max)}<span class="sub" style="display:block">per week</span></span>
       <button class="btn sm" data-kskip="${v.id}|0" title="Put it back in my list">↩ Restore</button></div>`;
-  return `<div class="krow ${full?'done':''}" draggable="true" data-kid="${v.id}">
-      <span class="kmove"><span class="grip" title="Drag to reorder">⠿</span>
+  return `<div class="krow ${full?'done':''}" data-kid="${v.id}" data-sid="${v.id}">
+      <span class="kmove">${GRIP}
         <button class="x" data-kmove="${v.id}|-1" title="Move up" ${i===0?'disabled':''}>▲</button>
         <button class="x" data-kmove="${v.id}|1" title="Move down">▼</button></span>
       <span class="krank" title="Rank by Kuva per week">#${kuvaRank(v)}</span>
@@ -663,12 +899,12 @@ function kuvaView(){
   const got = vis.reduce((s, v) => s + kuvaN(v)*v.amount, 0), total = vis.reduce((s, v) => s + v.max*v.amount, 0);
   const custom = (S.kuvaOrder || []).length > 0;
   const bar = `<div class="toolbar">
-      <span class="status grow">${custom ? '✎ Your custom order' : '★ Sorted by most Kuva per week'} · drag <b>⠿</b> or use ▲▼ to reorder · ✕ moves a vendor to <i>Skipped</i></span>
+      <span class="status grow">${custom ? '✎ Your custom order' : '★ Sorted by most Kuva per week'} · drag the handle or use ▲▼ to reorder · ✕ moves a vendor to <i>Skipped</i></span>
       ${custom ? '<button class="btn" id="kuvaSort">↺ Sort by most Kuva</button>' : ''}
     </div>`;
   const main = card('kuva', 'My Kuva vendors',
       `<span class="cnt">${num(got)} / ${num(total)} Kuva · resets in <span data-exp="${nextReset('weekly')}">${fmt(nextReset('weekly')-Date.now())}</span></span>`,
-      `<div id="klist">${vis.map((v, i) => kuvaRow(v, i, false)).join('') || '<div class="empty">No vendors in your list – restore some from Skipped.</div>'}</div>`
+      `<div id="klist" data-sort="kuva">${vis.map((v, i) => kuvaRow(v, i, false)).join('') || '<div class="empty">No vendors in your list – restore some from Skipped.</div>'}</div>`
       + '<div class="status" style="margin-top:8px">Amounts from the <a href="https://wiki.warframe.com/w/Kuva" target="_blank" rel="noopener">Warframe wiki</a> (Update 44.1) – DE may change them.</div>', 'wide')
     .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${total ? got/total*100 : 0}%"></i></div>`);
   const skip = skipped.length ? card('kuva_skip', 'Skipped', `<span class="cnt">${skipped.length} · not counted in totals</span>`,
@@ -1139,7 +1375,7 @@ setInterval(() => { if (S.tab === 'market' && !document.hidden) loadPrices(); },
 
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -1291,7 +1527,7 @@ const hlCount = () => [...liveFissures().map(asItem.fissure), ...liveAlerts().ma
 const byHl = kind => (a, b) => (rulesFor(asItem[kind](b)).length > 0) - (rulesFor(asItem[kind](a)).length > 0);
 
 function rulesCard(){
-  const list = S.rules.map(r => `<div class="row" style="--hc:${HL_COLORS[r.color]};align-items:center">
+  const list = S.rules.map(r => `<div class="row" data-sid="${r.id}" style="--hc:${HL_COLORS[r.color]};align-items:center">${GRIP}
       <label class="chk" style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:1;min-width:0">
         <input type="checkbox" data-ruleon="${r.id}" ${r.on?'checked':''} style="accent-color:var(--gold)">
         <span><span class="dot"></span>${esc(ruleLabel(r))}</span></label>
@@ -1311,7 +1547,7 @@ function rulesCard(){
       <label class="chk" style="display:flex;gap:8px;align-items:center;cursor:pointer;flex:0 1 auto"><input type="checkbox" id="rNotify" style="accent-color:var(--gold)"> 🔔 Notify me when a new one appears</label>
       <button class="btn gold" id="rAdd" style="flex:0 1 auto">+ Add rule</button>
     </div>`;
-  return card('m_rules', 'Highlight rules', `<span class="cnt">${S.rules.filter(r=>r.on).length} active</span>`, list + form, 'wide');
+  return card('m_rules', 'Highlight rules', `<span class="cnt">${S.rules.filter(r=>r.on).length} active</span>`, (S.rules.length ? `<div data-sort="rules">${list}</div>` : list) + form, 'wide');
 }
 
 function missionsView(){
@@ -1441,7 +1677,7 @@ function favView(){
   const list = favTasks();
   if (!list.length) return `<div class="grid"><div class="card wide empty">No favorites yet – press ☆ on any task in the Checklist to pin it here.</div></div>`;
   const done = list.filter(isDone);
-  const body = [...list.filter(t => !isDone(t)), ...done].map(t => taskHTML(t, true)).join('');
+  const body = `<div data-sort="fav">${list.map(t => taskHTML(t, true)).join('')}</div>`;
   const c = card('fav', '★ Favorites', `<span class="cnt">${done.length}/${list.length}${done.length === list.length ? ' · all done 🎉' : ''}</span>`, body, 'wide');
   return `<div class="grid">${c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done.length / list.length * 100}%"></i></div>`)}</div>
     <div class="status" style="margin-top:10px">Press ★ again (here or in the Checklist) to remove a task from Favorites. Ticks are shared with the Checklist.</div>`;
@@ -1539,13 +1775,13 @@ function lichView(){
     const rows = list.filter(w => { const x = S.lw[w.n] || {};
       return words.every(q => w.n.toLowerCase().includes(q)) && (f.lwShow === 'all' || (f.lwShow === 'owned' && x.o) || (f.lwShow === 'missing' && !x.o) || (f.lwShow === 'low' && x.o && !(x.p >= 60))); })
       .map(w => { const x = S.lw[w.n] || {}, i = idx++;
-        return `<div class="row wrow ${x.o ? '' : 'wmiss'}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-lwo="${esc(w.n)}" ${x.o ? 'checked' : ''}>
+        return `<div class="row wrow ${x.o ? '' : 'wmiss'}" data-sid="${esc(w.n)}">${GRIP}<label class="hlchk" title="Tick when you own it"><input type="checkbox" data-lwo="${esc(w.n)}" ${x.o ? 'checked' : ''}>
           <span><b>${esc(w.n)}</b> <span class="tag">${SLOT[w.k]}</span></span></label>
           <span class="r wctl"><select id="lwe${i}" data-lwe="${esc(w.n)}" title="Bonus element">${opts([['', 'Element…'], ...ELEMENTS.map(e => [e, e])], x.e || '')}</select>
           <input type="number" id="lwp${i}" min="25" max="60" step="1" inputmode="numeric" data-lwp="${esc(w.n)}" value="${x.p ?? ''}" placeholder="25–60" title="Bonus damage %"><span class="muted">%</span>
           ${x.p >= 60 ? '<span class="tag ok">MAX</span>' : x.p ? `<span class="tag" title="Missing to 60%">+${60 - x.p}</span>` : ''}${onSale(w.n) ? `<span class="tag gold" title="Sold by ${onSale(w.n)} right now">● On sale</span>` : ''}</span></div>`; }).join('');
     const c = card('lw_' + g, `${g} weapons`, `<span class="cnt">${owned.length}/${list.length} owned · ${maxed} at 60%</span>`,
-      rows || '<div class="empty">Nothing matches.</div>', 'wide');
+      rows ? `<div data-sort="lw:${g}">${rows}</div>` : '<div class="empty">Nothing matches.</div>', 'wide');
     return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${owned.length / list.length * 100}%"></i></div>`);
   }).join('');
   return `<div class="toolbar">
@@ -1564,10 +1800,10 @@ function incView(){
     const list = INC_LIST.filter(fn), owned = list.filter(w => S.inc[w.n]).length;
     const rows = list.filter(w => words.every(q => w.n.toLowerCase().includes(q))
         && ({all:true, owned:!!S.inc[w.n], missing:!S.inc[w.n], week:wk.has(w.n)})[f.incShow] !== false)
-      .map(w => `<div class="row ${wk.has(w.n) && !S.inc[w.n] ? 'hl' : ''}"><label class="hlchk"><input type="checkbox" data-inc="${esc(w.n)}" ${S.inc[w.n] ? 'checked' : ''}>
+      .map(w => `<div class="row ${wk.has(w.n) && !S.inc[w.n] ? 'hl' : ''}" data-sid="${esc(w.n)}">${GRIP}<label class="hlchk"><input type="checkbox" data-inc="${esc(w.n)}" ${S.inc[w.n] ? 'checked' : ''}>
         <span><b>${esc(w.n)}</b>${w.g ? '' : ` <span class="tag">${SLOT[w.k]}</span>`}</span></label>
         <span class="r">${wk.has(w.n) ? '<span class="tag ok" title="Available in the Steel Path Circuit this week">● This week</span>' : ''}</span></div>`).join('');
-    const c = card('inc_' + gi, title, `<span class="cnt">${owned}/${list.length}</span>`, rows || '<div class="empty">Nothing matches.</div>');
+    const c = card('inc_' + gi, title, `<span class="cnt">${owned}/${list.length}</span>`, rows ? `<div data-sort="inc:${gi}">${rows}</div>` : '<div class="empty">Nothing matches.</div>');
     return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${owned / list.length * 100}%"></i></div>`);
   }).join('');
   return `<div class="toolbar">
@@ -1579,7 +1815,7 @@ function incView(){
 }
 /* ================== EPHEMERA ================== */
 const ephShow = (key, n) => ({all:true, owned:!!S.eph[n], missing:!S.eph[n]})[S.wp[key]] !== false;
-const ephRow = (n, sub, tags = '') => `<div class="row ${S.eph[n] ? '' : 'wmiss'}"><label class="hlchk" title="Tick when you own it"><input type="checkbox" data-eph="${esc(n)}" ${S.eph[n] ? 'checked' : ''}>
+const ephRow = (n, sub, tags = '') => `<div class="row ${S.eph[n] ? '' : 'wmiss'}" data-sid="${esc(n)}">${GRIP}<label class="hlchk" title="Tick when you own it"><input type="checkbox" data-eph="${esc(n)}" ${S.eph[n] ? 'checked' : ''}>
   <span><b>${esc(n)}</b>${tags}${sub ? `<span class="sub ephsub">${sub}</span>` : ''}</span></label><span class="r">${S.eph[n] ? '<span class="tag ok">✓ owned</span>' : ''}</span></div>`;
 const ephCard = (key, title, list, rows, cls = '') => { const own = list.filter(n => S.eph[n]).length;
   return card(key, title, `<span class="cnt">${own}/${list.length}${own === list.length ? ' ✓' : ''}</span>`, rows || '<div class="empty">Nothing matches.</div>', cls)
@@ -1596,7 +1832,7 @@ function advEphView(){
   const cards = ADV_EPH.map(g => { const list = g.list.map(x => x[0]);
     const rows = g.list.filter(([n]) => words.every(q => (n + ' ' + g.t).toLowerCase().includes(q)) && ephShow('aeShow', n))
       .map(([n, el]) => ephRow(n, el ? `Progenitor: ${esc(PROGENITORS[el])}` : '', el ? ` <span class="tag">${el}</span>` : '')).join('');
-    return ephCard('ae_' + g.g, g.t, list, rows + `<div class="status" style="margin-top:6px">${esc(g.note)}</div>`); }).join('');
+    return ephCard('ae_' + g.g, g.t, list, (rows ? `<div data-sort="ae:${g.g}">${rows}</div>` : '<div class="empty">Nothing matches.</div>') + `<div class="status" style="margin-top:6px">${esc(g.note)}</div>`); }).join('');
   return `<div class="toolbar">
       <input type="search" id="aeq" class="grow" placeholder="🔍 Ephemera, e.g. Vengeful, Zarina, Luv-Byte…" value="${esc(S.wp.aeQ)}">
       ${wShowOpts('aeShow', [])}
@@ -1610,7 +1846,7 @@ function ephView(){
   const cards = FREE_EPH.map(([k, title, note, list]) => {
     const rows = list.filter(([n, how]) => words.every(q => (n + ' ' + how + ' ' + title).toLowerCase().includes(q)) && ephShow('ephShow', n))
       .map(([n, how]) => ephRow(n, esc(how), k === 'baro' && baroInv.includes(nkey(n + ' Ephemera')) ? ' <span class="tag ok">● Baro has it now</span>' : '')).join('');
-    return ephCard('eph_' + k, title, list.map(x => x[0]), rows + `<div class="status" style="margin-top:6px">${esc(note)}</div>`); }).join('');
+    return ephCard('eph_' + k, title, list.map(x => x[0]), (rows ? `<div data-sort="eph:${k}">${rows}</div>` : '<div class="empty">Nothing matches.</div>') + `<div class="status" style="margin-top:6px">${esc(note)}</div>`); }).join('');
   return `<div class="toolbar">
       <input type="search" id="ephq" class="grow" placeholder="🔍 Ephemera, vendor or resource, e.g. Baro, Vitus, Fortuna…" value="${esc(S.wp.ephQ)}">
       ${wShowOpts('ephShow', [])}
@@ -1624,7 +1860,8 @@ function setLw(name, patch, label){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
+const TAB_LABEL = Object.fromEntries(TABS);
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
   const a = document.activeElement, aid = a?.id, pos = a?.selectionStart;
@@ -1632,12 +1869,13 @@ function render(){
   const sx = ['d_sortie','w_archon'].filter(id => !S.hidden[id] && !isDone(DEFAULT_TASKS.find(t => t.id === id))).length, kx = kuvaPending(), ix = favLiveCount(), fx = favTasks().filter(t => !isDone(t)).length, inx = incMissingWeek();
   const badge = k => k==='list' && pend ? `<span class="badge">${pend}</span>` : k==='missions' && hl ? `<span class="badge blue">🎯${hl}</span>`
     : k==='sortie' && sx ? `<span class="badge">${sx}</span>` : k==='kuva' && kx ? `<span class="badge">${kx}</span>` : k==='index' && ix ? `<span class="badge blue">● ${ix}</span>` : k==='fav' && fx ? `<span class="badge">${fx}</span>` : k==='incarnon' && inx ? `<span class="badge blue">● ${inx}</span>` : '';
-  document.getElementById('tabs').innerHTML = TABS.map(([k,l]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}">${l}${badge(k)}</button>`).join('');
-  document.getElementById('tabSel').innerHTML = opts(TABS.map(([k,l]) => [k, k==='list' && pend ? `${l} (${pend} to do)` : k==='missions' && hl ? `${l} (${hl} highlighted)`
-    : k==='sortie' && sx ? `${l} (${sx} to do)` : k==='kuva' && kx ? `${l} (${kx} vendors to visit)` : k==='index' && ix ? `${l} (${ix} tracked live)` : k==='fav' && fx ? `${l} (${fx} to do)` : k==='incarnon' && inx ? `${l} (${inx} new this week)` : l]), S.tab);
+  navRender(badge);
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
-    : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : settingsView();
+    : S.tab === 'market' ? marketView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
+  if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => g.dataset.sort = 'cards:' + S.tab);
+  v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
+  applySort(v);
   if (aid){ const n = document.getElementById(aid); if (n && n !== a){ n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   updateNet();
 }
@@ -1717,7 +1955,7 @@ function checklistView(){
     const shown = list.filter(t => f.status === 'all' || (f.status === 'done') === isDone(t));
     const rt = f.by === 'reset' && (k === 'daily' || k === 'weekly') ? k : null;
     const right = `<span class="cnt">${done}/${list.length}${rt ? ` · resets in <span data-exp="${nextReset(rt)}">${fmt(nextReset(rt)-Date.now())}</span>` : ''}</span>`;
-    const body = shown.map(taskHTML).join('') || `<div class="empty">${f.status==='todo' ? 'All done! 🎉' : 'Nothing here'}</div>`;
+    const body = shown.length ? `<div data-sort="tasks">${shown.map(t => taskHTML(t)).join('')}</div>` : `<div class="empty">${f.status==='todo' ? 'All done! 🎉' : 'Nothing here'}</div>`;
     const c = card('l_'+f.by+'_'+k, title, right, body);
     // progress bar right under the title, visible even when collapsed
     return c.replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${done/list.length*100}%"></i></div>`);
@@ -1801,6 +2039,13 @@ document.addEventListener('click', e => {
   if (!g('details.dd')) document.querySelectorAll('details.dd[open]').forEach(d => d.open = false);
   let el;
   if ((el = g('[data-tab]'))) { S.tab = el.dataset.tab; openDD = null; save(); render(); return; }
+  if ((el = g('[data-grp]'))) { const gr = NAV_GROUPS.find(x => x.id === el.dataset.grp), last = S.lastTab[gr.id];
+    S.tab = gr.tabs.includes(last) ? last : groupTabs(gr)[0]; openDD = null; save(); render(); window.scrollTo({top:0}); return; }
+  if ((el = g('[data-theme]'))) { setUI({theme:el.dataset.theme, c:{}}); return; }
+  if ((el = g('[data-uiset]'))) { const [k, v] = el.dataset.uiset.split('|'); setUI({[k]:v}); return; }
+  if (e.target.closest('#uiAdv')) { setUI({adv:!S.ui.adv}); return; }
+  if (e.target.id === 'uiReset') { if (confirm('Reset theme, colors, font and sizes to the default look?')) { S.ui = {...UI_DEFAULT, c:{}}; applyUI(); save(); render(); } return; }
+  if (e.target.id === 'ordReset') { remember('Reset all orders'); S.ord = {}; save(); render(); return; }
   if ((el = g('[data-coll]'))) { const k = el.dataset.coll; if (S.collapsed[k]) delete S.collapsed[k]; else S.collapsed[k] = 1; save(); render(); return; }
   if ((el = g('[data-collall]'))) {
     const keys = el.dataset.collall === 'missions' ? MISSION_SECTIONS : WORLD_SECTIONS.map(([k]) => 'w_'+k), allC = keys.every(k => S.collapsed[k]);
@@ -1897,6 +2142,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'mkq') setMk('q', e.target.value);
   if (e.target.id === 'lwq'){ S.wp.lwQ = e.target.value; save(); render(); }
   if (e.target.id === 'incq'){ S.wp.incQ = e.target.value; save(); render(); }
+  if (e.target.dataset.uic){ S.ui.c = {...S.ui.c, [e.target.dataset.uic]:e.target.value}; applyUI(); save(); }
+  if (e.target.dataset.ui && e.target.type === 'range'){ S.ui[e.target.dataset.ui] = +e.target.value; applyUI(); save(); }
   if (e.target.id === 'ephq'){ S.wp.ephQ = e.target.value; save(); render(); }
   if (e.target.id === 'aeq'){ S.wp.aeQ = e.target.value; save(); render(); }
   if (e.target.id === 'mkadd'){ const v = e.target.value.trim().toLowerCase(), n = v && mkMemo?.names.find(x => x.toLowerCase() === v);
@@ -1904,11 +2151,12 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'tabSel'){ S.tab = t.value; save(); render(); return; }
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
   if (t.dataset.wp) { S.wp[t.dataset.wp] = t.value; save(); render(); return; }
+  if (t.dataset.uic || (t.dataset.ui && t.type === 'range')){ render(); return; }
+  if (t.dataset.ui){ setUI({[t.dataset.ui]:t.value}); return; }
   if (t.dataset.eph){ const n = t.dataset.eph; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n} Ephemera`); if (t.checked) S.eph[n] = Date.now(); else delete S.eph[n]; save(); render(); return; }
   if (t.dataset.inc){ const n = t.dataset.inc; remember(`${t.checked ? 'Owned' : 'Not owned'}: ${n}`); if (t.checked) S.inc[n] = Date.now(); else delete S.inc[n]; save(); render(); return; }
   if (t.dataset.lwo){ setLw(t.dataset.lwo, {o:t.checked ? 1 : 0}, `${t.checked ? 'Owned' : 'Not owned'}: ${t.dataset.lwo}`); return; }
@@ -2007,25 +2255,6 @@ document.addEventListener('keydown', e => {
   // Ctrl+Z = Undo (but not while typing in a text field)
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest?.('input, textarea, select')){ e.preventDefault(); undo(); }
 });
-// Drag & drop to reorder Kuva vendors
-let dragKid = null;
-document.addEventListener('dragstart', e => { const r = e.target.closest?.('.krow[data-kid]'); if (!r) return; dragKid = r.dataset.kid; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
-document.addEventListener('dragend', () => { dragKid = null; document.querySelectorAll('.krow.dragging, .krow.dropbefore, .krow.dropafter').forEach(r => r.classList.remove('dragging','dropbefore','dropafter')); });
-document.addEventListener('dragover', e => {
-  const r = e.target.closest?.('.krow[data-kid]'); if (!dragKid || !r) return;
-  e.preventDefault(); const after = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2;
-  document.querySelectorAll('.krow.dropbefore, .krow.dropafter').forEach(x => x.classList.remove('dropbefore','dropafter'));
-  r.classList.add(after ? 'dropafter' : 'dropbefore');
-});
-document.addEventListener('drop', e => {
-  const r = e.target.closest?.('.krow[data-kid]'); if (!dragKid || !r) return;
-  e.preventDefault(); const after = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2;
-  const ids = kuvaVisible().map(v => v.id), target = r.dataset.kid;
-  let before = after ? (ids[ids.indexOf(target) + 1] ?? null) : target;
-  if (before === dragKid) return;
-  moveKuva(dragKid, 0, before);
-});
-
 /* ================== UPDATES ================== */
 let updState = '', latestVer = '';
 const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);
@@ -2054,7 +2283,7 @@ async function applyUpdate(){
   location.reload();
 }
 
-render(); tick(); fetchWS(); loadArb(); checkUpdate(false);
+applyUI(); render(); tick(); fetchWS(); loadArb(); checkUpdate(false);
 setInterval(tick, 1000);
 setInterval(() => { fetchWS(); loadArb(); }, 60e3);
 setInterval(() => checkUpdate(false), 3 * H);

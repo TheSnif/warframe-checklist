@@ -1,5 +1,5 @@
 // Service worker: app shell works offline; live API falls back to the last saved response.
-const VERSION = 'wfchk-v17';
+const VERSION = 'wfchk-v18';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'];
@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'wfchk-api').map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'wfchk-api' && k !== 'wfchk-fonts').map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -29,6 +29,18 @@ self.addEventListener('fetch', e => {
       if (res.ok) { const copy = res.clone(); caches.open('wfchk-api').then(c => c.put(req.url, copy)); }
       return res;
     }).catch(() => caches.match(req.url).then(r => r || Response.error())));
+    return;
+  }
+
+  // Google Fonts (only when a custom font is chosen): cache first, they never change
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open('wfchk-fonts').then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+      return res;
+    }));
     return;
   }
 
