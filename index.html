@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.17.0">
+<meta name="app-version" content="1.17.1">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -490,7 +490,10 @@ const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:fals
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
-  s.f = {...F_DEFAULT, ...(o.f||{})}; s.wf = {...WF_DEFAULT, ...(o.wf||{})}; s.ix = {...IX_DEFAULT, ...(o.ix||{})}; s.mk = {...MK_DEFAULT, ...(o.mk||{})}; s.farm = {...FARM_DEFAULT, ...(o.farm||{})}; s.wp = {...WP_DEFAULT, ...(o.wp||{})}; s.ui = {...UI_DEFAULT, ...(o.ui||{}), c:{...(o.ui?.c||{})}}; s.hl = {...HL_DEFAULT, ...(o.hl||{}), off:{...(o.hl?.off||{})}};
+  // a damaged backup must not break the app: every list / map keeps its type
+  const isMap = x => x && typeof x === 'object' && !Array.isArray(x);
+  for (const k in def) if (Array.isArray(def[k]) ? !Array.isArray(s[k]) : isMap(def[k]) ? !isMap(s[k]) : typeof s[k] !== typeof def[k]) s[k] = structuredClone(def[k]);
+  s.f = {...F_DEFAULT, ...s.f}; s.wf = {...WF_DEFAULT, ...s.wf}; s.ix = {...IX_DEFAULT, ...s.ix}; s.mk = {...MK_DEFAULT, ...s.mk}; s.farm = {...FARM_DEFAULT, ...s.farm}; s.wp = {...WP_DEFAULT, ...s.wp}; s.ui = {...UI_DEFAULT, ...s.ui, c:isMap(s.ui.c) ? {...s.ui.c} : {}}; s.hl = {...HL_DEFAULT, ...s.hl, off:isMap(s.hl.off) ? {...s.hl.off} : {}};
   if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
 }
@@ -2376,7 +2379,7 @@ document.addEventListener('change', e => {
   if (t.id === 'kw'){ S.keywords = t.value.split(',').map(s=>s.trim()).filter(Boolean); save(); }
   if (t.id === 'plat'){ S.platform = t.value; save(); WS = null; fetchWS(); }
   if (t.id === 'impFile' && t.files[0]){
-    t.files[0].text().then(txt => { try { S = normalize(JSON.parse(txt)); save(); render(); alert('Backup imported'); } catch { alert('Invalid file'); } });
+    t.files[0].text().then(txt => { try { const d = JSON.parse(txt); if (!d || typeof d !== 'object' || Array.isArray(d) || !('checked' in d)) throw 0; S = normalize(d); save(); render(); alert('Backup imported'); } catch { alert('Invalid file'); } });
   }
 });
 
