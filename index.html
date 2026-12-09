@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.17.1">
+<meta name="app-version" content="1.18.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
-if (!/[?&]pc/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
+if (!/[?&]pc\b/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
   location.replace('mobile.html' + location.search + location.hash);
 </script>
 <meta name="description" content="CheckFrame – daily and weekly Warframe checklist with live world state and timers">
@@ -349,6 +349,7 @@ const DEFAULT_TASKS = [
   {id:'d_solaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Solaris United / Vox Solaris', desc:'Fortuna – Bounties and turn-ins'},
   {id:'d_entrati', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Entrati / Necraloid', desc:'Deimos – Bounties and Isolation Vaults'},
   {id:'d_holdfasts',cat:'daily', grp:'progress', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
+  {id:'d_tau',     cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Fornax Alliance / Cleaving Glaive', desc:'Tau System – Fornax and Perita bounties, Portau Cards at Garvon (Lastbloom Lounge)'},
   {id:'d_simaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
   {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
   {id:'d_marie',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Marie (La Cathédrale) – daily shop', desc:'Sanctum Anatomica, after The Old Peace: Tektolyst Artifact mods and arcanes, Perita and Descendia resource bundles'},
@@ -452,7 +453,8 @@ const FREE_EPH = [
     ['Shard Bane', 'Chipper, Kahl\'s Garrison – 45 Stock, rank 5 Home'], ['Rizoma', 'Nightcap, Fortuna – 150 Fergolyte, rank 5 Steward'],
     ['Tenebrous', 'Little Duck, Fortuna – 15 Anomaly Shards (Sentient Anomaly, Veil Proxima)'],
     ['Seonang', 'Cephalon Melica, Yuvan Peak or Chrysalith – 500 Entropic Kuva'],
-    ['Syndir', 'Pontis Tower – 100 Emerald Talent'], ['Viserakta', 'Pontis Tower – 100 Crimson Talent']]],
+    ['Syndir', 'Pontis Tower – 100 Emerald Talent'], ['Viserakta', 'Pontis Tower – 100 Crimson Talent'],
+    ['Verdant', 'The Cleaving Glaive, Perita (Tau System) – Syndicate offering, new in Update 45']]],
   ['aya', 'Varzia – Aya', 'Aya drops from relics and missions (not Regal Aya).', [['Kudzon', '10 Aya'], ['Opula', '10 Aya']]],
   ['nw', 'Nightwave – when the season returns', 'Rank rewards of past seasons; they come back when DE reruns them.', [
     ['Eidolon', 'Intermission I / II rank 15, Nora\'s Mix Vol. 5 rank 17'],
@@ -474,8 +476,9 @@ const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const FARM_DEFAULT = {q:'', tier:'all', avail:'farm', ref:'Radiant', squad:'4', vol:'2', crack:'3', sort:'hour'};
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
-  'Void Armageddon','Void Cascade','Void Flood','Volatile'];
-const FACTIONS = ['Grineer','Corpus','Infested','Orokin','The Murmur','Crossfire'];
+  'Void Armageddon','Void Cascade','Void Flood','Volatile',
+  'Assault','Convoy Defense','Engineer Defense','Harvest','Mayhem','Racket'];   // the last ones arrived with Update 45: Tau
+const FACTIONS = ['Grineer','Corpus','Infested','Orokin','The Murmur','Crossfire','Tau'];
 const KINDS = {any:'Any kind', fissure:'Void Fissures', alert:'Alerts', arbitration:'Arbitrations', invasion:'Invasions'};
 const MODES = {any:'Any mode', normal:'Normal', sp:'Steel Path', storm:'Void Storm (Railjack)'};
 const HL_COLORS = {gold:'#f0d78c', green:'#4fbf7f', blue:'#5aa9e0', red:'#e05a5a', purple:'#b48cf0'};
@@ -821,8 +824,17 @@ async function fetchWS(){
     try { WS = fromTennoTools(await getJSON(`https://api.tenno.tools/worldstate/${S.platform}`)); wsSrc = 'tenno.tools'; }
     catch { wsErr = e.message; render(); return; }
   }
-  wsErr = null; wsTime = Date.now(); lnMemo = null;
+  wsErr = null; wsTime = Date.now(); lnMemo = null; tidyWS(WS);
   checkAlertNotifs(); render();
+}
+// Since Update 45 the public API still sends raw Tau names ("TauNode156", "Convoy_defense"): make them readable
+const tidyType = t => /_|^[a-z]/.test(t || '') ? String(t).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : t;
+const tidyNode = n => { const m = String(n || '').match(/^TauNode(\d+)$/); return m ? `Node ${m[1]} (Tau)` : n; };
+function tidyWS(ws){
+  const fix = o => { if (!o) return; if (o.node) o.node = tidyNode(o.node); if (o.missionType) o.missionType = tidyType(o.missionType); if (o.type) o.type = tidyType(o.type);
+    if (/^TauNode\d+$/.test(o.enemy || '')) o.enemy = 'Tau'; if (/^TauNode\d+$/.test(o.faction || '')) o.faction = 'Tau'; };
+  (ws?.fissures || []).forEach(fix); (ws?.alerts || []).forEach(a => fix(a.mission)); (ws?.invasions || []).forEach(fix);
+  fix(ws?.arbitration); (ws?.sortie?.variants || []).forEach(fix); (ws?.archonHunt?.missions || []).forEach(fix);
 }
 const ttIso = t => new Date(t * 1000).toISOString();
 const ttNode = loc => { const m = String(loc || '').match(/^(.+?)\/(.+)$/); return m ? `${m[2]} (${m[1]})` : String(loc || ''); };
