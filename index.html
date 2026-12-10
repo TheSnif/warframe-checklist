@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.19.0">
+<meta name="app-version" content="1.20.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc\b/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -59,6 +59,18 @@ nav.tabs button.on{color:var(--gold2);border-color:var(--gold);background:var(--
 body.ic-off .tile,body.ic-tabs .card .tile{display:none}
 .shell{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:212px minmax(0,1fr)}
 #side{position:sticky;top:var(--hh);align-self:start;max-height:calc(100vh - var(--hh));overflow:auto;padding:14px 4px 14px 16px;display:flex;flex-direction:column}
+/* Origin / Tau system switch */
+.sysbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 4px 12px 0}
+.sysbar button{position:relative;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:7px 8px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px}
+.sysbar button span{display:flex;flex-direction:column;line-height:1.15;flex:1;min-width:0}
+.sysbar button small{font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.1em;opacity:.75}
+.sysbar button i{font-style:normal;font-size:11px;font-weight:600;background:var(--panel2);border-radius:9px;padding:1px 6px;color:var(--text)}
+.sysbar button:hover{color:var(--text)}
+.sysbar button.on{color:var(--gold2);background:var(--tint);border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.sysbar button[data-sys=tau].on{color:#f3c98b;background:color-mix(in srgb,#e08a3c 16%,transparent);border-color:color-mix(in srgb,#e08a3c 60%,transparent)}
+#subnav .sysbar{display:flex;margin:0 6px 0 0;flex:none}
+#subnav .sysbar button{padding:4px 9px;border-radius:18px}
+#subnav .sysbar small{display:none}
 #side .gh{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:12px 8px 4px}
 #side .gh:first-child{margin-top:0}
 .ni{width:100%;background:none;border:1px solid transparent;color:var(--muted);text-align:left;padding:5px 6px;border-radius:8px;font:inherit;font-size:14px;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -387,7 +399,8 @@ const DEFAULT_TASKS = [
   {id:'d_solaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Solaris United / Vox Solaris', desc:'Fortuna – Bounties and turn-ins'},
   {id:'d_entrati', cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Entrati / Necraloid', desc:'Deimos – Bounties and Isolation Vaults'},
   {id:'d_holdfasts',cat:'daily', grp:'progress', reset:'daily',  name:'Standing Holdfasts / Cavia / The Hex', desc:'Zariman, Sanctum Anatomica, Höllvania'},
-  {id:'d_tau',     cat:'daily',  grp:'progress', reset:'daily',  name:'Standing Fornax Alliance / Cleaving Glaive', desc:'Tau System – Fornax and Perita bounties, Portau Cards at Garvon (Lastbloom Lounge)'},
+  {id:'d_tau',     cat:'daily',  grp:'progress', reset:'daily',  sys:'tau', name:'Standing Fornax Alliance / Cleaving Glaive', desc:'Fornax bounties (Larynde, Ikkilyst, Elder Rustgarden) and Portau Cards · Perita: Rare Specimens to Catulast'},
+  {id:'d_garvon',  cat:'daily',  grp:'vendors',  reset:'daily',  sys:'tau', name:'Garvon (Lastbloom Lounge) – Portau Cards', desc:'Trade Fornax resources for Fornax Alliance Portau Cards (each card once per store rotation), then turn the cards in for Standing'},
   {id:'d_simaris', cat:'daily',  grp:'progress', reset:'daily',  name:'Simaris target', desc:'Daily Sanctuary scan'},
   {id:'d_sp',      cat:'daily',  grp:'missions', reset:'daily',  name:'Steel Path Incursions', desc:'Daily Steel Essence'},
   {id:'d_marie',   cat:'daily',  grp:'vendors',  reset:'daily',  name:'Marie (La Cathédrale) – daily shop', desc:'Sanctum Anatomica, after The Old Peace: Tektolyst Artifact mods and arcanes, Perita and Descendia resource bundles'},
@@ -413,9 +426,22 @@ const DEFAULT_TASKS = [
   {id:'w_bird3',   cat:'weekly', grp:'vendors',  reset:'weekly', name:'Bird 3 – Archon Shard', desc:'Weekly shard in the Sanctum'},
   {id:'w_acrithisw',cat:'weekly',grp:'vendors',  reset:'weekly', name:'Acrithis (Duviri) – weekly offers', desc:'Weekly rotation in the Dormizone (Kuva: see Kuva tab)'},
   {id:'w_nightcap',cat:'weekly', grp:'vendors',  reset:'weekly', name:'Nightcap (Fortuna) – weekly wares', desc:'Ayatan Chattraka Sculpture (1/week), Vapor Specters (7/week) for Fergolyte'},
+  {id:'w_catulast',cat:'weekly', grp:'vendors',  reset:'weekly', sys:'tau', name:'Catulast (World-Seeder Oasis) – weekly Aya', desc:'Perita: 5 + 10 + 15 Aya for 450 Distilled Lashali, each bundle once per week'},
   // --- Events / rotating vendors
   {id:'e_varzia',  cat:'event',  grp:'vendors',  reset:'weekly', name:'Varzia – Prime Resurgence', desc:'Check the available Primes'},
+  // --- Tau System standing vendors (no stock reset: a weekly reminder to spend Standing)
+  {id:'e_takka',   cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Takkatamma (Lastbloom Lounge) – Fornax Alliance offerings', desc:'Brysko blueprints and Honoria for Fornax Alliance Standing'},
+  {id:'e_vyathan', cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Vyathan (Manifold 90-BF) – Fornax Alliance offerings', desc:'Dabormu, Rain & Shine and Vondar blueprints, Clocked In Honoria for Standing'},
+  {id:'e_rust',    cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Elder Rustgarden vendor – arcanes and Chips shop', desc:'Secondary Dauntless, Shotgun Chipflip, Melee Scourge, Arcane Transposition for Standing · sigils, Plat Flip emote, decorations and Captura for Chips'},
+  {id:'e_neressh', cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Chief Neressh (World-Seeder Oasis) – Clan Treasures', desc:'Cleaving Glaive Standing: Dazannah weapon skins, Kaithe cosmetics, syandanas, Verdant Ephemera, Sclera Tint Eyedrops'},
+  {id:'e_catulast',cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Catulast (World-Seeder Oasis) – arcanes and relics', desc:'Cleaving Glaive Standing: Perita arcanes (Arcane Excision, Glacier, Rapport, Primary Darkshot…) and Prime Legends relics'},
+  {id:'e_natah',   cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Natahgasa – Tau wares', desc:'Kuva and other evergreen items for Fornax and Perita resources · needs Fornax Alliance rank 5 (Blockbuster)'},
 ];
+// Origin System / Tau System switch: tasks carry sys:'tau', live missions are Tau when their node or faction says so
+const SYSTEMS = {origin:'Origin System', tau:'Tau System'};
+const taskSys = t => t.sys === 'tau' ? 'tau' : 'origin';
+const isTau = o => /\(Tau\)$|\b(Fornax|Perita|Natahgasa)\b/.test(o?.node || '') || o?.enemy === 'Tau' || o?.faction === 'Tau';
+const sysOk = o => isTau(o) === (S.sys === 'tau');
 const CATS = {daily:'Daily', weekly:'Weekly', event:'Events & vendors', custom:'Personal'};
 const GROUPS = {missions:'Missions', progress:'Standing & progress', vendors:'Vendors', routine:'Routine', personal:'Personal'};
 const RESET_LABEL = {daily:'00:00 UTC', sortie:'16:00 UTC', weekly:'Monday', baro:'each Baro', manual:'manual', hours:'timed'};
@@ -529,7 +555,7 @@ document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, lastTab:{}, ui:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, sys:'origin', lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
@@ -537,6 +563,7 @@ function normalize(o){
   const isMap = x => x && typeof x === 'object' && !Array.isArray(x);
   for (const k in def) if (Array.isArray(def[k]) ? !Array.isArray(s[k]) : isMap(def[k]) ? !isMap(s[k]) : typeof s[k] !== typeof def[k]) s[k] = structuredClone(def[k]);
   s.f = {...F_DEFAULT, ...s.f}; s.wf = {...WF_DEFAULT, ...s.wf}; s.ix = {...IX_DEFAULT, ...s.ix}; s.mk = {...MK_DEFAULT, ...s.mk}; s.farm = {...FARM_DEFAULT, ...s.farm}; s.wp = {...WP_DEFAULT, ...s.wp}; s.ui = {...UI_DEFAULT, ...s.ui, c:isMap(s.ui.c) ? {...s.ui.c} : {}}; s.hl = {...HL_DEFAULT, ...s.hl, off:isMap(s.hl.off) ? {...s.hl.off} : {}};
+  s.sys = s.sys === 'tau' ? 'tau' : 'origin';
   s.calc = {...CALC_DEFAULT, ...s.calc}; for (const k of ['buffs','deb','cond','b']) if (!isMap(s.calc[k])) s.calc[k] = {}; for (const k of ['wfa','shards']) if (!Array.isArray(s.calc[k])) s.calc[k] = [];
   if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','calc','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
@@ -634,7 +661,7 @@ const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[
 const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
   return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
 // card title icons, by card key
-const CARD_ICONS = [[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+const CARD_ICONS = [[/^tau_info$/,'globe'],[/^tau_/,'store'],[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
   [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
   [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
   [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
@@ -682,10 +709,13 @@ function applyUI(){
 // Navigation: sidebar on wide screens, group bar + group tabs on phones
 function navRender(badge){
   const g0 = groupOf(S.tab); S.lastTab[g0.id] = S.tab;
-  document.getElementById('side').innerHTML = NAV_GROUPS.map(g => `<div class="gh">${g.l}</div><div data-sort="tabs:${g.id}">${groupTabs(g).map(k =>
+  const sysbar = `<div class="sysbar" role="tablist" aria-label="Star system">${Object.entries(SYSTEMS).map(([k, l]) => { const n = pendingCount(k);
+    return `<button role="tab" class="${S.sys === k ? 'on' : ''}" data-sys="${k}" aria-selected="${S.sys === k}" title="${l}: Checklist, Favorites, Missions and World"><span>${l.replace(' System', '')}<small>System</small></span>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div>`;
+  document.body.classList.toggle('sys-tau', S.sys === 'tau');
+  document.getElementById('side').innerHTML = sysbar + NAV_GROUPS.map(g => `<div class="gh">${g.l}</div><div data-sort="tabs:${g.id}">${groupTabs(g).map(k =>
     `<button class="ni ${S.tab === k ? 'on' : ''}" data-tab="${k}" data-sid="${k}" title="${esc(TAB_LABEL[k])}">${GRIP}${tile(TAB_ICON[k], g.c)}<span class="nl">${esc(TAB_LABEL[k])}</span>${badge(k)}</button>`).join('')}</div>`).join('');
   document.getElementById('bottombar').innerHTML = NAV_GROUPS.map(g => `<button class="${g === g0 ? 'on' : ''}" data-grp="${g.id}">${tile(g.i, g.c)}<span>${g.l}</span>${g.tabs.some(k => badge(k)) ? '<i class="dot"></i>' : ''}</button>`).join('');
-  document.getElementById('subnav').innerHTML = groupTabs(g0).map(k => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${tile(TAB_ICON[k], g0.c)}${esc(TAB_LABEL[k])}${badge(k)}</button>`).join('');
+  document.getElementById('subnav').innerHTML = sysbar + groupTabs(g0).map(k => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${tile(TAB_ICON[k], g0.c)}${esc(TAB_LABEL[k])}${badge(k)}</button>`).join('');
   document.getElementById('view').style.setProperty('--gc', g0.c);
 }
 new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
@@ -844,12 +874,12 @@ function taskHTML(t, showCat){
 }
 function filteredTasks(){
   const f = S.f, q = f.q.trim().toLowerCase();
-  return allTasks().filter(t => !S.hidden[t.id]
+  return allTasks().filter(t => !S.hidden[t.id] && taskSys(t) === S.sys
     && (f.reset === 'all' || t.cat === f.reset)
     && (f.group === 'all' || t.grp === f.group)
     && (!q || (t.name+' '+(t.desc||'')).toLowerCase().includes(q)));
 }
-const pendingCount = () => allTasks().filter(t => !S.hidden[t.id] && !isDone(t)).length;
+const pendingCount = (sys = S.sys) => allTasks().filter(t => !S.hidden[t.id] && taskSys(t) === sys && !isDone(t)).length;
 
 /* ================== WORLD (API) ================== */
 // Main source: api.warframestat.us. When it is down, the backup api.tenno.tools is used and converted to the same shape.
@@ -2202,7 +2232,35 @@ function toggleStep(taskId, objId, i, n){
   save(); render();
 }
 
+// Tau System hubs and who sells what (wiki: Update 45: Tau, Fornax Alliance, Cleaving Glaive, Reset)
+const TAU_HUBS = [
+  ['lastbloom', 'Lastbloom Lounge', 'Fornax · New Caradosi', [
+    ['Larynde', 'Fornax Bounties'], ['Takkatamma', 'Brysko blueprints, Honoria – Fornax Alliance Standing'],
+    ['Garvon', 'Fornax resources → Portau Cards (once per store rotation); turn cards in for Standing'],
+    ['Urxon (Fonties)', 'Fornax Alliance rank-up, The Fornax Informer (rank 3), The Fornax Ante'], ['Portau', 'Card game, wagers in Chips']]],
+  ['manifold', 'Manifold 90-BF', 'Fornax · Industrial Plantux', [
+    ['Ikkilyst', 'Fornax Bounties'], ['Vyathan', 'Dabormu, Rain & Shine, Vondar blueprints, Clocked In Honoria – Standing'], ['Plix (Fonties)', 'Rank-up, Informer, Ante']]],
+  ['rust', 'Elder Rustgarden', 'Fornax · Slum Locorda', [
+    ['Mantanimax / Helamek', 'Bounties and the hub vendor'], ['Vendor – Standing', 'Secondary Dauntless, Shotgun Chipflip, Melee Scourge, Arcane Transposition'],
+    ['Vendor – Chips', 'Fornax Alliance sigils, Plat Flip emote, 55+ decorations, Captura scenes'], ['Plax (Fonties)', 'Rank-up, Informer, Ante']]],
+  ['oasis', 'World-Seeder Oasis', 'Perita (after the Perita Exterminate)', [
+    ['Chief Neressh', 'Cleaving Glaive rank-up, Clan Treasures: Dazannah skins, Kaithe cosmetics, syandanas, Verdant Ephemera'],
+    ['Catulast', 'Rare Specimens → Standing · Perita arcanes, Prime Legends relics · weekly 5 / 10 / 15 Aya for Distilled Lashali']]],
+  ['natah', 'Natahgasa', 'Tau System · Fornax Alliance rank 5', [
+    ['Natahgasa', 'Kuva and other evergreen items for Fornax and Perita resources']]]];
+function tauWorldView(){
+  const fis = liveFissures().filter(isTau);
+  const hubs = TAU_HUBS.map(([k, n, where, list]) => card('tau_' + k, n, `<span class="cnt">${esc(where)}</span>`,
+    list.map(([who, what]) => `<div class="row"><span><b>${esc(who)}</b><span class="sub" style="display:block">${esc(what)}</span></span></div>`).join('')));
+  const info = card('tau_info', 'Tau System', fis.length ? `<span class="cnt">${fis.length} fissures now</span>` : '',
+    [['Currencies', 'Chips (missions, Ringway) · Bits = your Credits'], ['Enemy level', '70–75 · Steel Path 170–175'],
+      ['Fornax Alliance Standing', 'Bounties, Portau Cards'], ['Cleaving Glaive Standing', 'Rare Specimens from Perita missions']]
+      .map(([k, v]) => `<div class="row"><span><b>${k}</b><span class="sub" style="display:block">${v}</span></span></div>`).join('') + `
+    <div class="acts" style="margin-top:8px"><button class="btn sm" data-tab="missions">Tau fissures</button><button class="btn sm" data-tab="list">Tau checklist</button></div>`);
+  return `<div class="grid">${info}${hubs.join('')}</div><div class="status" style="margin-top:10px">Vendor stock and timers of the Tau System are not in the public world-state yet: this is a guide from the official wiki. Daily and weekly reminders are in the Checklist.</div>`;
+}
 function worldView(){
+  if (S.sys === 'tau') return tauWorldView();
   const secMenu = WORLD_SECTIONS.map(([k,l]) => `<label class="chk"><input type="checkbox" data-wsec="${k}" ${S.worldHide[k]?'':'checked'}> ${l}</label>`).join('')
     + `<hr><div class="acts"><button class="btn sm" data-wsecall="1">Show all</button><button class="btn sm" data-wsecall="0">Hide all</button></div>`;
   const hiddenN = WORLD_SECTIONS.filter(([k]) => S.worldHide[k]).length;
@@ -2293,8 +2351,8 @@ const liveFissures = () => (WS?.fissures||[]).filter(f => until(f.expiry) > 0);
 const liveAlerts = () => (WS?.alerts||[]).filter(a => until(a.expiry) > 0);
 const liveInvasions = () => (WS?.invasions||[]).filter(i => !i.completed);
 const liveArbs = () => [arbNow(), arbNext(1)[0]].filter(Boolean);   // current + the next one
-const hlCount = () => [...liveFissures().map(asItem.fissure), ...liveAlerts().map(asItem.alert), ...liveInvasions().map(asItem.invasion),
-  ...liveArbs().map(asItem.arbitration)].filter(it => rulesFor(it).length).length;
+const hlCount = () => [...liveFissures().filter(sysOk).map(asItem.fissure), ...liveAlerts().filter(a => sysOk(a.mission)).map(asItem.alert),
+  ...liveInvasions().filter(sysOk).map(asItem.invasion), ...liveArbs().filter(sysOk).map(asItem.arbitration)].filter(it => rulesFor(it).length).length;
 const byHl = kind => (a, b) => (rulesFor(asItem[kind](b)).length > 0) - (rulesFor(asItem[kind](a)).length > 0);
 
 function rulesCard(){
@@ -2333,7 +2391,7 @@ function missionsView(){
   const keepHl = kind => x => !onlyHl || rulesFor(asItem[kind](x)).length;
 
   // Fissures
-  const allF = liveFissures();
+  const allF = liveFissures().filter(sysOk), tau = S.sys === 'tau';
   const types = [...new Set(allF.map(f => f.missionType))].sort();
   const fi = allF.filter(f => (w.tier==='all' || f.tier===w.tier)
       && (w.mode==='all' || (w.mode==='sp' ? f.isHard : w.mode==='storm' ? f.isStorm : !f.isHard && !f.isStorm))
@@ -2343,14 +2401,14 @@ function missionsView(){
   const fRow = f => mRow(asItem.fissure(f),
     `<span><span class="tag ${f.isHard?'bad':f.isStorm?'blue':''}">${f.isHard?'SP':f.isStorm?'Storm':'N'}</span> <b>${esc(f.tier)}</b> · ${esc(f.missionType)} <span class="muted">– ${esc(f.node)} · ${esc(f.enemy)}</span></span>`, cd(f.expiry));
   const fCard = card('m_fissures', 'Void Fissures', `<span class="cnt">${fi.length}/${allF.length}</span>`,
-    `<div class="subfilters">
+    `${tau && !allF.length ? '<div class="status" style="margin-bottom:6px">No Tau fissures right now.</div>' : ''}<div class="subfilters">
       <select data-wf="tier">${opts([['all','All tiers'], ...TIERS.map(t=>[t,t])], w.tier)}</select>
       <select data-wf="mode">${opts([['all','All modes'],['normal','Normal'],['sp','Steel Path'],['storm','Void Storm']], w.mode)}</select>
       <select data-wf="mtype">${opts([['all','All mission types'], ...types.map(t=>[t,t])], w.mtype)}</select>
     </div>${fi.map(fRow).join('') || '<div class="empty">No fissures match these filters</div>'}`);
 
   // Alerts
-  const al = liveAlerts().filter(a => !w.kwOnly || matchKw(rwStr(a.mission?.reward))).filter(keepHl('alert')).sort(byHl('alert'));
+  const al = liveAlerts().filter(a => sysOk(a.mission)).filter(a => !w.kwOnly || matchKw(rwStr(a.mission?.reward))).filter(keepHl('alert')).sort(byHl('alert'));
   // tick an alert when it's done: it moves to "Done" (same tick as in Highlights, kept until the alert expires)
   const aDone = a => !!S.hlDone['a_'+a.id];
   const aRow = a => { const rw = rwStr(a.mission?.reward), m = a.mission || {}, d = aDone(a);
@@ -2364,13 +2422,15 @@ function missionsView(){
     + (alDone.length ? `<div class="ixsub" style="margin-top:12px">✓ Done · ${alDone.length}</div>${alDone.map(aRow).join('')}` : ''));
 
   // Invasions
-  const inv = liveInvasions().filter(i => !w.kwOnly || matchKw(invRw(i))).filter(keepHl('invasion')).sort(byHl('invasion'));
+  const inv = liveInvasions().filter(sysOk).filter(i => !w.kwOnly || matchKw(invRw(i))).filter(keepHl('invasion')).sort(byHl('invasion'));
   const iCard = card('m_invasions', 'Invasions', `<span class="cnt">${inv.length}</span>`,
     inv.map(i => { const rw = invRw(i); return mRow(asItem.invasion(i),
       `<span>${esc(rw)}<br><span class="sub">${esc(i.node)} · ${esc(i.desc)}</span></span>`, Math.round(i.completion)+'%', matchKw(rw)?'hl':''); }).join('')
     || '<div class="empty">No invasions to show</div>');
 
   // Fissures and Alerts first, then Arbitration, Invasions, and the rules at the bottom
+  if (tau) return bar + `<div class="grid">${fCard}${al.length ? aCard : ''}${inv.length ? iCard : ''}${rulesCard()}</div>
+    <div class="status" style="margin-top:10px">Tau System: Void Fissures on Fornax and Perita. Alerts, invasions and Arbitrations are in the Origin System.</div>`;
   return bar + `<div class="grid">${fCard}${aCard}${arbCard()}${iCard}${rulesCard()}</div>`;
 }
 
@@ -2443,10 +2503,10 @@ function tFav(id){
   remember(`${on ? 'Removed' : 'Added'} “${t?.name}” ${on ? 'from' : 'to'} Favorites`);
   S.favT = on ? S.favT.filter(x => x !== id) : [...S.favT, id]; save(); render();
 }
-const favTasks = () => S.favT.map(id => allTasks().find(t => t.id === id)).filter(Boolean);
+const favTasks = () => S.favT.map(id => allTasks().find(t => t.id === id)).filter(t => t && taskSys(t) === S.sys);
 function favView(){
   const list = favTasks();
-  if (!list.length) return `<div class="grid"><div class="card wide empty">No favorites yet – press ☆ on any task in the Checklist to pin it here.</div></div>`;
+  if (!list.length) return `<div class="grid"><div class="card wide empty">No ${SYSTEMS[S.sys]} favorites yet – press ☆ on any task in the Checklist to pin it here.</div></div>`;
   const done = list.filter(isDone);
   const body = `<div data-sort="fav">${list.map(t => taskHTML(t, true)).join('')}</div>`;
   const c = card('fav', '★ Favorites', `<span class="cnt">${done.length}/${list.length}${done.length === list.length ? ' · all done 🎉' : ''}</span>`, body, 'wide');
@@ -2659,21 +2719,21 @@ function highlights(){
   let gone = 0;
   let fisMore = 0;
   if (WS){
-    liveAlerts().filter(a => matchKw(rwStr(a.mission?.reward))).forEach(a => add('alert', 'a_'+a.id, 'Alert: '+rwStr(a.mission.reward),
+    liveAlerts().filter(a => sysOk(a.mission) && matchKw(rwStr(a.mission?.reward))).forEach(a => add('alert', 'a_'+a.id, 'Alert: '+rwStr(a.mission.reward),
       `⚡ Alert: <b>${esc(rwStr(a.mission.reward))}</b> <span class="muted">– ${esc(a.mission.node)}</span>`, cd(a.expiry)));
-    liveAlerts().filter(a => !matchKw(rwStr(a.mission?.reward)) && rulesFor(asItem.alert(a)).length).forEach(a => add('alert', 'a_'+a.id, `Alert: ${a.mission?.type} – ${a.mission?.node}`,
+    liveAlerts().filter(a => sysOk(a.mission) && !matchKw(rwStr(a.mission?.reward)) && rulesFor(asItem.alert(a)).length).forEach(a => add('alert', 'a_'+a.id, `Alert: ${a.mission?.type} – ${a.mission?.node}`,
       `🎯 Alert: <b>${esc(a.mission?.type)}</b> <span class="muted">– ${esc(a.mission?.node)}</span>`, cd(a.expiry), ruleC(asItem.alert(a))));
-    liveInvasions().forEach(i => { const kw = matchKw(invRw(i)), rs = rulesFor(asItem.invasion(i)).length; if (!kw && !rs) return;
+    liveInvasions().filter(sysOk).forEach(i => { const kw = matchKw(invRw(i)), rs = rulesFor(asItem.invasion(i)).length; if (!kw && !rs) return;
       add('invasion', 'i_'+i.id, 'Invasion: '+invRw(i), `${kw ? '⚔️' : '🎯'} Invasion: <b>${esc(invRw(i))}</b> <span class="muted">– ${esc(i.node)}</span>`,
         Math.round(i.completion)+'%', kw ? '' : ruleC(asItem.invasion(i))); });
     let openF = 0;
-    liveFissures().filter(f => rulesFor(asItem.fissure(f)).length).forEach(f => {
+    liveFissures().filter(f => sysOk(f) && rulesFor(asItem.fissure(f)).length).forEach(f => {
       if (S.hlGone['f_'+f.id]) { gone++; return; }
       if (!S.hlDone['f_'+f.id] && ++openF > 5) { if (!S.hl.off.fissure) fisMore++; return; }
       add('fissure', 'f_'+f.id, `Fissure: ${f.tier} ${f.missionType} – ${f.node}`,
         `🎯 Fissure: <b>${esc(f.tier)} ${esc(f.missionType)}</b>${f.isHard?' <span class="tag bad">SP</span>':f.isStorm?' <span class="tag blue">Storm</span>':''} <span class="muted">– ${esc(f.node)}</span>`,
         cd(f.expiry), ruleC(asItem.fissure(f))); });
-    liveArbs().filter(e => rulesFor(asItem.arbitration(e)).length).forEach(e => { const soon = e.t*1000 > Date.now(), end = (soon ? e.t : e.t+3600)*1000;
+    liveArbs().filter(e => sysOk(e) && rulesFor(asItem.arbitration(e)).length).forEach(e => { const soon = e.t*1000 > Date.now(), end = (soon ? e.t : e.t+3600)*1000;
       add('arbitration', 'arb_'+e.t, `Arbitration: ${e.type} – ${e.node}`, `🎯 Arbitration${soon ? ' at '+hhmm(e.t) : ' now'}: <b>${esc(e.type)}</b> <span class="muted">– ${esc(e.node)}</span>`,
         `${soon ? 'in ' : 'ends in '}<span data-exp="${end}">${fmt(end - Date.now())}</span>`, ruleC(asItem.arbitration(e))); });
   }
@@ -2738,24 +2798,24 @@ function checklistView(){
       ${dd('filters', 'Filters' + (activeN ? ` (${activeN})` : ''), filterMenu, true)}
     </div>
     ${chips.length ? `<div class="chips">${chips.map(([k,l]) => `<span class="chip">${esc(l)}<button data-clear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
-    <div class="grid">${highlights()}${incWeekCard()}${vendorCard('eleanor')}${vendorCard('ergo')}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
+    <div class="grid">${highlights()}${S.sys === 'tau' ? '' : incWeekCard() + vendorCard('eleanor') + vendorCard('ergo')}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
 }
 
 function personalCard(){
   return card('custom', 'Personal tasks', `<span class="cnt">${S.custom.length}</span>`,
-    `${S.custom.map(t=>`<div class="row"><span>${esc(t.name)} <span class="tag">${GROUPS[t.grp||'personal']}</span> <span class="tag">${t.reset==='hours'?t.hours+'h':RESET_LABEL[t.reset]}</span></span><button class="x" data-delc="${t.id}">✕</button></div>`).join('') || '<div class="empty">Add your own tasks (e.g. "Lich: Requiem", "Kuva Siphon", "Dojo research")</div>'}
+    `${S.custom.map(t=>`<div class="row"><span>${esc(t.name)} <span class="tag">${GROUPS[t.grp||'personal']}</span> <span class="tag">${t.reset==='hours'?t.hours+'h':RESET_LABEL[t.reset]}</span>${t.sys === 'tau' ? ' <span class="tag">Tau</span>' : ''}</span><button class="x" data-delc="${t.id}">✕</button></div>`).join('') || '<div class="empty">Add your own tasks (e.g. "Lich: Requiem", "Kuva Siphon", "Dojo research")</div>'}
     <div class="form"><input type="text" id="cName" placeholder="Task name"><input type="text" id="cDesc" placeholder="Note (optional)"></div>
     <div class="form"><select id="cReset"><option value="daily">Daily reset</option><option value="sortie">Reset at 16:00 UTC</option><option value="weekly">Weekly reset</option><option value="hours">N hours after checking</option><option value="manual">Never (manual)</option></select>
     <select id="cGroup">${opts(Object.entries(GROUPS), 'personal')}</select></div>
     <div class="form"><input type="number" id="cHours" placeholder="Hours (if timed)" min="1"><button class="btn gold" id="cAdd">Add</button></div>
-    <div class="status" style="margin-top:8px">They appear in the Checklist. Index → ＋ Checklist adds farming tasks here too.</div>`, 'wide');
+    <div class="status" style="margin-top:8px">They appear in the Checklist of the system you add them from (now: ${SYSTEMS[S.sys]}). Index → ＋ Checklist adds farming tasks here too.</div>`, 'wide');
 }
 
 function settingsView(){
   const perm = 'Notification' in window ? Notification.permission : 'not supported';
   const hideList = Object.entries(GROUPS).filter(([g]) => g !== 'personal').map(([g, gl]) =>
     `<div class="sub" style="margin:8px 0 2px;color:var(--gold)">${gl}</div>` +
-    DEFAULT_TASKS.filter(t => t.grp === g).map(t=>`<label class="task" style="padding:3px 6px"><input type="checkbox" data-hide="${t.id}" ${S.hidden[t.id]?'':'checked'}><span class="t">${esc(t.name)}</span><span class="tag">${CATS[t.cat]}</span></label>`).join('')).join('');
+    DEFAULT_TASKS.filter(t => t.grp === g).map(t=>`<label class="task" style="padding:3px 6px"><input type="checkbox" data-hide="${t.id}" ${S.hidden[t.id]?'':'checked'}><span class="t">${esc(t.name)}</span>${t.sys === 'tau' ? '<span class="tag">Tau</span>' : ''}<span class="tag">${CATS[t.cat]}</span></label>`).join('')).join('');
   const hiddenN = DEFAULT_TASKS.filter(t => S.hidden[t.id]).length;
   const updMsg = {checking:'Checking…', latest:'✓ You have the latest version', available:`New version ${esc(latestVer)} available!`,
     error:'Could not check (are you offline?)', local:'Updates only work on the online version'}[updState] || '';
@@ -2809,6 +2869,7 @@ document.addEventListener('click', e => {
   // click outside an open dropdown closes it
   if (!g('details.dd')) document.querySelectorAll('details.dd[open]').forEach(d => d.open = false);
   let el;
+  if ((el = g('[data-sys]'))) { if (S.sys !== el.dataset.sys){ S.sys = el.dataset.sys; openDD = null; save(); render(); } return; }
   if ((el = g('[data-tab]'))) { S.tab = el.dataset.tab; openDD = null; save(); render(); return; }
   if ((el = g('[data-grp]'))) { const gr = NAV_GROUPS.find(x => x.id === el.dataset.grp), last = S.lastTab[gr.id];
     S.tab = gr.tabs.includes(last) ? last : groupTabs(gr)[0]; openDD = null; save(); render(); window.scrollTo({top:0}); return; }
@@ -2901,7 +2962,7 @@ document.addEventListener('click', e => {
   if (id === 'cAdd'){
     const name = document.getElementById('cName').value.trim(); if (!name) return;
     const reset = document.getElementById('cReset').value, hours = +document.getElementById('cHours').value || 24;
-    S.custom.push({id:'c'+Date.now(), name, desc:document.getElementById('cDesc').value.trim(), reset, hours, grp:document.getElementById('cGroup').value}); save(); render();
+    S.custom.push({id:'c'+Date.now(), name, desc:document.getElementById('cDesc').value.trim(), reset, hours, grp:document.getElementById('cGroup').value, ...(S.sys === 'tau' ? {sys:'tau'} : {})}); save(); render();
   }
   if (id === 'nToggle'){
     if (S.notify){ S.notify = false; save(); render(); return; }

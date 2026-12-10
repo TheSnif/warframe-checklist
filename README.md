@@ -18,6 +18,13 @@ Works offline once installed. Your checkmarks are saved only on your own device;
 ## Updating
 The app checks for a new version each time it opens: when one is available a green **⟳ Update** button appears at the top. You can also go to **Settings → App version → Check for updates**. The Windows app loads the online version, so it gets the same updates.
 
+## Origin System / Tau System
+The two buttons at the top of the menu switch the whole app between the **Origin System** and the **Tau System**:
+- **Checklist and Favorites** show only the tasks of that system. Tau has the Fornax Alliance / Cleaving Glaive standing and its vendors: Garvon (Portau Cards), Catulast (weekly Aya, arcanes and relics), Takkatamma, Vyathan, the Elder Rustgarden vendor, Chief Neressh and Natahgasa. Personal tasks go to the system you add them from.
+- **Missions** shows the fissures of that system (Tau: Fornax and Perita nodes).
+- **World** in Tau is a guide to the hubs: who gives bounties and who sells what.
+- The number on each button counts the tasks still to do there. Every other tab is the same in both.
+
 ## Favorites and weapons
 - **☆ on any task** pins it to the **Favorites** tab (ticks are shared with the Checklist).
 - **Lich Weapons**: Kuva, Tenet and Coda weapons – tick the ones you own and set the bonus element and % (25–60%).
