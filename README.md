@@ -34,6 +34,14 @@ The two buttons at the top of the menu switch the whole app between the **Origin
 - **Incarnon**: every Incarnon Genesis adapter and built-in Incarnon weapon, with ownership ticks. This week's Steel Path Circuit choices (live) are also shown at the top of the Checklist.
 - Weapon lists come from the [WFCD warframe-items](https://github.com/WFCD/warframe-items) data and are updated with new app versions.
 
+## Prime Collection
+Collections → **Prime Collection** lists every Prime item released so far (Warframes, weapons, companions and their weapons, arch-guns, Archwing), grouped by category:
+- Click the status to mark an item **Missing → Owned → Mastered**, or click its parts as you collect them (e.g. Blade 1/2).
+- Each item shows whether it is **Farmable now** (one of its relics drops in a mission today), **Vaulted**, sold by **Varzia** in the current Prime Resurgence, not from relics, or Founders only.
+- Under **Relics** every part lists the relics it comes from: gold relics drop right now, grey ones are vaulted. Click a relic to open it in Index.
+- Filter by category, status and availability, search a Prime, part or relic, sort by name or newest first.
+The list comes from the official Warframe wiki and is refreshed once a day. Exalted weapons come with their Warframe and are not listed.
+
 ## Index (drop tables)
 The **Index** tab lets you search every drop in DE's [official PC drop tables](https://warframe-web-assets.nyc3.cdn.digitaloceanspaces.com/uploads/cms/hnfvc0o3jnfvc873njb03enrf56.html): where an item drops, or what a mission / enemy / relic / bounty drops, with filters and tracked items.
 

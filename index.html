@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.20.0">
+<meta name="app-version" content="1.21.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc\b/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -252,6 +252,21 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .fmset .fld select{width:100%}
 .fmn{width:62px;padding:3px 6px !important;font-size:12.5px !important}
 .fmtier{margin-bottom:6px}.fmtier > b{display:block;font-size:12px;color:var(--gold2);margin:6px 0 2px}
+/* prime collection */
+.prrow > .prmain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;width:100%}
+.prname{flex:1 1 220px;min-width:0}.prname a{color:inherit;text-decoration:none}.prname a:hover b{text-decoration:underline}
+.prst{flex:none;width:76px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:7px;padding:3px 0;font:inherit;font-size:12px;cursor:pointer}
+.prst.st1{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
+.prst.st2{color:var(--gold2);border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:var(--tint)}
+.prrow.st2 .prname b{color:var(--gold2)}
+.prparts{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.prpart{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:12px;padding:1px 8px;font:inherit;font-size:11.5px;cursor:pointer}
+.prpart.half{border-style:solid;color:var(--text)}
+.prpart.on{border-style:solid;border-color:color-mix(in srgb,var(--ok) 55%,transparent);color:var(--ok)}
+.prrow.st1 .prpart,.prrow.st2 .prpart{opacity:.55}
+.prrel{flex-basis:100%;margin-left:84px}.prrel summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.prrel .sub{margin:2px 0}.prrel .lnk{color:var(--gold2);font-weight:600}.prrel .lnk.muted{color:var(--muted);font-weight:400;opacity:.75}
+.prmain > .sub{flex-basis:100%;margin-left:84px}
 /* damage calc */
 .fmset input[type=number],.fmset input[type=text]{width:100%}
 .clsetup{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 24px}
@@ -555,7 +570,7 @@ document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, sys:'origin', lastTab:{}, ui:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, sys:'origin', pr:{}, lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
@@ -564,8 +579,9 @@ function normalize(o){
   for (const k in def) if (Array.isArray(def[k]) ? !Array.isArray(s[k]) : isMap(def[k]) ? !isMap(s[k]) : typeof s[k] !== typeof def[k]) s[k] = structuredClone(def[k]);
   s.f = {...F_DEFAULT, ...s.f}; s.wf = {...WF_DEFAULT, ...s.wf}; s.ix = {...IX_DEFAULT, ...s.ix}; s.mk = {...MK_DEFAULT, ...s.mk}; s.farm = {...FARM_DEFAULT, ...s.farm}; s.wp = {...WP_DEFAULT, ...s.wp}; s.ui = {...UI_DEFAULT, ...s.ui, c:isMap(s.ui.c) ? {...s.ui.c} : {}}; s.hl = {...HL_DEFAULT, ...s.hl, off:isMap(s.hl.off) ? {...s.hl.off} : {}};
   s.sys = s.sys === 'tau' ? 'tau' : 'origin';
+  s.pr = {q:'', cat:'all', show:'all', avail:'all', sort:'name', ...s.pr}; for (const k of ['own','parts']) if (!isMap(s.pr[k])) s.pr[k] = {};
   s.calc = {...CALC_DEFAULT, ...s.calc}; for (const k of ['buffs','deb','cond','b']) if (!isMap(s.calc[k])) s.calc[k] = {}; for (const k of ['wfa','shards']) if (!Array.isArray(s.calc[k])) s.calc[k] = [];
-  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','calc','world','settings','custom'].includes(s.tab)) s.tab = 'list';
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','calc','prime','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -612,6 +628,7 @@ const baroActive = () => { const v = WS?.voidTrader; return !!v && until(v.activ
 
 /* ================== LOOK: icons, navigation groups, themes ================== */
 const ICONS = {
+  prime:'<path d="M12 3l7.5 9L12 21l-7.5-9z"/><path d="M4.5 12h15M12 3v18"/>',
   check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 12.2l2.8 2.8L16.2 9"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.9z"/>',
   target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
@@ -652,16 +669,16 @@ const GRIP = `<span class="grip" data-grip title="Drag to reorder">${ic('grip')}
 const NAV_GROUPS = [
   {id:'tasks', l:'Tasks', i:'check', c:'var(--g-tasks)', tabs:['list','fav','kuva']},
   {id:'live', l:'Live', i:'globe', c:'var(--g-live)', tabs:['missions','sortie','world']},
-  {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['lich','incarnon','adveph','eph']},
+  {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['prime','lich','incarnon','adveph','eph']},
   {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market','farm','calc']},
   {id:'set', l:'Settings', i:'sliders', c:'var(--g-set)', tabs:['settings','custom']}];
 const TAB_ICON = {list:'check', fav:'star', kuva:'drop', missions:'target', sortie:'shield', world:'globe', lich:'sword', incarnon:'flame',
-  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', calc:'bolt', settings:'sliders', custom:'palette'};
+  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', calc:'bolt', prime:'prime', settings:'sliders', custom:'palette'};
 const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[0];
 const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
   return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
 // card title icons, by card key
-const CARD_ICONS = [[/^tau_info$/,'globe'],[/^tau_/,'store'],[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+const CARD_ICONS = [[/^pr_/,'prime'],[/^tau_info$/,'globe'],[/^tau_/,'store'],[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
   [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
   [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
   [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
@@ -1649,6 +1666,106 @@ function farmAdd(name){
   remember(`Added “${rel.n}” to My relics`); S.farmOwn = {...S.farmOwn, [rel.n]:(S.farmOwn[rel.n] || 0) + 1}; save(); render();
 }
 
+/* ================== PRIME COLLECTION ================== */
+// data/primes.json (tools/build-primes.js, refreshed daily from the wiki): every Prime item, its parts and the relics they drop from.
+// "Farmable" comes from the live drop tables when they are loaded (a relic counts when a mission or enemy drops it).
+let PRIMES = null, primesErr = null, primesLoading = false, prLiveMemo = null, prLimit = 0;
+const prOpen = new Set();
+const PR_CATS = ['Warframe', 'Primary', 'Secondary', 'Melee', 'Companion', 'Companion weapon', 'Arch-gun', 'Archwing'];
+const PR_ST = ['Missing', 'Owned', 'Mastered'];
+const PR_AV = {farm:'Farmable now', vaulted:'Vaulted', other:'Not from relics', founders:'Founders only'};
+async function loadPrimes(){
+  if (PRIMES || primesLoading || primesErr) return; primesLoading = true;
+  try { PRIMES = await fetch('data/primes.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); primesErr = null; }
+  catch (e) { primesErr = e.message || 'download failed'; }
+  primesLoading = false; render();
+}
+function prLive(){
+  if (!DROPS) return null;
+  if (prLiveMemo?.D === DROPS) return prLiveMemo.s;
+  const s = new Set();
+  for (const r of DROPS.rows) if (DROPS.src[r.src].s !== DROPS.relicSec && / Relic( \(|$)/.test(DROPS.strings[r.it]))
+    s.add(DROPS.strings[r.it].replace(/ \((?:Intact|Exceptional|Flawless|Radiant)\)$/, '').replace(/ Relic$/, ''));
+  prLiveMemo = {D:DROPS, s}; return s;
+}
+const prRelicLive = rn => { const l = prLive(); return l ? l.has(rn) : PRIMES.relics[rn] === 0; };
+const prAvail = x => x.f ? 'founders' : x.x ? 'other' : x.p.some(([, , rel]) => rel.some(([rn]) => prRelicLive(rn))) ? 'farm' : 'vaulted';
+const prSt = n => S.pr.own[n] || 0;
+const prParts = (n, x) => x.p.reduce((a, [pn, q]) => a + Math.min(q, S.pr.parts[n + '|' + pn] || 0), 0);
+const prNeed = x => x.p.reduce((a, [, q]) => a + q, 0);
+const prVer = v => (v || '0').split('.').map(x => x.padStart(4, '0')).join('.');
+// Varzia's list uses raw names ("Prime Epitaph Sidearm Weapon", "M P V Sevagoth Hydroid Prime Dual Pack"): match on words
+function prVarzia(){
+  const inv = (WS?.vaultTrader?.inventory || []).map(i => String(i.item || i.uniqueName || ''))
+    .filter(t => /prime/i.test(t) && !/accessor|glyph|skin|helmet|syandana|armor|emote|sigil|ephemera|noggle|scene/i.test(t))
+    .map(t => new Set(t.toLowerCase().split(/[^a-z0-9]+/)));
+  return n => { const w = n.toLowerCase().replace(/ prime$/, '').split(/[^a-z0-9]+/).filter(Boolean); return inv.some(set => w.every(x => set.has(x))); };
+}
+function primeView(){
+  loadPrimes(); loadDrops();
+  if (!PRIMES) return `<div class="card">${primesErr ? `Could not load the Prime list (${esc(primesErr)}). <button class="btn sm" id="prRetry">Retry</button>` : 'Loading the Prime list…'}</div>`;
+  const f = S.pr, words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean), varz = prVarzia();
+  const all = Object.entries(PRIMES.items).map(([n, x]) => ({n, x, av:prAvail(x), st:prSt(n), vz:varz(n)}));
+  const list = all.filter(it => (f.cat === 'all' || it.x.c === f.cat)
+    && (f.show === 'all' || (f.show === 'missing' ? it.st === 0 : f.show === 'parts' ? it.st === 0 && prParts(it.n, it.x) > 0 : f.show === 'owned' ? it.st >= 1 : it.st === 2))
+    && (f.avail === 'all' || (f.avail === 'varzia' ? it.vz : it.av === f.avail))
+    && words.every(q => (it.n + ' ' + it.x.c + ' ' + it.x.p.map(p => p[0] + ' ' + p[2].map(r => r[0]).join(' ')).join(' ')).toLowerCase().includes(q)));
+  const sorter = f.sort === 'new' ? (a, b) => prVer(b.x.i).localeCompare(prVer(a.x.i)) || natCmp(a.n, b.n) : (a, b) => natCmp(a.n, b.n);
+  const own = all.filter(it => it.st >= 1).length, mast = all.filter(it => it.st === 2).length;
+  const cats = PR_CATS.filter(c => all.some(it => it.x.c === c));
+  const cards = cats.map(c => {
+    const inCat = all.filter(it => it.x.c === c), rows = list.filter(it => it.x.c === c).sort(sorter);
+    if (!rows.length) return '';
+    const o = inCat.filter(it => it.st >= 1).length;
+    const body = rows.map(prRow).join('');
+    return card('pr_' + nkey(c), c === 'Warframe' ? 'Warframes' : c, `<span class="cnt">${o}/${inCat.length} owned${rows.length < inCat.length ? ` · ${rows.length} shown` : ''}</span>`, body, c === 'Warframe' || c === 'Primary' || c === 'Melee' || c === 'Secondary' ? 'wide' : '')
+      .replace('</h2>', `</h2><div class="bar" style="margin:8px 0 0"><i style="width:${o / inCat.length * 100}%"></i></div>`);
+  }).join('');
+  const fld = (k, label, pairs) => `<label class="fld">${label}<select data-prf="${k}">${opts(pairs, f[k])}</select></label>`;
+  return `<div class="toolbar">
+      <input type="search" id="prq" class="grow" placeholder="🔍 Prime, part or relic, e.g. Ash, Chassis, Axi A1…" value="${esc(f.q)}">
+    </div>
+    <div class="fmset" style="margin-bottom:10px">
+      ${fld('cat', 'Category', [['all', 'All categories'], ...cats.map(c => [c, c])])}
+      ${fld('show', 'Show', [['all', 'Everything'], ['missing', 'Missing'], ['parts', 'Missing, parts started'], ['owned', 'Owned'], ['mastered', 'Mastered']])}
+      ${fld('avail', 'Availability', [['all', 'Any'], ...Object.entries(PR_AV), ['varzia', 'At Varzia now (Resurgence)']])}
+      ${fld('sort', 'Order', [['name', 'Name A–Z'], ['new', 'Newest first']])}
+    </div>
+    <div class="status" style="margin-bottom:10px">Owned <b>${own}/${all.length}</b> Prime items · mastered <b>${mast}</b>${list.length < all.length ? ` · ${list.length} match the filters` : ''}.
+      Click the status to cycle Missing → Owned → Mastered, click a part when you have it.${DROPS ? '' : ' Loading the drop tables for “Farmable now”…'}</div>
+    <div class="grid">${cards || '<div class="card wide empty">Nothing matches – try fewer words or other filters.</div>'}</div>
+    <div class="status" style="margin-top:10px">List from the <a href="https://wiki.warframe.com/w/Prime" target="_blank" rel="noopener">official Warframe wiki</a> (${esc(PRIMES.date)}), updated every day. Exalted weapons come with their Warframe and are not listed.</div>`;
+}
+function prRow({n, x, av, st, vz}){
+  const need = prNeed(x), have = prParts(n, x), open = prOpen.has(n);
+  const tags = [`<span class="tag ${av === 'farm' ? 'ok' : av === 'vaulted' ? 'bad' : ''}" title="${av === 'vaulted' ? 'No mission or enemy drops its relics right now' : av === 'farm' ? 'At least one of its relics drops right now' : ''}">${PR_AV[av]}</span>`];
+  if (vz) tags.push('<span class="tag gold" title="Varzia sells it in this Prime Resurgence">Varzia now</span>');
+  const parts = x.p.map(([pn, q]) => { const k = n + '|' + pn, h = Math.min(q, S.pr.parts[k] || 0);
+    return `<button class="prpart ${h >= q || st ? 'on' : h ? 'half' : ''}" data-prpart="${esc(k)}" data-q="${q}" title="${h}/${q} – click when you get one">${esc(pn.replace(/ Blueprint$/, ' BP'))}${q > 1 ? ` ${st ? q : h}/${q}` : ''}</button>`; }).join('');
+  const rel = x.p.length ? `<details class="prrel" ${open ? 'open' : ''}><summary data-propen="${esc(n)}">Relics</summary>${x.p.map(([pn, , list]) =>
+    `<div class="sub"><b>${esc(pn)}</b>: ${list.map(([rn, r]) => { const live = prRelicLive(rn);
+      return `<button class="lnk ${live ? '' : 'muted'}" data-mkgo="source|${esc(rn)} Relic" title="${['Common', 'Uncommon', 'Rare'][r] || ''}${live ? ' · drops now' : ' · vaulted'}">${esc(rn)}</button>${r === 2 ? '<span class="muted">*</span>' : ''}`; }).join(', ')}</div>`).join('')}
+    <div class="status">Gold relics drop right now, grey ones are vaulted · * rare reward · click a relic to see it in Index</div></details>` : `<div class="sub">${esc(x.x || (x.f ? 'Founders pack only – no longer obtainable' : ''))}</div>`;
+  return `<div class="row prrow st${st}"><span class="prmain">
+      <button class="prst st${st}" data-prst="${esc(n)}" title="Click: ${PR_ST[(st + 1) % 3]}">${PR_ST[st]}</button>
+      <span class="prname"><a href="https://wiki.warframe.com/w/${encodeURIComponent(n.replace(/ /g, '_'))}" target="_blank" rel="noopener"><b>${esc(n)}</b></a> ${tags.join(' ')}
+        ${x.i ? `<span class="muted" style="font-size:12px">· Update ${esc(x.i)}</span>` : ''}</span>
+      ${x.p.length ? `<span class="prparts">${parts}${!st && need ? `<span class="muted" style="font-size:12px">${have}/${need}</span>` : ''}</span>` : ''}
+      ${rel}</span></div>`;
+}
+function prCycle(n){
+  const st = (prSt(n) + 1) % 3; remember(`${n}: ${PR_ST[st]}`);
+  if (st) S.pr.own[n] = st; else delete S.pr.own[n];
+  if (st) for (const k of Object.keys(S.pr.parts)) if (k.startsWith(n + '|')) delete S.pr.parts[k];   // built: the parts are gone
+  save(); render();
+}
+function prPart(k, q){
+  const n = k.split('|')[0]; if (prSt(n)) return toast(`${n} is already owned`, false);
+  const h = ((S.pr.parts[k] || 0) + 1) % (q + 1); remember(`${k.replace('|', ' ')}: ${h}/${q}`);
+  if (h) S.pr.parts[k] = h; else delete S.pr.parts[k];
+  save(); render();
+}
+
 /* ================== DAMAGE CALC ================== */
 // data/calc.json is rebuilt daily from wiki.warframe.com data modules by a GitHub Action (tools/build-calc.js):
 // weapons, mods, arcanes, enemies and ability numbers. Formulas: wiki Damage/Calculation, Critical Hit, Status Effect,
@@ -2176,7 +2293,7 @@ function clChange(t){
 
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol','farmOwn','calc'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol','farmOwn','calc','pr'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -2691,7 +2808,7 @@ function setLw(name, patch, label){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['calc','Damage Calc'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['prime','Prime Collection'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['calc','Damage Calc'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
 const TAB_LABEL = Object.fromEntries(TABS);
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
@@ -2703,7 +2820,7 @@ function render(){
   navRender(badge);
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
-    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'calc' ? calcView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
+    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'calc' ? calcView() : S.tab === 'prime' ? primeView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
   if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => { g.dataset.sort = 'cards:' + S.tab; boardify(g); });
   v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
   applySort(v);
@@ -2916,6 +3033,10 @@ document.addEventListener('click', e => {
   if (e.target.id === 'fmAddBtn') { farmAdd(document.getElementById('fmAdd').value); return; }
   if ((el = g('[data-cldel]'))) { const k = el.dataset.cldel, b = clBuild(), m = k === 'ex' ? b.ex : k === 'arc' ? b.arc : b.mods[+k]; remember(`Removed ${m?.n || 'mod'}`); clSet(k, null); return; }
   if (e.target.id === 'clClear'){ remember('Cleared the mods'); const b = clBuild(); b.mods = Array(8).fill(null); b.ex = null; b.arc = null; save(); render(); return; }
+  if ((el = g('[data-prst]'))) { prCycle(el.dataset.prst); return; }
+  if ((el = g('[data-prpart]'))) { prPart(el.dataset.prpart, +el.dataset.q || 1); return; }
+  if ((el = g('[data-propen]'))) { const n = el.dataset.propen; if (el.parentElement.open) prOpen.delete(n); else prOpen.add(n); return; }
+  if (e.target.id === 'prRetry'){ primesErr = null; loadPrimes(); render(); return; }
   if (e.target.id === 'clRetry'){ calcErr = null; loadCalc(); render(); return; }
   if ((el = g('[data-cltrace]'))) { clTraceOpen = !el.parentElement.open; return; }
   if ((el = g('[data-fmq]'))) { S.farm.q = el.dataset.fmq; farmLimit = FARM_PAGE; save(); render(); document.querySelector('[data-sid="fm_best"]')?.scrollIntoView({behavior:'smooth'}); return; }
@@ -2988,6 +3109,7 @@ document.addEventListener('input', e => {
   if (e.target.dataset.uic){ S.ui.c = {...S.ui.c, [e.target.dataset.uic]:e.target.value}; applyUI(); save(); }
   if (e.target.dataset.ui && e.target.type === 'range'){ S.ui[e.target.dataset.ui] = +e.target.value; applyUI(); save(); }
   if (e.target.id === 'ephq'){ S.wp.ephQ = e.target.value; save(); render(); }
+  if (e.target.id === 'prq'){ S.pr.q = e.target.value; save(); render(); }
   if (e.target.id === 'aeq'){ S.wp.aeQ = e.target.value; save(); render(); }
   if (e.target.id === 'mkadd'){ const v = e.target.value.trim().toLowerCase(), n = v && mkMemo?.names.find(x => x.toLowerCase() === v);
     if (n && !S.mkPick.includes(n)) mkPick(n); }
@@ -2997,6 +3119,7 @@ document.addEventListener('change', e => {
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
+  if (t.dataset.prf) { S.pr[t.dataset.prf] = t.value; save(); render(); return; }
   if (t.dataset.fm) { S.farm[t.dataset.fm] = t.value; farmLimit = FARM_PAGE; save(); render(); return; }
   if (t.dataset.cl || t.dataset.clb || t.dataset.clatk || t.dataset.clslot || t.dataset.clrank || t.dataset.clrv || t.dataset.clcond || t.dataset.clwfa || t.dataset.clwfr
     || t.dataset.clsh || t.dataset.clsht || t.dataset.clbuff || t.dataset.clbstr || t.dataset.cldeb){ clChange(t); return; }

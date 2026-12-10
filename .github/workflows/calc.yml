@@ -1,6 +1,7 @@
-# Rebuilds data/calc.json (weapons, mods, arcanes, enemies, ability numbers for the Damage Calc tab)
-# from the official Warframe wiki once a day, and republishes it only when something changed.
-name: Update damage calc data
+# Rebuilds data/calc.json (Damage Calc: weapons, mods, arcanes, enemies, ability numbers) and
+# data/primes.json (Prime Collection: Prime items, parts, relics) from the official Warframe wiki once a day,
+# and republishes them only when something changed.
+name: Update wiki data
 
 on:
   schedule:
@@ -25,16 +26,18 @@ jobs:
           node-version: 22
       - name: Build data/calc.json
         run: node tools/build-calc.js
+      - name: Build data/primes.json
+        run: node tools/build-primes.js
       - name: Publish if changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- data/calc.json; then echo "Wiki data unchanged."; exit 0; fi
-          DATE=$(node -p "require('./data/calc.json').date")
+          if git diff --quiet -- data/calc.json data/primes.json && [ -z "$(git status --porcelain -- data/primes.json)" ]; then echo "Wiki data unchanged."; exit 0; fi
+          DATE=$(node -p "require('./data/primes.json').date")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/calc.json
-          git commit -m "Damage calc data: wiki of $DATE"
+          git add data/calc.json data/primes.json
+          git commit -m "Wiki data (Damage Calc, Prime Collection): $DATE"
           git pull --rebase
           git push
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
