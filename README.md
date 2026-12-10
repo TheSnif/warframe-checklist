@@ -45,6 +45,16 @@ Data → **Plat Farming** shows which relics are worth farming and opening to se
 - **Open them now**: live Void Fissures per tier, short missions first.
 - Settings: refinement, solo or radshare (best of 4), minutes to open one relic, the minimum number of trades a part needs to count, and the price basis. Farming times are estimates for a normal squad; Void Traces are not counted.
 
+## Damage Calc
+Data → **Damage Calc** works out how fast a loadout kills a chosen enemy:
+- **Weapon or ability**: primary, secondary, melee (combo, heavy attacks), arch-gun, companion weapons and claws, or a Warframe ability with its Ability Strength. Kuva / Tenet / Coda weapons use the progenitor element saved in Lich Weapons.
+- **Mods**: 8 slots + Exilus + Arcane, with search and rank. Drag the slots: elements combine in slot order. A Riven can be added as a mod with up to 4 stats.
+- **Conditions**: on-kill, on-crit and galvanized stacks, arcanes like Merciless or Avenger.
+- **Warframe arcanes, Archon Shards (Tauforged too) and buffs** like Roar, Eclipse, Vex Armor, Shooting Gallery, Metronome, Warcry, Nourish, Xata's Whisper, Electric Shield and Molecular Prime.
+- **Enemy**: any enemy from the wiki at any level, Steel Path and Eximus, plus what the team already applied (armor strip, Viral, Corrosive, Magnetic, Cold, Heat).
+- **Result**: time and shots to kill, burst and sustained DPS, the share coming from status, a table per damage type and a step-by-step "How we got there".
+Stats come from the official Warframe wiki and are refreshed once a day. Values are averages; Overguard and Sentient adaptation are not included.
+
 ## Look and order (Custom)
 - The menu is a sidebar on desktop, grouped as Tasks, Live, Collections, Data and Settings. On a phone it becomes a bottom bar with the five groups, plus a row with the tabs of the current group.
 - **Settings → Custom** has six themes (Orokin, Lotus, Void, Grineer, Corpus, Day), four color pickers (accent, background, cards, text) and an **Advanced** section for font, text size, density, corner radius and icons (shown, menu only or hidden). Fonts other than System come from Google Fonts the first time and are then kept for offline use.

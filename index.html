@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.18.0">
+<meta name="app-version" content="1.19.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc\b/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -240,6 +240,44 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .fmset .fld select{width:100%}
 .fmn{width:62px;padding:3px 6px !important;font-size:12.5px !important}
 .fmtier{margin-bottom:6px}.fmtier > b{display:block;font-size:12px;color:var(--gold2);margin:6px 0 2px}
+/* damage calc */
+.fmset input[type=number],.fmset input[type=text]{width:100%}
+.clsetup{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 24px}
+.clatk{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:8px;font-size:13px}
+.clw{margin-top:8px}
+.clstats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13.5px}
+.clstats b{color:var(--gold2)}
+.cldeb{margin-top:10px}.cldeb summary{cursor:pointer;font-size:13px}
+.clslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.clslots.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+@media (max-width:900px){.clslots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.clslot{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);padding:7px 26px 7px 8px;min-height:74px;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+.clslot.empty{border-style:dashed;padding-right:8px}
+.clslot.empty input{width:100%;padding:4px 6px;font-size:12.5px}
+.clslot.bad{border-color:color-mix(in srgb,var(--bad) 60%,transparent)}
+.clslot b{color:var(--gold2);font-size:13px;display:flex;align-items:center;gap:4px}
+.clslot .grip{position:absolute;left:auto;right:4px;bottom:4px}
+.clslot .x{position:absolute;top:4px;right:4px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px}
+.clslot .x:hover{color:var(--bad)}
+.clslot .rk{font-size:11.5px;color:var(--muted);margin-top:auto}
+.clslot .rk select{padding:1px 4px;font-size:11.5px}
+.clslot.riven{border-color:color-mix(in srgb,#a77be0 55%,transparent)}
+.rvrow{display:grid;grid-template-columns:1fr 64px;gap:4px}.rvrow select,.rvrow input{padding:2px 4px;font-size:11.5px;min-width:0}
+.clsub{font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px}.clsub:first-child{margin-top:0}
+.clbuff{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.clbuff:last-child{border-bottom:0}
+.clbuff select{padding:3px 6px;font-size:12.5px;flex:1 1 150px;min-width:0}
+.clbuff > .sub{flex-basis:100%}
+.clbuff .fmn{width:58px}
+.clkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.clkpi > div{background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);padding:8px 10px}
+.clkpi small{display:block;color:var(--muted);font-size:11.5px}.clkpi b{font-size:20px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.clbar{height:8px;border-radius:6px;overflow:hidden;display:flex;margin:10px 0;background:var(--panel2)}.clbar i{display:block;height:100%}
+.cltab{width:100%;border-collapse:collapse;font-size:13px}
+.cltab th,.cltab td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.cltab th:first-child,.cltab td:first-child{text-align:left}.cltab th{color:var(--muted);font-weight:600}
+.cltrace{margin-top:10px}.cltrace summary{cursor:pointer;color:var(--gold2);font-size:13px}
+.cltrace pre{white-space:pre-wrap;font:12.5px/1.6 ui-monospace,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0 0}
 .wctl input[type=number]{width:64px;padding:3px 6px;font-size:12.5px}
 @media (max-width:700px){.wrow{flex-wrap:wrap}.wctl{margin-left:auto}}
 /* market */
@@ -474,6 +512,8 @@ const FREE_EPH = [
 const MK_DEFAULT = {view:'parts', q:'', tier:'all', rar:'all', vault:'all', min:'0', vol:'0', sort:'plat', basis:'med', ref:'Intact', squad:'1', goal:'plat'};
 const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const FARM_DEFAULT = {q:'', tier:'all', avail:'farm', ref:'Radiant', squad:'4', vol:'2', crack:'3', sort:'hour'};
+const CALC_DEFAULT = {mode:'weapon', cat:'Primary', w:'Soma Prime', enemy:'Heavy Gunner', lvl:'100', sp:false, exi:false, part:'body', aim:true,
+  combo:'1', heavy:false, buffs:{}, wfa:[], shards:[], deb:{}, cond:{}, b:{}, wf:'Saryn', ab:'Miasma', abI:'', abStr:'100'};
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
   'Void Armageddon','Void Cascade','Void Flood','Volatile',
@@ -489,7 +529,7 @@ document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, lastTab:{}, ui:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
@@ -497,7 +537,8 @@ function normalize(o){
   const isMap = x => x && typeof x === 'object' && !Array.isArray(x);
   for (const k in def) if (Array.isArray(def[k]) ? !Array.isArray(s[k]) : isMap(def[k]) ? !isMap(s[k]) : typeof s[k] !== typeof def[k]) s[k] = structuredClone(def[k]);
   s.f = {...F_DEFAULT, ...s.f}; s.wf = {...WF_DEFAULT, ...s.wf}; s.ix = {...IX_DEFAULT, ...s.ix}; s.mk = {...MK_DEFAULT, ...s.mk}; s.farm = {...FARM_DEFAULT, ...s.farm}; s.wp = {...WP_DEFAULT, ...s.wp}; s.ui = {...UI_DEFAULT, ...s.ui, c:isMap(s.ui.c) ? {...s.ui.c} : {}}; s.hl = {...HL_DEFAULT, ...s.hl, off:isMap(s.hl.off) ? {...s.hl.off} : {}};
-  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','world','settings','custom'].includes(s.tab)) s.tab = 'list';
+  s.calc = {...CALC_DEFAULT, ...s.calc}; for (const k of ['buffs','deb','cond','b']) if (!isMap(s.calc[k])) s.calc[k] = {}; for (const k of ['wfa','shards']) if (!Array.isArray(s.calc[k])) s.calc[k] = [];
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','calc','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -585,15 +626,15 @@ const NAV_GROUPS = [
   {id:'tasks', l:'Tasks', i:'check', c:'var(--g-tasks)', tabs:['list','fav','kuva']},
   {id:'live', l:'Live', i:'globe', c:'var(--g-live)', tabs:['missions','sortie','world']},
   {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['lich','incarnon','adveph','eph']},
-  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market','farm']},
+  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market','farm','calc']},
   {id:'set', l:'Settings', i:'sliders', c:'var(--g-set)', tabs:['settings','custom']}];
 const TAB_ICON = {list:'check', fav:'star', kuva:'drop', missions:'target', sortie:'shield', world:'globe', lich:'sword', incarnon:'flame',
-  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', settings:'sliders', custom:'palette'};
+  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', calc:'bolt', settings:'sliders', custom:'palette'};
 const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[0];
 const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
   return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
 // card title icons, by card key
-const CARD_ICONS = [[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+const CARD_ICONS = [[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
   [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
   [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
   [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
@@ -650,7 +691,7 @@ function navRender(badge){
 new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
 
 /* ================== DRAG & DROP (any [data-sort] list; items carry data-sid and a .grip handle) ================== */
-const SORT_SPECIAL = new Set(['fav', 'kuva', 'rules']);   // these keep their order in their own data
+const SORT_SPECIAL = new Set(['fav', 'kuva', 'rules', 'mods']);   // these keep their order in their own data
 const SORT_TABS_OFF = new Set(['index', 'market']);         // result grids keep their sort order
 function applySort(root){
   root.querySelectorAll('[data-sort]').forEach(box => {
@@ -669,6 +710,7 @@ function saveOrder(k, seq){
   remember('Changed the order');
   if (k === 'fav') S.favT = mergeOrder(S.favT, seq);
   else if (k === 'kuva') S.kuvaOrder = [...seq, ...kuvaOrdered().filter(v => S.hidden[v.id]).map(v => v.id)];
+  else if (k === 'mods'){ const b = clBuild(), old = [...b.mods]; b.mods = seq.map(i => old[+i] ?? null); }
   else if (k === 'rules') S.rules = mergeOrder(S.rules.map(r => r.id), seq).map(id => S.rules.find(r => r.id === id)).filter(Boolean);
   else S.ord[k] = mergeOrder(S.ord[k]?.length ? S.ord[k] : k === 'tasks' ? allTasks().map(t => t.id) : [], seq);
   save(); render();
@@ -1577,9 +1619,534 @@ function farmAdd(name){
   remember(`Added “${rel.n}” to My relics`); S.farmOwn = {...S.farmOwn, [rel.n]:(S.farmOwn[rel.n] || 0) + 1}; save(); render();
 }
 
+/* ================== DAMAGE CALC ================== */
+// data/calc.json is rebuilt daily from wiki.warframe.com data modules by a GitHub Action (tools/build-calc.js):
+// weapons, mods, arcanes, enemies and ability numbers. Formulas: wiki Damage/Calculation, Critical Hit, Status Effect,
+// Damage over Time, Armor, Enemy Level Scaling, The Steel Path, Faction Damage Bonus, Melee Combo, Condition Overload.
+let CALC = null, calcErr = null, calcLoading = false, clTraceOpen = false;
+async function loadCalc(){
+  if (CALC || calcLoading || calcErr) return; calcLoading = true;
+  try { CALC = await fetch('data/calc.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); calcErr = null; }
+  catch (e) { calcErr = e.message || 'download failed'; }
+  calcLoading = false; render();
+}
+// Update 36+: every damage type is either ×1.5 (+1) or ×0.5 (-1) against a faction (wiki Damage/Overview Table, Update 45)
+const CL_FAC = ['Tenno','Grineer','Kuva Grineer','Corpus','Corpus Amalgam','Infested','Infested Deimos','Orokin','Sentient','Fornax Drowners','Narmer','The Murmur','Zariman','Scaldra','Techrot','Anarchs','Sump Dazannah'];
+const CL_MX = {Impact:[0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,1,1], Puncture:[0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0], Slash:[0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0],
+  Cold:[0,0,0,0,0,0,0,0,1,1,0,0,0,0,-1,0,0], Electricity:[0,0,0,0,1,0,0,0,0,1,0,1,0,0,0,1,0], Heat:[0,0,-1,0,0,1,0,0,0,0,0,0,0,0,0,0,0],
+  Toxin:[0,0,0,0,0,0,0,0,0,-1,1,0,0,0,0,0,0], Blast:[0,0,0,0,-1,0,1,0,0,0,0,0,0,0,0,0,0], Corrosive:[0,1,1,0,0,0,0,0,-1,0,0,0,0,1,0,0,0],
+  Gas:[0,0,0,0,0,0,1,0,0,0,0,0,0,-1,1,0,0], Magnetic:[0,0,0,1,1,0,0,0,0,0,-1,0,0,0,1,0,0], Radiation:[0,0,0,0,0,0,0,-1,1,0,0,1,0,0,0,-1,-1],
+  Viral:[0,0,0,0,0,0,-1,1,0,0,0,-1,0,0,0,0,0], Void:[0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0], Tau:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]};
+const clMx = (t, f) => { const r = CL_MX[t], v = r ? r[CL_FAC.indexOf(f)] || 0 : 0; return v > 0 ? 1.5 : v < 0 ? .5 : 1; };
+const CL_COL = {Impact:'#9aa7b8', Puncture:'#c9b28a', Slash:'#d27a7a', Cold:'#7fc7e8', Electricity:'#b39ae8', Heat:'#e8955a', Toxin:'#7fd17a', Blast:'#e8c65a',
+  Corrosive:'#b6d84e', Gas:'#5ad1b0', Magnetic:'#5a8fe8', Radiation:'#e8e05a', Viral:'#5ad18a', Void:'#e0e6f0', Tau:'#f0d78c', True:'#ffffff'};
+const CL_IPS = ['Impact','Puncture','Slash'], CL_PRIM = ['Cold','Electricity','Heat','Toxin'];
+const CL_COMBO = {'Cold+Toxin':'Viral', 'Electricity+Toxin':'Corrosive', 'Heat+Toxin':'Gas', 'Cold+Heat':'Blast', 'Electricity+Heat':'Radiation', 'Cold+Electricity':'Magnetic'};
+const CL_CATS = [['Primary','Primary'], ['Secondary','Secondary'], ['Melee','Melee'], ['Archgun','Arch-gun'], ['Companion','Companion weapon'], ['Ability','Warframe ability']];
+const clCat = w => w.s === 'Archgun (Atmosphere)' ? 'Archgun' : w.s === 'Robotic' || w.s === 'Beast' ? 'Companion' : w.s;
+const clName = n => n.replace(/ \(Atmosphere\)$/, '');
+const BANE = {Grineer:['Grineer','Kuva Grineer'], Corpus:['Corpus','Corpus Amalgam'], Infested:['Infested','Infested Deimos'], Orokin:['Orokin'], 'The Murmur':['The Murmur'], Sentient:['Sentient']};
+const RIVEN_STATS = [['dmg','Damage'], ['ms','Multishot'], ['cc','Critical Chance'], ['cd','Critical Damage'], ['sc','Status Chance'], ['sdur','Status Duration'],
+  ['fr','Fire Rate / Attack Speed'], ['mag','Magazine Capacity'], ['rl','Reload Speed'], ['el:Heat','Heat'], ['el:Cold','Cold'], ['el:Electricity','Electricity'], ['el:Toxin','Toxin'],
+  ['el:Impact','Impact'], ['el:Puncture','Puncture'], ['el:Slash','Slash'], ['fac:Grineer','Damage to Grineer'], ['fac:Corpus','Damage to Corpus'], ['fac:Infested','Damage to Infested'], ['fac:Orokin','Damage to Orokin']];
+// Warframe buffs: the number comes from the ability page (max rank) and scales with the caster's Ability Strength
+const CL_BUFFS = [
+  {id:'roar', ab:'Roar', l:'Roar (Rhino)', how:'Faction damage to every enemy – double-dips on status damage', get:a => [{s:'facAll', v:clAbV(a, /^$|damage/i)}]},
+  {id:'eclipse', ab:'Eclipse', l:'Eclipse (Mirage, held)', how:'Multiplies all weapon damage on its own', get:a => [{s:'mult', v:clAbV(a, /weapon and melee damage/i)}]},
+  {id:'vex', ab:'Vex Armor', l:'Vex Armor – Fury, full (Chroma)', how:'Adds to base damage like Serration', get:a => [{s:'dmg', v:clAbV(a, /Fury max damage/i)}]},
+  {id:'gallery', ab:'Shooting Gallery', l:'Shooting Gallery (Mesa)', how:'Adds to base damage like Serration (guns)', only:'Gun', get:a => [{s:'dmg', v:clAbV(a, /damage bonus/i)}]},
+  {id:'metro', ab:'Metronome', l:'Metronome – all buffs (Octavia)', how:'Multishot for guns, melee damage for melee (additive)', get:(a, w) => w.s === 'Melee' ? [{s:'dmg', v:clAbV(a, /melee damage/i)}] : [{s:'ms', v:clAbV(a, /multishot/i)}]},
+  {id:'warcry', ab:'Warcry', l:'Warcry (Valkyr)', how:'Melee attack speed (additive)', only:'Melee', get:a => [{s:'fr', v:clAbV(a, /attack speed/i)}]},
+  {id:'nourish', ab:'Nourish', l:'Nourish (Grendel)', how:'Viral damage, additive with elemental mods', get:a => [{s:'el', t:'Viral', v:clAbV(a, /Viral damage buff/i)}]},
+  {id:'xata', ab:"Xata's Whisper", l:"Xata's Whisper (Xaku)", how:'Extra Void damage', get:a => [{s:'el', t:'Void', v:clAbV(a, /Void/i)}]},
+  {id:'eshield', ab:'Electric Shield', l:'Shooting through Electric Shield (Volt)', how:'+Electricity damage and ×2 critical damage (not affected by Strength)', fixed:1,
+    get:a => [{s:'el', t:'Electricity', v:clAbV(a, /Electricity/i, 1)}, {s:'cdMult', v:clAbV(a, /Critical Damage/i, 1)}]},
+  {id:'mprime', ab:'Molecular Prime', l:'Molecular Prime (Nova)', how:'Enemies take +100% damage (vulnerability, not affected by Strength)', fixed:1, get:() => [{s:'vuln', v:1}]}];
+const SHARDS = [['', 'Empty'], ['c_mcd', 'Crimson – Melee Critical Damage +25%'], ['c_psc', 'Crimson – Primary Status Chance +25%'], ['c_scc', 'Crimson – Secondary Critical Chance +25%'],
+  ['c_str', 'Crimson – Ability Strength +10%'], ['t_scc', 'Topaz – Secondary Crit Chance on Heat kills (max 50%)'], ['v_el', 'Violet – Primary Electricity Damage +30%'],
+  ['v_mcd', 'Violet – Melee Critical Damage +25%'], ['v_abl', 'Violet – Ability Damage vs Electricity status +10%'], ['e_tox', 'Emerald – Toxin Status Damage +30%'], ['other', 'Other colour (no damage stat)']];
+const SHARD_FX = {c_mcd:{s:'cd', v:.25, only:'Melee'}, c_psc:{s:'sc', v:.25, only:'Primary'}, c_scc:{s:'cc', v:.25, only:'Secondary'}, c_str:{s:'str', v:10},
+  t_scc:{s:'cc', v:.5, only:'Secondary'}, v_el:{s:'el', t:'Electricity', v:.3, only:'Primary'}, v_mcd:{s:'cd', v:.25, only:'Melee'}, v_abl:{s:'abDmg', v:.1}, e_tox:{s:'toxDot', v:.3}};
+
+function clAbV(a, re, fixed){
+  const n = (CALC?.abilities?.[a]?.n || []).filter(x => !!x.fixed === !!fixed);
+  const hit = n.find(x => re.test(x.l)) || (fixed ? null : n[0]);
+  return hit ? hit.v / (hit.pc ? 100 : 1) : 0;
+}
+const clBuild = (C = S.calc) => {
+  const b = C.b[C.w] && typeof C.b[C.w] === 'object' ? C.b[C.w] : (C.b[C.w] = {});
+  if (!Array.isArray(b.mods) || b.mods.length !== 8) b.mods = Array.from({length:8}, (_, i) => (Array.isArray(b.mods) && b.mods[i]) || null);
+  if (!Array.isArray(b.atk) || !b.atk.length) b.atk = [0];
+  return b;
+};
+const clRank = (m, r) => (Math.max(0, Math.min(+r || 0, m.r)) + 1) / (m.r + 1);
+const clOnly = (only, w) => !only || only === 'All' || (only === 'Gun' ? w.s !== 'Melee' : only === 'Shotgun' ? /Shotgun/.test(w.c) && w.s === 'Primary'
+  : only === 'Sniper' ? w.c === 'Sniper Rifle' : w.s === only);
+// Mod families a weapon accepts (plus mods written for that weapon or its family)
+function clModTypes(w, name){
+  const c = w.c, s = w.s, t = new Set([name, clName(name), w.fam].filter(Boolean));
+  const add = (...x) => x.forEach(y => t.add(y));
+  if (s === 'Melee' || s === 'Hound' || s === 'Robotic' && c === 'Glaive') add('Melee');
+  else if (s === 'Archgun (Atmosphere)') add('Archgun');
+  else if (s === 'Beast') add('Claws', 'Kubrow Claws', 'Kavat Claws', 'Beast');
+  else if (s === 'Secondary' || /Pistol/.test(c)) add('Pistol', '{Pistol}', 'Pistol (No AoE)', 'Rifle or Pistol');
+  else if (/Shotgun/.test(c)) add('Shotgun', 'Primary');
+  else if (c === 'Bow' || c === 'Crossbow') add('Rifle', 'Bow', 'Primary');
+  else if (c === 'Sniper Rifle') add('Rifle', 'Sniper', 'Primary', 'Rifle (No AoE)', 'Rifle or Pistol');
+  else add('Rifle', 'Primary', 'Assault Rifle', 'Rifle (No AoE)', 'Rifle or Pistol');
+  if (s === 'Robotic') t.delete('Primary');
+  return t;
+}
+function clArcTypes(w){
+  if (w.s === 'Melee') return ['Melee'];
+  if (w.s === 'Secondary') return ['Secondary'];
+  if (w.s !== 'Primary') return [];
+  return w.c === 'Bow' ? ['Primary', 'Bow'] : /Shotgun/.test(w.c) ? ['Primary', 'Shotgun'] : ['Primary'];
+}
+function clCombine(list){
+  const out = [], pending = [];
+  for (const [t, v] of list){
+    const hit = out.find(o => o.parts.includes(t)); if (hit){ hit.v += v; continue; }
+    if (!CL_PRIM.includes(t)){ out.push({t, v, parts:[t]}); continue; }
+    const same = pending.find(o => o.t === t); if (same){ same.v += v; continue; }
+    const p = pending.findIndex(o => o.t !== t);
+    if (p >= 0){ const o = pending.splice(p, 1)[0]; out.push({t:CL_COMBO[[o.t, t].sort().join('+')], v:o.v + v, parts:[o.t, t]}); }
+    else pending.push({t, v, parts:[t]});
+  }
+  return [...out, ...pending];
+}
+// Enemy stats at a level (wiki Enemy Level Scaling: two curves blended by smoothstep between 70 and 80 levels above base)
+function clCurve(q, a1, e1, a2, e2){
+  if (q <= 0) return 1;
+  const g1 = a1 * Math.pow(q, e1), g2 = a2 * Math.pow(q, e2), t = Math.min(1, Math.max(0, (q - 70) / 10));
+  return (g2 - g1) * (3 - 2 * t) * t * t + g1 + 1;
+}
+const CL_HP = {Grineer:[.015,2.12,10.7332,.72], 'Kuva Grineer':[.015,2.12,10.7332,.72], Scaldra:[.015,2.12,10.7332,.72], Corpus:[.015,2.12,13.4165,.55], 'Corpus Amalgam':[.015,2.12,13.4165,.55],
+  Infested:[.0225,2.12,16.0998,.72], 'Infested Deimos':[.0225,2.12,16.0998,.72], Orokin:[.015,2.1,10.7332,.685], Anarchs:[.015,2.1,10.7332,.685], Techrot:[.02,2.12,15.0998,.7]};
+const CL_SH = {Corpus:[.02,1.76,2,.76], 'Corpus Amalgam':[.02,1.76,2,.76], Orokin:[.02,1.75,2,.75], Anarchs:[.02,1.75,2,.75], Techrot:[.02,1.76,3.5,.76]};
+const clExi = lv => lv <= 15 ? 1 : lv <= 25 ? 1 + .025 * (lv - 15) : lv <= 35 ? 1.25 + .125 * (lv - 25) : lv <= 50 ? 2.5 + 2 / 15 * (lv - 35) : lv <= 100 ? 4.5 + .03 * (lv - 50) : 6;
+function clEnemy(e, level, sp, ex){
+  const lv = level + (sp ? 100 : 0), q = lv - (e.bl || 1);
+  let h = e.h || 0, s = e.s || 0;
+  if (ex){ const k = (e.s || e.a) ? .25 : .375; h = Math.max(h * 1.1, k * (h + 900) * clExi(lv)); if (s) s = Math.max(s * 1.1, s * clExi(lv)); }
+  const hc = CL_HP[e.f] || [.015,2,10.7332,.5], sc = CL_SH[e.f] || [.02,1.75,1.6,.75];
+  const a = e.a ? Math.min(2700, Math.max(200, e.a * clCurve(q, .005,1.75,.4,.75))) : 0;
+  return {lv, f:e.f, h:h * clCurve(q, ...hc) * (sp ? 2.5 : 1), s:s ? s * clCurve(q, ...sc) * (sp ? 2.5 : 1) : 0, a, hd:e.hd || 1, og:e.og || 0};
+}
+const clDR = a => .9 * Math.sqrt(Math.min(Math.max(a, 0), 2700) / 2700);
+
+// Every effect of the loadout: mods (with rank), riven, arcanes, Warframe arcanes, archon shards and buffs
+function clEffects(C, w){
+  const b = clBuild(C), list = [], cond = [], D = CALC;
+  const push = (src, fx, scale, kind) => {
+    if (fx.aim && !C.aim) return;
+    if (fx.c){ const n = Math.max(0, Math.min(+C.cond[src] || 0, fx.k || 1)); cond.push({src, fx, scale, kind});
+      if (!n) return; list.push({src, s:fx.s, t:fx.t, f:fx.f, v:fx.v * scale * n, h2:fx.h2, b2:fx.b2, c:fx.c, n}); return; }
+    list.push({src, s:fx.s, t:fx.t, f:fx.f, v:fx.v * scale, h2:fx.h2, b2:fx.b2});
+  };
+  const slots = [...b.mods, b.ex];
+  for (const m of slots){
+    if (!m) continue;
+    if (m.n === 'Riven'){ for (const [k, val] of m.rv || []){ if (!k || !isFinite(+val) || !+val) continue; const [s, x] = k.split(':');
+      list.push({src:'Riven', s, t:s === 'el' ? x : undefined, f:s === 'fac' ? x : undefined, v:+val / 100}); } continue; }
+    const d = D.mods[m.n]; if (!d) continue;
+    for (const fx of d.fx) push(m.n, fx, clRank(d, m.r), 'mod');
+  }
+  if (b.arc && D.arcanes[b.arc.n]){ const d = D.arcanes[b.arc.n]; for (const fx of d.fx) push(b.arc.n, fx, clRank(d, b.arc.r), 'arcane'); }
+  for (const x of (C.wfa || []).slice(0, 2)){ const d = x && D.arcanes[x.n]; if (!d || !clOnly(d.only, w) || d.noShotgun && /Shotgun/.test(w.c)) continue;
+    for (const fx of d.fx) push(x.n, fx, clRank(d, x.r), 'arcane'); }
+  const shards = (C.shards || []).slice(0, 5);
+  shards.forEach((x, i) => { const f = x && SHARD_FX[x.k]; if (!f || !clOnly(f.only, w)) return;
+    let v = f.v * (x.tau ? 1.5 : 1);
+    if (x.k === 'v_el') v += .1 * (x.tau ? 1.5 : 1) * shards.filter((y, j) => j !== i && y && /^(c_|v_|az)/.test(y.k)).length;
+    list.push({src:'Archon Shard', s:f.s, t:f.t, v}); });
+  for (const bf of CL_BUFFS){
+    const on = C.buffs[bf.id]; if (!on || bf.only && !clOnly(bf.only, w)) continue;
+    const str = bf.fixed ? 1 : Math.max(0, +on.str || 100) / 100;
+    for (const fx of bf.get(bf.ab, w)) if (fx.v) list.push({src:bf.l, s:fx.s, t:fx.t, v:fx.s === 'cdMult' ? fx.v : fx.v * str});
+  }
+  return {list, cond};
+}
+function clStats(C, w){
+  const {list, cond} = clEffects(C, w);
+  const st = {dmg:0, ms:0, cc:0, ccH2:0, cd:0, sc:0, sdur:0, sdmg:0, fr:0, mag:0, rl:0, wp:0, ccWeak:0, hs:0, wu:0, ccCombo:0, scCombo:0, dmgStatus:0, dmgHeavy:0, ccHeavy:0,
+    slashOnCrit:0, impactSlash:0, mult:1, cdMult:1, vuln:0, toxDot:0, abDmg:0, facAll:0, fac:{}, el:[], ips:{}, elSum:{}, str:0};
+  const bow = w.c === 'Bow';
+  for (const x of list){
+    switch (x.s){
+      case 'el': if (CL_IPS.includes(x.t)) st.ips[x.t] = (st.ips[x.t] || 0) + x.v; else { st.el.push([x.t, x.v, x.src]); st.elSum[x.t] = (st.elSum[x.t] || 0) + x.v; } break;
+      case 'conv': st.ips[x.t] = (st.ips[x.t] || 0) + x.v; break;
+      case 'fac': st.fac[x.f] = (st.fac[x.f] || 0) + x.v; break;
+      case 'mult': st.mult *= 1 + x.v; break;
+      case 'cdMult': st.cdMult *= 1 + x.v; break;
+      case 'fr': st.fr += x.v * (x.b2 && bow ? 2 : 1); break;
+      case 'cc': st.cc += x.v; if (x.h2) st.ccH2 += x.v; break;
+      default: if (x.s in st && typeof st[x.s] === 'number') st[x.s] += x.v;
+    }
+  }
+  return {st, list, cond};
+}
+// One attack of the weapon: quantized damage per type (per pellet, before multipliers)
+function clAttack(w, a, st, prog, heavy){
+  let d = a.d;
+  if (heavy && w.ha){ const tot = Object.values(d).reduce((x, y) => x + y, 0); d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v / tot * w.ha])); }
+  const B = Object.values(d).reduce((x, y) => x + y, 0), raw = {};
+  for (const t of CL_IPS) if (d[t]) raw[t] = d[t] * (1 + (st.ips[t] || 0));
+  const els = st.el.map(([t, v]) => [t, v * B]);
+  for (const [t, v] of Object.entries(d)) if (!CL_IPS.includes(t)) els.push([t, v]);
+  if (prog) els.push([prog.t, prog.v * B]);
+  const combined = clCombine(els);
+  for (const o of combined) raw[o.t] = (raw[o.t] || 0) + o.v;
+  const q = B / 32, types = {};
+  for (const [t, v] of Object.entries(raw)){ const r = Math.round(v / q) * q; if (r > 0) types[t] = r; }
+  return {a, B, types, combined, total:Object.values(types).reduce((x, y) => x + y, 0)};
+}
+const clViral = n => n <= 0 ? 0 : n < 1 ? n : Math.min(3.25, 1 + .25 * (Math.min(10, n) - 1));
+const clCorr = n => n <= 0 ? 0 : n < 1 ? .26 * n : Math.min(.8, .26 + .06 * (Math.min(10, n) - 1));
+const clCold = n => n <= 0 ? 0 : Math.min(.55, .1 + .05 * (Math.min(10, n) - 1));
+const CL_DOT = {Slash:.35, Heat:.5, Toxin:.5, Electricity:.5, Gas:.5};
+// Average-value fight: every shot deals its average damage and adds its expected status procs; DoTs tick, stacks expire, reloads happen.
+function clSim(P, en, trace){
+  let h = en.h, s = en.s, t = 0, shots = 0, inMag = P.mag, procs = [], stk = {}, stkT = -1;
+  const src = {Direct:0}, deb = P.deb, cap = 120;
+  const stacks = ty => { if (stkT !== t){ stk = {}; for (const p of procs) if (p.end > t) stk[p.type] = (stk[p.type] || 0) + p.n; stkT = t; } return (stk[ty] || 0) + (deb[ty] || 0); };
+  const armorNow = () => en.a * (1 - P.strip) * (1 - clCorr(stacks('Corrosive'))) * (stacks('Heat') > 0 ? .5 : 1);
+  const kinds = () => { stacks('x'); return new Set([...Object.keys(stk).filter(k => stk[k] > 0), ...Object.keys(deb).filter(k => deb[k] > 0)]).size; };
+  const tick = span => {
+    const dr = clDR(armorNow()), vir = 1 + clViral(stacks('Viral'));
+    for (const p of procs){ if (p.dps <= 0 || p.end <= t || p.start > t + span) continue;
+      const run = Math.min(t + span, p.end) - Math.max(t, p.start); if (run <= 0) continue;
+      let d = p.dps * run;
+      if (s > 0 && p.type !== 'Toxin'){ const u = Math.min(s, d); s -= u; d -= u; }
+      const dh = d * (p.type === 'Slash' || p.type === 'True' ? 1 : 1 - dr) * vir; h -= dh; src[p.type] = (src[p.type] || 0) + dh; }
+  };
+  let first = true;
+  while (h > 0 && t < cap){
+    procs = procs.filter(p => p.end > t); stkT = -1;
+    if (inMag <= 0){ tick(P.rl); t += P.rl; inMag = P.mag; if (h <= 0) break; continue; }
+    const armor = armorNow(), dr = clDR(armor), vir = 1 + clViral(stacks('Viral')), mag = 1 + clViral(stacks('Magnetic'));
+    const nk = kinds(), dmgMul = (1 + P.dmg + P.co * nk) * P.mult * P.fac * P.vuln;
+    let toS = 0, toH = 0;
+    for (const A of P.hits){
+      const cc = A.cc + Math.min(.25, .05 * stacks('Puncture')), cd = A.cd + clCold(stacks('Cold'));
+      const cdE = P.head && A.hc ? cd * 2 : cd, critAvg = 1 + cc * (cdE - 1);
+      const per = dmgMul * critAvg * P.body * A.ms;
+      for (const [ty, v] of Object.entries(A.types)){
+        const d = v * per * clMx(ty, en.f);
+        if (s > 0 && ty !== 'Toxin') toS += d * (ty === 'True' ? 1 : mag); else toH += d * (ty === 'True' ? 1 : 1 - dr) * vir;
+      }
+      // status procs: per pellet, split by damage share
+      const sc = A.sc + Math.min(1, .1 * stacks('Tau')), pr = sc * A.ms, tot = A.total;
+      const hitBase = A.B * (1 + P.dmg + P.co * nk) * P.mult * P.fac * critAvg * P.body;
+      const add = (ty, n) => {
+        if (n <= 0) return;
+        const dur = (ty === 'Corrosive' ? 8 : ty === 'Puncture' ? 10 : ty === 'Radiation' ? 12 : 6) * (1 + P.sdur);
+        let dps = 0, start = t;
+        if (CL_DOT[ty]) dps = CL_DOT[ty] * hitBase * P.fac * P.vuln * (1 + P.sdmg + (ty === 'Toxin' ? P.toxDot : 0)) * (ty === 'Slash' ? 1 : 1 + (P.elSum[ty] || 0)) * clMx(ty, en.f);
+        if (ty === 'Blast'){ dps = .3 * hitBase * P.fac * P.vuln * (1 + P.sdmg) * clMx('Blast', en.f) / .5; start = t + 1.5; procs.push({type:'Blast', start, end:start + .5, n:0, dps:dps * n}); procs.push({type:'Blast*', start:t, end:t + 1.5, n, dps:0}); return; }
+        procs.push({type:ty, start, end:t + dur, n, dps:dps * n});
+      };
+      for (const [ty, v] of Object.entries(A.types)) add(ty, pr * v / tot);
+      for (const fp of A.fp || []) add(fp, A.ms);
+      if (P.slashOnCrit) add('Slash', P.slashOnCrit * Math.min(1, cc) * A.ms);
+      if (P.impactSlash && A.types.Impact) add('Slash', P.impactSlash * (P.fr < 2.5 ? 2 : 1) * pr * A.types.Impact / tot);
+      if (first && trace){ trace.push(`${A.a.n}, shot 1: armor ${num(Math.round(armor))} → damage reduction ${(dr * 100).toFixed(1)}% · crit ×${critAvg.toFixed(2)} on average${P.head && A.hc ? ' (head crit: crit damage ×2)' : ''} · ${pr.toFixed(2)} status procs per shot`); }
+    }
+    if (s > 0){ const u = Math.min(s, toS); s -= u; if (toS > u) toH += (toS - u) / mag * (1 - dr) * vir; }
+    if (first && trace) trace.push(`        → ${num(Math.round(toH))} to health${en.s ? `, ${num(Math.round(Math.min(toS, en.s)))} to shields` : ''} with the first shot`);
+    first = false;
+    h -= toH; src.Direct += toH + Math.min(toS, en.s);
+    stkT = -1; inMag -= P.ammo; shots++;
+    tick(P.dt); t += P.dt;
+  }
+  return {ttk:h <= 0 ? t : Infinity, shots, src};
+}
+function clModel(){
+  const C = S.calc, D = CALC, w = D.weapons[C.w];
+  if (!w) return null;
+  const b = clBuild(C), {st, list, cond} = clStats(C, w), heavy = w.s === 'Melee' && C.heavy && !!w.ha, combo = Math.max(1, Math.min(13, +C.combo || 1));
+  const lw = S.lw[C.w], tt = (w.tt || []).join(' ');
+  const prog = /Kuva|Tenet|Coda/.test(tt + C.w) && lw?.e && lw.p ? {t:lw.e, v:lw.p / 100} : null;
+  const atkIdx = b.atk.filter(i => w.atk[i]).length ? b.atk.filter(i => w.atk[i]) : [0];
+  const ccMod = st.cc + st.ccCombo * (combo - 1) + (heavy ? st.ccH2 + st.ccHeavy : 0) + (C.part === 'head' ? st.ccWeak : 0);
+  const scMod = st.sc + st.scCombo * (combo - 1);
+  const hits = atkIdx.map(i => { const a = w.atk[i], A = clAttack(w, a, st, prog, heavy && i === atkIdx[0]);
+    return {...A, cc:a.cc * (1 + ccMod), cd:a.cd * (1 + st.cd) * st.cdMult, sc:a.sc * (1 + scMod), ms:(a.ms || 1) * (1 + st.ms), fp:a.fp, hc:true}; });
+  const a0 = w.atk[atkIdx[0]], frm = 1 + st.fr, fr0 = (a0.fr || 1) * frm;
+  let dt = 1 / Math.max(.05, fr0);
+  if (a0.ct) dt = a0.ct / frm + 1 / fr0;
+  if (heavy) dt = (w.wu || .6) / (1 + st.wu) + 1 / fr0;
+  const melee = w.s === 'Melee' || w.s === 'Beast' || w.s === 'Hound' || !w.mag;
+  const mag = melee ? Infinity : Math.max(1, Math.round(w.mag * (1 + st.mag))), rl = melee ? 0 : (w.rl || 1) / Math.max(.1, 1 + st.rl);
+  const E = D.enemies[C.enemy], en = E ? clEnemy(E, Math.max(1, Math.min(9999, +C.lvl || 1)), C.sp, C.exi) : null;
+  const fac = 1 + st.facAll + (en ? Object.entries(st.fac).filter(([f]) => (BANE[f] || [f]).includes(en.f)).reduce((x, [, v]) => x + v, 0) : 0);
+  const deb = {Viral:+C.deb.viral || 0, Corrosive:+C.deb.corr || 0, Heat:C.deb.heat ? 1 : 0, Magnetic:+C.deb.mag || 0, Cold:+C.deb.cold || 0};
+  const P = {hits, dt, mag, rl, ammo:a0.ac || 1, fr:1 / dt, dmg:st.dmg + (heavy ? st.dmgHeavy : 0), co:st.dmgStatus, mult:st.mult * (heavy ? combo : 1), fac, vuln:1 + st.vuln,
+    head:C.part === 'head' && en && en.hd > 1, body:C.part === 'head' && en && en.hd > 1 ? en.hd + st.wp + st.hs : 1, sdur:st.sdur, sdmg:st.sdmg, toxDot:st.toxDot, elSum:st.elSum,
+    slashOnCrit:st.slashOnCrit, impactSlash:st.impactSlash, strip:Math.max(0, Math.min(1, (+C.deb.strip || 0) / 100)), deb};
+  // arsenal-style numbers (no enemy): average damage per shot and per second
+  const shot = hits.reduce((x, A) => x + A.total * (1 + st.dmg + (heavy ? st.dmgHeavy : 0)) * P.mult * A.ms * (1 + Math.min(A.cc, 99) * (A.cd - 1)), 0);
+  const burst = shot / dt, sustain = isFinite(mag) ? burst * (mag / P.ammo * dt) / (mag / P.ammo * dt + rl) : burst;
+  return {C, w, b, st, list, cond, hits, P, en, E, prog, heavy, combo, shot, burst, sustain, mag, rl, dt, melee};
+}
+function clAbility(){
+  const C = S.calc, D = CALC, a = D.abilities[C.ab], E = D.enemies[C.enemy];
+  if (!a) return null;
+  const nums = (a.n || []).map((x, i) => ({...x, i})).filter(x => !x.pc && !x.u);
+  const pick = nums.find(x => x.i === +C.abI) || nums.find(x => /damage/i.test(x.l)) || nums[0];
+  const w = {s:'Ability', c:''}, {st, list} = clStats({...C, b:{}, w:'__ability'}, w);
+  const shardStr = (C.shards || []).reduce((x, y) => x + (y?.k === 'c_str' ? 10 * (y.tau ? 1.5 : 1) : 0), 0);
+  const str = Math.max(0, (+C.abStr || 100) + shardStr) / 100;
+  const en = E ? clEnemy(E, Math.max(1, Math.min(9999, +C.lvl || 1)), C.sp, C.exi) : null;
+  return {a, nums, pick, st, list, str, en};
+}
+
+/* ---------- view ---------- */
+const clOpt = (pairs, v) => opts(pairs, v);
+function calcView(){
+  loadCalc();
+  if (!CALC) return `<div class="card">${calcErr ? `Could not load the calculator data (${esc(calcErr)}). <button class="btn sm" id="clRetry">Retry</button>` : 'Loading weapons, mods and enemies…'}</div>`;
+  const C = S.calc, D = CALC;
+  if (C.mode !== 'ability' && !D.weapons[C.w]) C.w = Object.keys(D.weapons).find(n => clCat(D.weapons[n]) === C.cat) || 'Soma Prime';
+  if (!D.enemies[C.enemy]) C.enemy = 'Heavy Gunner';
+  const ab = C.mode === 'ability';
+  const M = ab ? null : clModel(), A = ab ? clAbility() : null;
+  const e = D.enemies[C.enemy];
+  const set = card('cl_set', ab ? 'Ability and enemy' : 'Weapon and enemy', `<span class="cnt">${esc(ab ? C.ab : clName(C.w))} vs ${esc(C.enemy)}</span>`,
+    `<div class="clsetup"><div>${clSetupCard(M, A)}</div><div><div class="clsub">Enemy${e ? ` · ${esc(e.f)}` : ''}</div>${clEnemyCard(M || A)}</div></div>`, 'wide');
+  const cards = [set, ab ? clAbilityResult(A) : clResultCard(M)];
+  if (!ab) cards.push(clModsCard(M), clCondCard(M));
+  cards.push(clBuffsCard(M, A));
+  return `<div class="grid">${cards.join('')}</div>
+    <div class="status" style="margin-top:10px">Stats from the <a href="https://wiki.warframe.com/" target="_blank" rel="noopener">official Warframe wiki</a> (${esc(D.date)}), formulas from its Damage, Critical Hit, Status Effect, Armor and Enemy Level Scaling pages. Average values, no luck: real fights land within a few percent.</div>`;
+}
+function clSetupCard(M, A){
+  const C = S.calc, D = CALC;
+  const cat = C.mode === 'ability' ? 'Ability' : C.cat;
+  const top = `<div class="fmset"><label class="fld">What to calculate<select data-cl="cat">${clOpt(CL_CATS, cat)}</select></label>`;
+  if (C.mode === 'ability'){
+    const wfs = [...new Set(Object.values(D.abilities).map(a => a.wf))].sort(natCmp);
+    const abs = Object.entries(D.abilities).filter(([, a]) => a.wf === C.wf).sort((x, y) => x[1].key - y[1].key);
+    const nums = A ? A.nums : [];
+    return `<div class="clsub">Ability</div>` + top
+      + `<label class="fld">Warframe<select data-cl="wf">${clOpt(wfs.map(x => [x, x]), C.wf)}</select></label>
+        <label class="fld">Ability<select data-cl="ab">${clOpt(abs.map(([n, a]) => [n, `${a.key ? a.key + ' · ' : ''}${n}`]), C.ab)}</select></label>
+        <label class="fld">Damage value<select data-cl="abI">${clOpt(nums.length ? nums.map(x => [String(x.i), `${num(x.v)}${x.t ? ' ' + x.t : ''} – ${x.l || 'value'}`]) : [['0', 'No damage numbers on the wiki']], String(A?.pick?.i ?? 0))}</select></label>
+        <label class="fld">Ability Strength %<input type="number" min="0" max="1000" step="1" data-cl="abStr" value="${esc(C.abStr)}"></label></div>
+      ${A ? `<div class="status" style="margin-top:8px">${esc(A.a.d)}</div>` : ''}`;
+  }
+  const names = Object.keys(D.weapons).filter(n => clCat(D.weapons[n]) === C.cat).sort(natCmp);
+  const w = M.w, b = M.b, a0 = w.atk[0];
+  const atks = w.atk.length > 1 ? `<div class="clatk"><span class="muted">Hits per ${w.s === 'Melee' ? 'swing' : 'shot'}:</span>${w.atk.map((a, i) => `<label class="chk"><input type="checkbox" data-clatk="${i}" ${b.atk.includes(i) ? 'checked' : ''}> ${esc(a.n)}</label>`).join('')}</div>` : '';
+  const lich = /Kuva|Tenet|Coda/.test((w.tt || []).join(' ') + C.w);
+  const lw = S.lw[C.w] || {};
+  const melee = w.s === 'Melee';
+  return `<div class="clsub">Weapon · ${esc(w.c)}</div>` + top
+    + `<label class="fld">Weapon<input type="text" list="clWeapons" data-cl="w" value="${esc(clName(C.w))}" autocomplete="off"><datalist id="clWeapons">${names.map(n => `<option value="${esc(clName(n))}">`).join('')}</datalist></label>
+      <label class="fld">Aim at<select data-cl="part">${clOpt([['body', 'Body'], ['head', 'Head / weak point']], C.part)}</select></label>
+      ${melee ? `<label class="fld">Combo multiplier<select data-cl="combo">${clOpt([...Array(12)].map((_, i) => [String(i + 1), i ? `${i + 1}x (${(i) * 20}+ hits)` : '1x (no combo)']), C.combo)}</select></label>
+        <label class="fld">Attack<select data-cl="heavy">${clOpt([['0', 'Normal attacks'], ['1', `Heavy attack${w.ha ? ` (${num(w.ha)} base)` : ''}`]], C.heavy ? '1' : '0')}</select></label>` : ''}
+      ${lich ? `<label class="fld">Progenitor element<select data-lwe="${esc(C.w)}">${opts([['', 'None…'], ...ELEMENTS.map(e => [e, e])], lw.e || '')}</select></label>
+        <label class="fld">Progenitor bonus %<input type="number" min="25" max="60" step="1" data-lwp="${esc(C.w)}" value="${lw.p ?? ''}" placeholder="25–60"></label>` : ''}
+      </div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" data-clb="aim" ${C.aim ? 'checked' : ''}> Aiming (for "when Aiming" mods)</label>
+      ${atks}
+      <div class="sub clw">${esc(w.c)} · ${Object.entries(a0.d).map(([k, v]) => `<span style="color:${CL_COL[k] || 'inherit'}">${n2(v)} ${k}</span>`).join(' + ')} · crit ${Math.round(a0.cc * 100)}% ×${a0.cd} · status ${Math.round(a0.sc * 1000) / 10}%${(a0.ms || 1) > 1 ? ` · ${a0.ms} pellets` : ''} · ${a0.fr} ${melee ? 'attacks' : 'shots'}/s${w.mag ? ` · magazine ${w.mag} · reload ${w.rl} s` : ''}${w.dp ? ` · riven ${w.dp}` : ''}</div>`;
+}
+function clEnemyCard(X){
+  const C = S.calc, D = CALC, e = D.enemies[C.enemy], en = X?.en;
+  const dl = Object.keys(D.enemies).filter(n => D.enemies[n].h > 0 && !/^(Objects|Unknown)$/.test(D.enemies[n].f));
+  const num0 = (k, label, max) => `<label class="fld">${label}<input type="number" min="0" max="${max}" step="1" data-cldeb="${k}" value="${esc(C.deb[k] ?? '')}" placeholder="0"></label>`;
+  return `<div class="fmset"><label class="fld">Enemy<input type="text" list="clEnemies" data-cl="enemy" value="${esc(C.enemy)}" autocomplete="off"><datalist id="clEnemies">${dl.map(n => `<option value="${esc(n)}">${esc(D.enemies[n].f)}</option>`).join('')}</datalist></label>
+      <label class="fld">Level<input type="number" min="1" max="9999" step="1" data-cl="lvl" value="${esc(C.lvl)}"></label></div>
+    <div style="margin-top:8px"><label class="chk"><input type="checkbox" data-clb="sp" ${C.sp ? 'checked' : ''}> Steel Path (+100 levels, health and shields ×2.5)</label>
+      <label class="chk"><input type="checkbox" data-clb="exi" ${C.exi ? 'checked' : ''}> Eximus</label></div>
+    ${en ? `<div class="clstats"><span>Level <b>${num(en.lv)}</b></span><span>Health <b>${num(Math.round(en.h))}</b></span>${en.s ? `<span>Shields <b>${num(Math.round(en.s))}</b></span>` : ''}${en.a ? `<span>Armor <b>${num(Math.round(en.a))}</b> <span class="muted">(${(clDR(en.a) * 100).toFixed(1)}% less damage)</span></span>` : ''}${en.hd > 1 ? `<span>Head ×${en.hd}</span>` : ''}</div>
+      <div class="sub" style="margin-top:4px">Weak to ${Object.keys(CL_MX).filter(t => clMx(t, en.f) > 1).map(t => `<span style="color:${CL_COL[t]}">${t}</span>`).join(', ') || 'nothing'} · resists ${Object.keys(CL_MX).filter(t => clMx(t, en.f) < 1).map(t => `<span style="color:${CL_COL[t]}">${t}</span>`).join(', ') || 'nothing'}${en.og ? ' · has Overguard (not modelled)' : ''}</div>` : '<div class="empty">Pick an enemy from the list.</div>'}
+    <details class="cldeb" ${Object.values(C.deb).some(v => +v) ? 'open' : ''}><summary class="muted">Already on the enemy (team, abilities)</summary>
+      <div class="fmset" style="margin-top:6px">${num0('strip', 'Armor removed by abilities %', 100)}${num0('viral', 'Viral stacks', 10)}${num0('corr', 'Corrosive stacks', 10)}${num0('mag', 'Magnetic stacks', 10)}${num0('cold', 'Cold stacks', 10)}
+        <label class="fld">Heat (armor −50%)<select data-cldeb="heat">${opts([['0', 'No'], ['1', 'Yes']], C.deb.heat ? '1' : '0')}</select></label></div></details>`;
+}
+function clModLabel(n, m){
+  if (!m) return '';
+  if (m.n === 'Riven') return 'Riven';
+  return m.n;
+}
+function clFxText(fx, scale){
+  const v = x => { const p = Math.round(x * scale * 1000) / 10; return (p > 0 ? '+' : '') + p + '%'; };
+  return fx.map(f => {
+    const base = f.s === 'el' ? `${v(f.v)} ${f.t}` : f.s === 'fac' ? `×${(1 + f.v * scale).toFixed(2)} vs ${f.f}` : f.s === 'ic' ? `+${Math.round(f.v * scale)} initial combo`
+      : `${v(f.v)} ${({dmg:'damage', ms:'multishot', cc:'crit chance', cd:'crit damage', sc:'status chance', sdur:'status duration', sdmg:'status damage', fr:'fire rate', mag:'magazine', rl:'reload',
+        wp:'weak point damage', ccWeak:'weak point crit', hs:'headshot multiplier', hae:'heavy efficiency', wu:'heavy wind-up', ccCombo:'crit per combo', scCombo:'status per combo',
+        dmgStatus:'damage per status type', dmgHeavy:'heavy attack damage', ccHeavy:'heavy crit chance', slashOnCrit:'Slash on crit', impactSlash:'Slash on Impact proc', dmgVs:'vs ' + f.t})[f.s] || f.s}`;
+    return f.c ? `<span class="muted">${esc(f.c)}: ${base}${f.k ? ` ×${f.k}` : ''}</span>` : base;
+  }).join(' · ');
+}
+function clSlot(i, m, w, kind){
+  const D = CALC, label = kind === 'ex' ? 'Exilus' : kind === 'arc' ? 'Arcane' : 'Slot ' + (i + 1);
+  const key = kind === 'mod' ? String(i) : kind;
+  if (!m) return `<div class="clslot empty" ${kind === 'mod' ? `data-sid="${i}"` : ''}><span class="muted">${label}</span>
+    <input type="text" list="${kind === 'arc' ? 'clArcList' : 'clModList'}" data-clslot="${key}" placeholder="${kind === 'arc' ? 'Add an arcane…' : 'Add a mod…'}" autocomplete="off"></div>`;
+  if (m.n === 'Riven'){
+    const rv = m.rv || [];
+    return `<div class="clslot riven" data-sid="${i}">${kind === 'mod' ? GRIP : ''}<b>Riven</b><button class="x" data-cldel="${key}" title="Remove">✕</button>
+      ${[0, 1, 2, 3].map(j => `<div class="rvrow"><select data-clrv="${key}|${j}|k">${opts([['', '– stat –'], ...RIVEN_STATS], rv[j]?.[0] || '')}</select><input type="number" step="0.1" data-clrv="${key}|${j}|v" value="${esc(rv[j]?.[1] ?? '')}" placeholder="%"></div>`).join('')}</div>`;
+  }
+  const d = kind === 'arc' ? D.arcanes[m.n] : D.mods[m.n];
+  if (!d) return `<div class="clslot" data-sid="${i}">${kind === 'mod' ? GRIP : ''}<b>${esc(m.n)}</b><button class="x" data-cldel="${key}">✕</button><div class="sub">Not in the wiki data any more</div></div>`;
+  const ok = kind === 'arc' ? clArcTypes(w).includes(d.t) : clModTypes(w, S.calc.w).has(d.t);
+  return `<div class="clslot ${ok ? '' : 'bad'}" data-sid="${i}" title="${esc(d.d)}">${kind === 'mod' ? GRIP : ''}<b>${esc(m.n)}</b><button class="x" data-cldel="${key}" title="Remove">✕</button>
+    <div class="sub">${clFxText(d.fx, clRank(d, m.r))}</div>
+    <label class="rk">Rank <select data-clrank="${key}">${opts([...Array(d.r + 1)].map((_, r) => [String(r), String(r)]), String(Math.min(m.r ?? d.r, d.r)))}</select>${ok ? '' : ' <span class="tag bad">not for this weapon</span>'}</label></div>`;
+}
+function clModsCard(M){
+  const D = CALC, C = S.calc, w = M.w, types = clModTypes(w, C.w), at = clArcTypes(w);
+  const used = new Set([...M.b.mods, M.b.ex].filter(Boolean).map(m => m.n));
+  const mods = Object.entries(D.mods).filter(([n, m]) => types.has(m.t) && !used.has(n)).map(([n]) => n).sort(natCmp);
+  const arcs = Object.entries(D.arcanes).filter(([, a]) => at.includes(a.t)).map(([n]) => n).sort(natCmp);
+  return card('cl_mods', 'Mods', `<span class="cnt">${M.b.mods.filter(Boolean).length}/8</span>`,
+    `<datalist id="clModList"><option value="Riven">${mods.map(n => `<option value="${esc(n)}">`).join('')}</datalist><datalist id="clArcList">${arcs.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="clslots" data-sort="mods">${M.b.mods.map((m, i) => clSlot(i, m, w, 'mod')).join('')}</div>
+    <div class="clslots two">${clSlot(8, M.b.ex, w, 'ex')}${at.length ? clSlot(9, M.b.arc, w, 'arc') : ''}</div>
+    <div class="status" style="margin-top:8px">Elements combine in slot order (left to right, top to bottom), the weapon's own element last – drag the slots to change it. Hover a mod for its in-game text.
+      <button class="lnk" id="clClear">Clear all mods</button></div>`, 'wide');
+}
+function clCondCard(M){
+  const C = S.calc, seen = new Set();
+  const rows = M.cond.filter(x => !seen.has(x.src + x.fx.c) && seen.add(x.src + x.fx.c)).map(x => {
+    const k = x.fx.k || 1, n = +C.cond[x.src] || 0;
+    return `<div class="row"><span><b>${esc(x.src)}</b> <span class="muted">– ${esc(x.fx.c)}</span><span class="sub" style="display:block">${clFxText(M.cond.filter(y => y.src === x.src).map(y => ({...y.fx, c:undefined})), x.scale)}${k > 1 ? ' per stack' : ''}</span></span>
+      <span class="r">${k > 1 ? `<select data-clcond="${esc(x.src)}">${opts([...Array(k + 1)].map((_, i) => [String(i), i ? `${i} stack${i > 1 ? 's' : ''}` : 'Off']), String(Math.min(n, k)))}</select>`
+        : `<label class="chk"><input type="checkbox" data-clcond="${esc(x.src)}" ${n ? 'checked' : ''}> Active</label>`}</span></div>`; });
+  return card('cl_cond', 'Conditions', rows.length ? `<span class="cnt">${M.cond.filter(x => +C.cond[x.src]).length ? 'some active' : 'all off'}</span>` : '',
+    rows.join('') || '<div class="empty">No conditional effects in this loadout (galvanized mods, arcanes like Merciless or Deadhead…).</div>');
+}
+function clBuffsCard(M, A){
+  const C = S.calc, D = CALC, w = M ? M.w : {s:'Ability', c:''};
+  const wfa = Object.entries(D.arcanes).filter(([, a]) => a.t === 'Warframe').map(([n, a]) => [n, n]).sort((x, y) => natCmp(x[0], y[0]));
+  const arcSel = i => { const x = (C.wfa || [])[i], d = x && D.arcanes[x.n];
+    return `<div class="clbuff"><select data-clwfa="${i}">${opts([['', 'Warframe arcane…'], ...wfa], x?.n || '')}</select>${d ? `<select data-clwfr="${i}">${opts([...Array(d.r + 1)].map((_, r) => [String(r), 'Rank ' + r]), String(x.r ?? d.r))}</select>
+      <span class="sub">${clFxText(d.fx, clRank(d, x.r ?? d.r))}${clOnly(d.only, w) ? '' : ' · <span class="tag bad">not for this weapon</span>'}</span>` : ''}</div>`; };
+  const shards = [0, 1, 2, 3, 4].map(i => { const x = (C.shards || [])[i] || {};
+    return `<div class="clbuff"><select data-clsh="${i}">${opts(SHARDS, x.k || '')}</select><label class="chk"><input type="checkbox" data-clsht="${i}" ${x.tau ? 'checked' : ''}> Tauforged</label></div>`; }).join('');
+  const buffs = CL_BUFFS.map(bf => { const on = C.buffs[bf.id], ok = !bf.only || clOnly(bf.only, w), v = bf.get(bf.ab, w)[0];
+    return `<div class="clbuff"><label class="chk"><input type="checkbox" data-clbuff="${bf.id}" ${on ? 'checked' : ''}> <b>${esc(bf.l)}</b></label>
+      ${bf.fixed ? '' : `<input type="number" min="0" max="1000" step="1" class="fmn" data-clbstr="${bf.id}" value="${esc(on?.str ?? '100')}" title="Ability Strength of the caster %"><span class="muted">% str</span>`}
+      <span class="sub" style="display:block">${esc(bf.how)}${v && v.v && v.s !== 'vuln' && v.s !== 'cdMult' ? ` · ${Math.round(v.v * 1000) / 10}% at 100% strength` : ''}${ok ? '' : ' · not for this weapon'}</span></div>`; }).join('');
+  const nb = CL_BUFFS.filter(bf => C.buffs[bf.id]).length, ns = (C.shards || []).filter(x => x?.k && x.k !== 'other').length;
+  return card('cl_gear', 'Warframe arcanes and shards', ns ? `<span class="cnt">${ns} shard${ns > 1 ? 's' : ''}</span>` : '',
+      `<div class="clsub">Warframe arcanes</div>${arcSel(0)}${arcSel(1)}<div class="clsub">Archon shards</div>${shards}`)
+    + card('cl_buffs', 'Warframe buffs', nb ? `<span class="cnt">${nb} active</span>` : '', buffs + '<div class="status" style="margin-top:6px">The number next to each buff is the Ability Strength of whoever casts it.</div>');
+}
+function clResultCard(M){
+  const C = S.calc, en = M.en, trace = [];
+  if (!en) return card('cl_res', 'Result', '', '<div class="empty">Pick an enemy to see the time to kill.</div>', 'wide');
+  const w = M.w, st = M.st, h0 = M.hits[0];
+  trace.push(`${clName(C.w)}: ${M.hits.map(A => `${A.a.n} – base ${n2(A.B)} (${Object.entries(A.a.d).map(([k, v]) => n2(v) + ' ' + k).join(' + ')})`).join('; ')}`);
+  if (M.prog) trace.push(`Progenitor bonus: +${Math.round(M.prog.v * 100)}% ${M.prog.t} (counts as the weapon's own element, added last)`);
+  for (const A of M.hits) if (A.combined.length) trace.push(`Elements in order: ${A.combined.map(o => o.parts.length > 1 ? `${o.parts.join(' + ')} = ${o.t}` : o.t).join(', ')}`);
+  trace.push(`Rounded to steps of base ÷ 32 = ${(h0.B / 32).toFixed(3)} → ${Object.entries(h0.types).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`);
+  trace.push(`Damage ×${(1 + st.dmg + (M.heavy ? st.dmgHeavy : 0)).toFixed(2)}${st.mult !== 1 ? ` × ${n2(st.mult)} (Eclipse)` : ''}${M.heavy ? ` × ${M.combo} (heavy attack combo)` : ''} · multishot ${h0.ms.toFixed(2)} · faction ×${M.P.fac.toFixed(2)}${st.vuln ? ` · vulnerability ×${(1 + st.vuln).toFixed(1)}` : ''}${st.dmgStatus ? ` · +${Math.round(st.dmgStatus * 100)}% per status type on the target` : ''}`);
+  trace.push(`Crit chance ${(h0.cc * 100).toFixed(1)}% · crit damage ×${h0.cd.toFixed(2)} · status ${(h0.sc * 100).toFixed(1)}% per pellet · ${(1 / M.dt).toFixed(2)} ${w.s === 'Melee' ? 'attacks' : 'shots'}/s${isFinite(M.mag) ? ` · magazine ${M.mag}, reload ${M.rl.toFixed(2)} s` : ''}`);
+  trace.push(`${C.enemy} (${en.f}) level ${en.lv}${C.sp ? ' Steel Path' : ''}${C.exi ? ' Eximus' : ''}: health ${num(Math.round(en.h))}${en.s ? `, shields ${num(Math.round(en.s))}` : ''}${en.a ? `, armor ${num(Math.round(en.a))}` : ''}${M.P.head ? ` · head ×${en.hd}${st.wp || st.hs ? ` + ${Math.round((st.wp + st.hs) * 100)}% weak point bonus` : ''}` : ''}`);
+  const r = clSim(M.P, en, trace);
+  trace.push(`Result: ${isFinite(r.ttk) ? `${r.shots} ${w.s === 'Melee' ? 'hits' : 'shots'} in ${r.ttk.toFixed(2)} s` : 'not dead after 2 minutes'} (reloads, status stacking and damage over time included).`);
+  const total = Object.values(r.src).reduce((x, y) => x + y, 0), dot = total ? 1 - r.src.Direct / total : 0;
+  const tsum = h0.total || 1;
+  const kpi = [['Time to kill', isFinite(r.ttk) ? r.ttk.toFixed(2) + ' s' : '> 2 min'], [w.s === 'Melee' ? 'Hits to kill' : 'Shots to kill', isFinite(r.ttk) ? num(r.shots) : '–'],
+    ['Burst DPS', num(Math.round(M.burst))], [isFinite(M.mag) ? 'Sustained DPS' : 'Damage per hit', num(Math.round(isFinite(M.mag) ? M.sustain : M.shot))], ['From status', Math.round(dot * 100) + '%']];
+  const rows = M.hits.map(A => Object.entries(A.types).map(([k, v]) => { const m = clMx(k, en.f);
+    return `<tr><td><span style="color:${CL_COL[k] || 'inherit'}">■</span> ${k}${M.hits.length > 1 ? ` <span class="muted">${esc(A.a.n)}</span>` : ''}</td><td>${n2(v * (1 + st.dmg) * st.mult * M.P.fac)}</td><td>${Math.round(v / A.total * 100)}%</td>
+      <td class="${m > 1 ? 'up' : m < 1 ? 'down' : 'muted'}">×${m}</td><td>${Math.round(v / A.total * A.sc * A.ms * 100)}%</td></tr>`; }).join('')).join('');
+  const bar = Object.entries(h0.types).map(([k, v]) => `<i title="${k} ${Math.round(v / tsum * 100)}%" style="width:${v / tsum * 100}%;background:${CL_COL[k] || '#888'}"></i>`).join('');
+  return card('cl_res', 'Result', `<span class="cnt">${esc(clName(C.w))} vs ${esc(C.enemy)}</span>`,
+    `<div class="clkpi">${kpi.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+    <div class="clbar">${bar}</div>
+    <table class="cltab"><tr><th>Type</th><th>Per pellet</th><th>Share</th><th>vs ${esc(en.f)}</th><th>Status / shot</th></tr>${rows}</table>
+    <div class="sub" style="margin-top:6px">Kill made of: ${Object.entries(r.src).filter(([k, v]) => v > 0 && !k.endsWith('*')).map(([k, v]) => `${k === 'Direct' ? 'direct hits' : k + ' damage over time'} ${Math.round(v / total * 100)}%`).join(' · ')}</div>
+    ${en.og || /Sentient/.test(en.f) ? `<div class="status" style="margin-top:6px">${/Sentient/.test(en.f) ? 'Sentients adapt to the damage they take in game: treat this as a best case. ' : ''}${en.og ? 'Overguard is not included.' : ''}</div>` : ''}
+    <details class="cltrace" ${clTraceOpen ? 'open' : ''}><summary data-cltrace="1">How we got there</summary><pre>${esc(trace.join('\n'))}</pre></details>`, 'wide');
+}
+function clAbilityResult(A){
+  const C = S.calc;
+  if (!A || !A.en) return card('cl_res', 'Result', '', '<div class="empty">Pick an ability and an enemy.</div>', 'wide');
+  if (!A.pick) return card('cl_res', 'Result', '', '<div class="empty">The wiki has no damage numbers for this ability.</div>', 'wide');
+  const en = A.en, st = A.st, x = A.pick, type = x.t || 'True', trace = [];
+  const fac = 1 + st.facAll, vuln = 1 + st.vuln, base = x.v * (x.fixed ? 1 : A.str) * (1 + st.abDmg);
+  const vir = 1 + clViral(+C.deb.viral || 0), mag = 1 + clViral(+C.deb.mag || 0);
+  const armor = en.a * (1 - Math.max(0, Math.min(1, (+C.deb.strip || 0) / 100))) * (1 - clCorr(+C.deb.corr || 0)) * (C.deb.heat ? .5 : 1), dr = type === 'True' ? 0 : clDR(armor);
+  const hit = base * fac * vuln * clMx(type, en.f);
+  const toS = en.s && type !== 'Toxin' ? Math.min(en.s, hit * mag) : 0, rest = en.s && type !== 'Toxin' ? Math.max(0, hit - en.s / mag) : hit;
+  const toH = rest * (1 - dr) * vir;
+  let hp = en.h, sh = en.s, n = 0;
+  while (hp > 0 && n < 100000){ n++; let d = hit; if (sh > 0 && type !== 'Toxin'){ const u = Math.min(sh, d * mag); sh -= u; d -= u / mag; } hp -= d * (1 - dr) * vir; }
+  trace.push(`${C.ab} (${C.wf}): ${num(x.v)} ${type} – ${x.l || 'value'}${x.fixed ? ' (not affected by Ability Strength)' : ` × ${Math.round(A.str * 100)}% Ability Strength`}${st.abDmg ? ` × ${(1 + st.abDmg).toFixed(2)} ability damage (Violet shards, enemy with Electricity status)` : ''} = ${num(Math.round(base))}`);
+  trace.push(`× faction ${fac.toFixed(2)}${st.vuln ? ` × vulnerability ${vuln.toFixed(1)}` : ''} × ${type} vs ${en.f} ${clMx(type, en.f)} = ${num(Math.round(hit))}`);
+  trace.push(`${C.enemy} level ${en.lv}: armor ${num(Math.round(armor))} → ${(dr * 100).toFixed(1)}% less damage${C.deb.viral ? ` · Viral ×${vir.toFixed(2)}` : ''} → ${num(Math.round(toH))} to health${toS ? `, ${num(Math.round(toS))} to shields` : ''} per hit`);
+  const kpi = [['Damage per hit', num(Math.round(toH + toS))], ['Hits to kill', n >= 100000 ? '> 100,000' : num(n)], ['Enemy health', num(Math.round(en.h + en.s))], ['Armor reduction', (dr * 100).toFixed(1) + '%']];
+  return card('cl_res', 'Result', `<span class="cnt">${esc(C.ab)} vs ${esc(C.enemy)}</span>`,
+    `<div class="clkpi">${kpi.map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+    <div class="status" style="margin-top:8px">Ability damage does not grow with enemy level: armor and Steel Path health decide when an ability stops killing. Status effects, combos and special rules of single abilities (e.g. Miasma ×4 on Spores) are not included – the value is per hit or per second as written on the wiki.</div>
+    <details class="cltrace" ${clTraceOpen ? 'open' : ''}><summary data-cltrace="1">How we got there</summary><pre>${esc(trace.join('\n'))}</pre></details>`, 'wide');
+}
+// slot writes
+function clSet(key, m){
+  const b = clBuild();
+  if (key === 'ex') b.ex = m; else if (key === 'arc') b.arc = m; else b.mods[+key] = m;
+  save(); render();
+}
+function clAddMod(key, name){
+  const D = CALC, v = String(name || '').trim(); if (!v) return;
+  const pool = key === 'arc' ? D.arcanes : D.mods;
+  const n = /^riven$/i.test(v) && key !== 'arc' ? 'Riven' : Object.keys(pool).find(k => k.toLowerCase() === v.toLowerCase());
+  if (!n) return toast(`No ${key === 'arc' ? 'arcane' : 'mod'} called “${v}”`, false);
+  const b = clBuild();
+  if (n !== 'Riven' && [...b.mods, b.ex].some(m => m && m.n === n)) return toast(`${n} is already equipped`, false);
+  remember(`Added ${n}`);
+  clSet(key, n === 'Riven' ? {n, rv:[]} : {n, r:pool[n].r});
+}
+
+// every input of the Damage Calc tab
+function clChange(t){
+  const C = S.calc, D = CALC, d = t.dataset; if (!D) return;
+  const find = (pool, v) => Object.keys(pool).find(k => k.toLowerCase() === String(v).trim().toLowerCase() || clName(k).toLowerCase() === String(v).trim().toLowerCase());
+  if (d.cl){
+    const k = d.cl, v = t.value;
+    if (k === 'cat'){
+      if (v === 'Ability'){ C.mode = 'ability'; if (!D.abilities[C.ab]) C.ab = Object.keys(D.abilities)[0]; }
+      else { C.mode = 'weapon'; C.cat = v;
+        if (!D.weapons[C.w] || clCat(D.weapons[C.w]) !== v) C.w = Object.keys(C.b).reverse().find(n => D.weapons[n] && clCat(D.weapons[n]) === v)
+          || Object.keys(D.weapons).filter(n => clCat(D.weapons[n]) === v).sort(natCmp)[0]; }
+    }
+    else if (k === 'w'){ const n = find(D.weapons, v); if (!n){ toast(`No weapon called “${v}”`, false); render(); return; } C.w = n; C.cat = clCat(D.weapons[n]); }
+    else if (k === 'enemy'){ const n = find(D.enemies, v); if (!n){ toast(`No enemy called “${v}”`, false); render(); return; } C.enemy = n; }
+    else if (k === 'lvl') C.lvl = String(Math.max(1, Math.min(9999, Math.round(+v) || 1)));
+    else if (k === 'abStr') C.abStr = String(Math.max(0, Math.min(1000, Math.round(+v) || 0)));
+    else if (k === 'heavy') C.heavy = v === '1';
+    else if (k === 'wf'){ C.wf = v; C.ab = Object.entries(D.abilities).filter(([, a]) => a.wf === v).sort((x, y) => x[1].key - y[1].key)[0]?.[0] || C.ab; C.abI = ''; }
+    else if (k === 'ab'){ C.ab = v; C.abI = ''; }
+    else C[k] = v;
+  }
+  else if (d.clb) C[d.clb] = t.checked;
+  else if (d.clatk != null){ const b = clBuild(), i = +d.clatk; b.atk = t.checked ? [...new Set([...b.atk, i])].sort((x, y) => x - y) : b.atk.filter(x => x !== i); if (!b.atk.length) b.atk = [i]; }
+  else if (d.clslot){ clAddMod(d.clslot, t.value); return; }
+  else if (d.clrank){ const b = clBuild(), k = d.clrank, m = k === 'ex' ? b.ex : k === 'arc' ? b.arc : b.mods[+k]; if (m) m.r = +t.value; }
+  else if (d.clrv){ const [k, j, f] = d.clrv.split('|'), b = clBuild(), m = k === 'ex' ? b.ex : b.mods[+k]; if (!m) return;
+    m.rv = Array.from({length:4}, (_, i) => (m.rv || [])[i] || ['', '']); m.rv[+j][f === 'k' ? 0 : 1] = f === 'k' ? t.value : t.value === '' ? '' : String(Math.max(-1000, Math.min(1000, +t.value || 0))); }
+  else if (d.clcond){ const v = t.type === 'checkbox' ? (t.checked ? 1 : 0) : +t.value; if (v) C.cond[d.clcond] = v; else delete C.cond[d.clcond]; }
+  else if (d.clwfa != null){ const a = D.arcanes[t.value]; C.wfa[+d.clwfa] = a ? {n:t.value, r:a.r} : null; }
+  else if (d.clwfr != null){ const x = C.wfa[+d.clwfr]; if (x) x.r = +t.value; }
+  else if (d.clsh != null){ const i = +d.clsh; C.shards[i] = t.value ? {k:t.value, tau:!!C.shards[i]?.tau} : null; }
+  else if (d.clsht != null){ const i = +d.clsht; C.shards[i] = {k:C.shards[i]?.k || '', tau:t.checked}; }
+  else if (d.clbuff){ if (t.checked) C.buffs[d.clbuff] = {str:C.buffs[d.clbuff]?.str || '100'}; else delete C.buffs[d.clbuff]; }
+  else if (d.clbstr){ C.buffs[d.clbstr] = {str:String(Math.max(0, Math.min(1000, Math.round(+t.value) || 0)))}; }
+  else if (d.cldeb){ const v = d.cldeb === 'heat' ? t.value === '1' : Math.max(0, Math.min(d.cldeb === 'strip' ? 100 : 10, Math.round(+t.value) || 0)); if (v) C.deb[d.cldeb] = v; else delete C.deb[d.cldeb]; }
+  save(); render();
+}
+
 /* ================== UNDO ================== */
 // Every change to checkmarks / lists stores a snapshot first; "Undo" (button, toast or Ctrl+Z) restores it.
-const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol','farmOwn'];
+const UNDO_KEYS = ['checked','nw','steps','kuva','kuvaOrder','hidden','custom','rules','views','ixFav','hlDone','mkPick','favT','lw','inc','hlGone','eph','ord','bcol','farmOwn','calc'];
 const undoStack = [];
 let toastTimer = null;
 function remember(label){
@@ -2064,7 +2631,7 @@ function setLw(name, patch, label){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['calc','Damage Calc'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
 const TAB_LABEL = Object.fromEntries(TABS);
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
@@ -2076,7 +2643,7 @@ function render(){
   navRender(badge);
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
-    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
+    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'calc' ? calcView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
   if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => { g.dataset.sort = 'cards:' + S.tab; boardify(g); });
   v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
   applySort(v);
@@ -2286,6 +2853,10 @@ document.addEventListener('click', e => {
     const o = {...S.farmOwn}; if (on) delete o[n]; else o[n] = 1; S.farmOwn = o; save(); render(); return; }
   if ((el = g('[data-fdel]'))) { const n = el.dataset.fdel; remember(`Removed “${n}” from My relics`); const o = {...S.farmOwn}; delete o[n]; S.farmOwn = o; save(); render(); return; }
   if (e.target.id === 'fmAddBtn') { farmAdd(document.getElementById('fmAdd').value); return; }
+  if ((el = g('[data-cldel]'))) { const k = el.dataset.cldel, b = clBuild(), m = k === 'ex' ? b.ex : k === 'arc' ? b.arc : b.mods[+k]; remember(`Removed ${m?.n || 'mod'}`); clSet(k, null); return; }
+  if (e.target.id === 'clClear'){ remember('Cleared the mods'); const b = clBuild(); b.mods = Array(8).fill(null); b.ex = null; b.arc = null; save(); render(); return; }
+  if (e.target.id === 'clRetry'){ calcErr = null; loadCalc(); render(); return; }
+  if ((el = g('[data-cltrace]'))) { clTraceOpen = !el.parentElement.open; return; }
   if ((el = g('[data-fmq]'))) { S.farm.q = el.dataset.fmq; farmLimit = FARM_PAGE; save(); render(); document.querySelector('[data-sid="fm_best"]')?.scrollIntoView({behavior:'smooth'}); return; }
   if (e.target.id === 'fmMore') { farmLimit += FARM_PAGE; render(); return; }
   if ((el = g('[data-mkset]'))) { const [k, v] = el.dataset.mkset.split('|'); setMk(k, v); return; }
@@ -2366,6 +2937,8 @@ document.addEventListener('change', e => {
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
   if (t.dataset.fm) { S.farm[t.dataset.fm] = t.value; farmLimit = FARM_PAGE; save(); render(); return; }
+  if (t.dataset.cl || t.dataset.clb || t.dataset.clatk || t.dataset.clslot || t.dataset.clrank || t.dataset.clrv || t.dataset.clcond || t.dataset.clwfa || t.dataset.clwfr
+    || t.dataset.clsh || t.dataset.clsht || t.dataset.clbuff || t.dataset.clbstr || t.dataset.cldeb){ clChange(t); return; }
   if (t.dataset.fown) { const n = t.dataset.fown, q = Math.max(0, Math.min(999, parseInt(t.value) || 0)); remember(`Changed how many “${n}” you have`);
     const o = {...S.farmOwn}; if (q) o[n] = q; else delete o[n]; S.farmOwn = o; save(); render(); return; }
   if (t.dataset.wp) { S.wp[t.dataset.wp] = t.value; save(); render(); return; }

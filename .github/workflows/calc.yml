@@ -1,0 +1,40 @@
+# Rebuilds data/calc.json (weapons, mods, arcanes, enemies, ability numbers for the Damage Calc tab)
+# from the official Warframe wiki once a day, and republishes it only when something changed.
+name: Update damage calc data
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: calc
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build data/calc.json
+        run: node tools/build-calc.js
+      - name: Publish if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/calc.json; then echo "Wiki data unchanged."; exit 0; fi
+          DATE=$(node -p "require('./data/calc.json').date")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/calc.json
+          git commit -m "Damage calc data: wiki of $DATE"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
