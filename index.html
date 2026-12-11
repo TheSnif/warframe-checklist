@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.21.0">
+<meta name="app-version" content="1.22.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc\b/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -296,6 +296,21 @@ button.x.star.on,button.x.star:hover{color:var(--gold2)}
 .clbuff select{padding:3px 6px;font-size:12.5px;flex:1 1 150px;min-width:0}
 .clbuff > .sub{flex-basis:100%}
 .clbuff .fmn{width:58px}
+.opchk{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px}.opchk.col{flex-direction:column;gap:3px}
+.oplk b{color:var(--gold2);font-weight:600}.oprv{color:var(--gold2)}
+.opgo{width:100%;margin-top:12px;padding:10px}
+.opbar{height:6px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:8px}.opbar i{display:block;height:100%;background:var(--gold);transition:width .2s}
+.opstale{margin-bottom:8px;color:var(--warn)}
+.opvar{border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);padding:10px;margin-top:10px;background:color-mix(in srgb,var(--panel2) 45%,transparent)}
+.opvh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px;font-size:14px}
+.opvh .opn{color:var(--muted);font-weight:700}.opvh > b{color:var(--gold2);font-size:15px}.opvh .btn{margin-left:auto}
+.optt b{font-variant-numeric:tabular-nums}
+.opmods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.opmods.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+@media (max-width:900px){.opmods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opm{background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);padding:6px 8px;font-size:12.5px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.opm b{color:var(--gold2);font-size:13px}.opm.empty{border-style:dashed;justify-content:center}.opm.riven{border-color:color-mix(in srgb,#a77be0 55%,transparent)}
+.oploss{font-size:11.5px;color:var(--muted);margin-top:auto}
+.opens{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12.5px}.opens b{color:var(--gold2)}
 .clkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .clkpi > div{background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);padding:8px 10px}
 .clkpi small{display:block;color:var(--muted);font-size:11.5px}.clkpi b{font-size:20px;color:var(--gold2);font-variant-numeric:tabular-nums}
@@ -555,6 +570,7 @@ const TIERS = ['Lith','Meso','Neo','Axi','Requiem','Omnia'];
 const FARM_DEFAULT = {q:'', tier:'all', avail:'farm', ref:'Radiant', squad:'4', vol:'2', crack:'3', sort:'hour'};
 const CALC_DEFAULT = {mode:'weapon', cat:'Primary', w:'Soma Prime', enemy:'Heavy Gunner', lvl:'100', sp:false, exi:false, part:'body', aim:true,
   combo:'1', heavy:false, buffs:{}, wfa:[], shards:[], deb:{}, cond:{}, b:{}, wf:'Saryn', ab:'Miasma', abI:'', abStr:'100'};
+const OPT_DEFAULT = {goal:'enemy', fac:'Grineer', primed:true, galv:true, rare:true, stacks:'max', ex:true, arc:true, lock:{}};
 const MISSION_TYPES = ['Alchemy','Assassination','Capture','Defection','Defense','Disruption','Excavation','Extermination','Hijack',
   'Infested Salvage','Interception','Mirror Defense','Mobile Defense','Rescue','Sabotage','Skirmish','Spy','Survival',
   'Void Armageddon','Void Cascade','Void Flood','Volatile',
@@ -570,7 +586,7 @@ document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 const LS = 'wfchk_v1';
 const def = {checked:{}, hidden:{}, custom:[], nw:{}, platform:'pc', notify:false,
   keywords:['Orokin','Nitain','Forma','Catalyst','Reactor','Exilus','Riven','Aura'], seen:{}, notified:{}, tab:'list',
-  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, sys:'origin', pr:{}, lastTab:{}, ui:{}};
+  f:{...F_DEFAULT}, view:'b_todo', views:[], collapsed:{}, worldHide:{}, wf:{...WF_DEFAULT}, rules:[], steps:{}, kuva:{}, kuvaOrder:[], ix:{}, ixFav:[], hl:{}, hlDone:{}, mk:{}, mkPick:[], favT:[], lw:{}, inc:{}, hlGone:{}, wp:{}, eph:{}, ord:{}, bcol:{}, farm:{}, farmOwn:{}, calc:{}, sys:'origin', pr:{}, opt:{}, lastTab:{}, ui:{}};
 let S;
 function normalize(o){
   const s = Object.assign(structuredClone(def), o);
@@ -580,8 +596,9 @@ function normalize(o){
   s.f = {...F_DEFAULT, ...s.f}; s.wf = {...WF_DEFAULT, ...s.wf}; s.ix = {...IX_DEFAULT, ...s.ix}; s.mk = {...MK_DEFAULT, ...s.mk}; s.farm = {...FARM_DEFAULT, ...s.farm}; s.wp = {...WP_DEFAULT, ...s.wp}; s.ui = {...UI_DEFAULT, ...s.ui, c:isMap(s.ui.c) ? {...s.ui.c} : {}}; s.hl = {...HL_DEFAULT, ...s.hl, off:isMap(s.hl.off) ? {...s.hl.off} : {}};
   s.sys = s.sys === 'tau' ? 'tau' : 'origin';
   s.pr = {q:'', cat:'all', show:'all', avail:'all', sort:'name', ...s.pr}; for (const k of ['own','parts']) if (!isMap(s.pr[k])) s.pr[k] = {};
+  s.opt = {...OPT_DEFAULT, ...(isMap(s.opt) ? s.opt : {})}; if (!isMap(s.opt.lock)) s.opt.lock = {};
   s.calc = {...CALC_DEFAULT, ...s.calc}; for (const k of ['buffs','deb','cond','b']) if (!isMap(s.calc[k])) s.calc[k] = {}; for (const k of ['wfa','shards']) if (!Array.isArray(s.calc[k])) s.calc[k] = [];
-  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','calc','prime','world','settings','custom'].includes(s.tab)) s.tab = 'list';
+  if (!['list','fav','missions','sortie','kuva','lich','incarnon','adveph','eph','index','market','farm','calc','opt','prime','world','settings','custom'].includes(s.tab)) s.tab = 'list';
   return s;
 }
 try { S = normalize(JSON.parse(localStorage.getItem(LS) || '{}')); } catch { S = normalize({}); }
@@ -628,6 +645,7 @@ const baroActive = () => { const v = WS?.voidTrader; return !!v && until(v.activ
 
 /* ================== LOOK: icons, navigation groups, themes ================== */
 const ICONS = {
+  wand:'<path d="M4 20L14.5 9.5"/><path d="M13 8l3 3"/><path d="M17.5 3l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9zM8 4l.6 1.4L10 6l-1.4.6L8 8l-.6-1.4L6 6l1.4-.6z"/>',
   prime:'<path d="M12 3l7.5 9L12 21l-7.5-9z"/><path d="M4.5 12h15M12 3v18"/>',
   check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 12.2l2.8 2.8L16.2 9"/>',
   star:'<path d="M12 3.5l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.9z"/>',
@@ -670,15 +688,15 @@ const NAV_GROUPS = [
   {id:'tasks', l:'Tasks', i:'check', c:'var(--g-tasks)', tabs:['list','fav','kuva']},
   {id:'live', l:'Live', i:'globe', c:'var(--g-live)', tabs:['missions','sortie','world']},
   {id:'coll', l:'Collections', i:'spark', c:'var(--g-coll)', tabs:['prime','lich','incarnon','adveph','eph']},
-  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market','farm','calc']},
+  {id:'data', l:'Data', i:'coins', c:'var(--g-data)', tabs:['index','market','farm','calc','opt']},
   {id:'set', l:'Settings', i:'sliders', c:'var(--g-set)', tabs:['settings','custom']}];
 const TAB_ICON = {list:'check', fav:'star', kuva:'drop', missions:'target', sortie:'shield', world:'globe', lich:'sword', incarnon:'flame',
-  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', calc:'bolt', prime:'prime', settings:'sliders', custom:'palette'};
+  adveph:'skull', eph:'spark', index:'book', market:'coins', farm:'chart', calc:'bolt', opt:'wand', prime:'prime', settings:'sliders', custom:'palette'};
 const groupOf = tab => NAV_GROUPS.find(g => g.tabs.includes(tab)) || NAV_GROUPS[0];
 const groupTabs = g => { const o = S.ord['tabs:' + g.id] || [];
   return [...g.tabs].sort((a, b) => (o.includes(a) ? o.indexOf(a) : 99 + g.tabs.indexOf(a)) - (o.includes(b) ? o.indexOf(b) : 99 + g.tabs.indexOf(b))); };
 // card title icons, by card key
-const CARD_ICONS = [[/^pr_/,'prime'],[/^tau_info$/,'globe'],[/^tau_/,'store'],[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
+const CARD_ICONS = [[/^pr_/,'prime'],[/^op_set$/,'target'],[/^op_rv$/,'spark'],[/^op_/,'wand'],[/^tau_info$/,'globe'],[/^tau_/,'store'],[/^cl_res$/,'chart'],[/^cl_set$/,'target'],[/^cl_mods$/,'sliders'],[/^cl_buffs$/,'spark'],[/^cl_gear$/,'star'],[/^cl_/,'bolt'],[/^fm_mine$/,'user'],[/^fm_fis$/,'spark'],[/^fm_set$/,'sliders'],[/^fm_/,'chart'],[/^hl$/,'bolt'],[/^incweek$|^inc_/,'flame'],[/^vend_/,'store'],[/_daily$/,'sun'],[/_weekly$/,'cal'],[/_event$|_vendors$|^w_vendors$|^w_baro$/,'store'],
   [/_custom$|_personal$|^custom$/,'user'],[/_missions$/,'target'],[/_progress$/,'chart'],[/_routine$/,'repeat'],[/^fav$|^ix_fav$|^w_varzia$/,'star'],
   [/^kuva/,'drop'],[/^m_fissures$/,'spark'],[/^m_alerts$/,'bolt'],[/^m_arb$/,'shield'],[/^m_invasions$/,'sword'],[/^m_rules$/,'filter'],
   [/^x_sortie$/,'shield'],[/^x_archon$/,'skull'],[/^w_nightwave$/,'wave'],[/^w_cycles$/,'sun'],[/^lw_/,'sword'],[/^ae_next$/,'target'],[/^ae_/,'skull'],[/^eph_/,'spark'],
@@ -1844,6 +1862,8 @@ function clModTypes(w, name){
   if (s === 'Robotic') t.delete('Primary');
   return t;
 }
+// Mods with extra rules beyond their family (Cannonade: semi-auto weapons only)
+const clModFits = (n, w) => !/^Semi-\w+ Cannonade$/.test(n) || /^Semi(-Auto)?$/.test(w.atk[0]?.tr || '');
 function clArcTypes(w){
   if (w.s === 'Melee') return ['Melee'];
   if (w.s === 'Secondary') return ['Secondary'];
@@ -1931,6 +1951,7 @@ function clStats(C, w){
       default: if (x.s in st && typeof st[x.s] === 'number') st[x.s] += x.v;
     }
   }
+  if (list.some(x => /Cannonade$/.test(x.src))) st.fr = 0; // Semi-… Cannonade: fire rate cannot be modified
   return {st, list, cond};
 }
 // One attack of the weapon: quantized damage per type (per pellet, before multipliers)
@@ -2008,8 +2029,8 @@ function clSim(P, en, trace){
   }
   return {ttk:h <= 0 ? t : Infinity, shots, src};
 }
-function clModel(){
-  const C = S.calc, D = CALC, w = D.weapons[C.w];
+function clModel(C = S.calc, ename = C.enemy){
+  const D = CALC, w = D.weapons[C.w];
   if (!w) return null;
   const b = clBuild(C), {st, list, cond} = clStats(C, w), heavy = w.s === 'Melee' && C.heavy && !!w.ha, combo = Math.max(1, Math.min(13, +C.combo || 1));
   const lw = S.lw[C.w], tt = (w.tt || []).join(' ');
@@ -2025,8 +2046,8 @@ function clModel(){
   if (heavy) dt = (w.wu || .6) / (1 + st.wu) + 1 / fr0;
   const melee = w.s === 'Melee' || w.s === 'Beast' || w.s === 'Hound' || !w.mag;
   const mag = melee ? Infinity : Math.max(1, Math.round(w.mag * (1 + st.mag))), rl = melee ? 0 : (w.rl || 1) / Math.max(.1, 1 + st.rl);
-  const E = D.enemies[C.enemy], en = E ? clEnemy(E, Math.max(1, Math.min(9999, +C.lvl || 1)), C.sp, C.exi) : null;
-  const fac = 1 + st.facAll + (en ? Object.entries(st.fac).filter(([f]) => (BANE[f] || [f]).includes(en.f)).reduce((x, [, v]) => x + v, 0) : 0);
+  const E = D.enemies[ename], en = E ? clEnemy(E, Math.max(1, Math.min(9999, +C.lvl || 1)), C.sp, C.exi) : null;
+  const fac = clFac(st, en);
   const deb = {Viral:+C.deb.viral || 0, Corrosive:+C.deb.corr || 0, Heat:C.deb.heat ? 1 : 0, Magnetic:+C.deb.mag || 0, Cold:+C.deb.cold || 0};
   const P = {hits, dt, mag, rl, ammo:a0.ac || 1, fr:1 / dt, dmg:st.dmg + (heavy ? st.dmgHeavy : 0), co:st.dmgStatus, mult:st.mult * (heavy ? combo : 1), fac, vuln:1 + st.vuln,
     head:C.part === 'head' && en && en.hd > 1, body:C.part === 'head' && en && en.hd > 1 ? en.hd + st.wp + st.hs : 1, sdur:st.sdur, sdmg:st.sdmg, toxDot:st.toxDot, elSum:st.elSum,
@@ -2035,6 +2056,57 @@ function clModel(){
   const shot = hits.reduce((x, A) => x + A.total * (1 + st.dmg + (heavy ? st.dmgHeavy : 0)) * P.mult * A.ms * (1 + Math.min(A.cc, 99) * (A.cd - 1)), 0);
   const burst = shot / dt, sustain = isFinite(mag) ? burst * (mag / P.ammo * dt) / (mag / P.ammo * dt + rl) : burst;
   return {C, w, b, st, list, cond, hits, P, en, E, prog, heavy, combo, shot, burst, sustain, mag, rl, dt, melee};
+}
+const clFac = (st, en) => 1 + st.facAll + (en ? Object.entries(st.fac).filter(([f]) => (BANE[f] || [f]).includes(en.f)).reduce((x, [, v]) => x + v, 0) : 0);
+// The same loadout against another enemy: only faction damage and the head multiplier change
+const clFor = (M, en) => { const head = M.C.part === 'head' && en.hd > 1;
+  return {...M.P, fac:clFac(M.st, en), head, body:head ? en.hd + M.st.wp + M.st.hs : 1}; };
+// Fast estimate of the time to kill (for the optimizer): steady-state status stacks averaged over the fight,
+// damage over time as proc rate × total damage of one proc; shields first (Toxin goes straight to health).
+const CL_DUR = {Corrosive:8, Puncture:10, Radiation:12};
+function clQuick(P, en){
+  const sps = 1 / P.dt, up = isFinite(P.mag) ? (P.mag / P.ammo * P.dt) / (P.mag / P.ammo * P.dt + P.rl) : 1;
+  const durOf = ty => (CL_DUR[ty] || 6) * (1 + P.sdur);
+  const rates = P.hits.map(A => { const r = {}, add = (ty, n) => { if (n > 0) r[ty] = (r[ty] || 0) + n * sps * up; };
+    const pr = A.sc * A.ms;
+    for (const [ty, v] of Object.entries(A.types)) add(ty, pr * v / A.total);
+    for (const fp of A.fp || []) add(fp, A.ms);
+    if (P.slashOnCrit) add('Slash', P.slashOnCrit * Math.min(1, A.cc) * A.ms);
+    if (P.impactSlash && A.types.Impact) add('Slash', P.impactSlash * (P.fr < 2.5 ? 2 : 1) * pr * A.types.Impact / A.total);
+    return r; });
+  const tot = {}; for (const r of rates) for (const [ty, v] of Object.entries(r)) tot[ty] = (tot[ty] || 0) + v;
+  let T = 10;
+  for (let it = 0; it < 3; it++){
+    const ramp = ty => { const d = durOf(ty); return T > d ? 1 - d / (2 * T) : T / (2 * d); };
+    const stk = ty => (tot[ty] || 0) * durOf(ty) * ramp(ty) + (P.deb[ty] || 0);
+    const armor = en.a * (1 - P.strip) * (1 - clCorr(stk('Corrosive'))) * (1 - .5 * Math.min(1, stk('Heat')));
+    const dr = clDR(armor), vir = 1 + clViral(stk('Viral')), mag = 1 + clViral(stk('Magnetic'));
+    let nk = 0; for (const ty of new Set([...Object.keys(tot), ...Object.keys(P.deb)])) nk += Math.min(1, stk(ty));
+    const base = (1 + P.dmg + P.co * nk) * P.mult * P.fac;
+    let dH = 0, dS = 0, dT = 0;
+    P.hits.forEach((A, i) => {
+      const cc = A.cc + Math.min(.25, .05 * stk('Puncture')), cd = A.cd + clCold(stk('Cold')), crit = 1 + cc * ((P.head && A.hc ? cd * 2 : cd) - 1);
+      const per = base * P.vuln * crit * P.body * A.ms * sps * up;
+      for (const [ty, v] of Object.entries(A.types)){ const d = v * per * clMx(ty, en.f), hp = d * (ty === 'True' ? 1 : 1 - dr) * vir;
+        dH += hp; if (ty === 'Toxin') dT += hp; else dS += d * (ty === 'True' ? 1 : mag); }
+      const hitBase = A.B * base * crit * P.body;
+      for (const [ty, r] of Object.entries(rates[i])){
+        let one = 0;
+        if (CL_DOT[ty]) one = CL_DOT[ty] * hitBase * P.fac * P.vuln * (1 + P.sdmg + (ty === 'Toxin' ? P.toxDot : 0)) * (ty === 'Slash' ? 1 : 1 + (P.elSum[ty] || 0)) * clMx(ty, en.f) * durOf(ty);
+        else if (ty === 'Blast') one = .3 * hitBase * P.fac * P.vuln * (1 + P.sdmg) * clMx('Blast', en.f);
+        if (!one) continue;
+        const raw = r * one * ramp(ty), hp = raw * (ty === 'Slash' ? 1 : 1 - dr) * vir;
+        dH += hp; if (ty === 'Toxin') dT += hp; else dS += raw;
+      }
+    });
+    let t;
+    if (dH <= 0) return Infinity;
+    if (en.s > 0){ const tS = dS > 0 ? en.s / dS : Infinity, left = en.h - dT * tS; t = !isFinite(tS) ? (dT > 0 ? en.h / dT : Infinity) : left <= 0 ? en.h / dT : tS + left / dH; }
+    else t = en.h / dH;
+    if (!isFinite(t)) return Infinity;
+    T = Math.max(t, P.dt);
+  }
+  return T;
 }
 function clAbility(){
   const C = S.calc, D = CALC, a = D.abilities[C.ab], E = D.enemies[C.enemy];
@@ -2141,7 +2213,7 @@ function clSlot(i, m, w, kind){
   }
   const d = kind === 'arc' ? D.arcanes[m.n] : D.mods[m.n];
   if (!d) return `<div class="clslot" data-sid="${i}">${kind === 'mod' ? GRIP : ''}<b>${esc(m.n)}</b><button class="x" data-cldel="${key}">✕</button><div class="sub">Not in the wiki data any more</div></div>`;
-  const ok = kind === 'arc' ? clArcTypes(w).includes(d.t) : clModTypes(w, S.calc.w).has(d.t);
+  const ok = kind === 'arc' ? clArcTypes(w).includes(d.t) : clModTypes(w, S.calc.w).has(d.t) && clModFits(m.n, w);
   return `<div class="clslot ${ok ? '' : 'bad'}" data-sid="${i}" title="${esc(d.d)}">${kind === 'mod' ? GRIP : ''}<b>${esc(m.n)}</b><button class="x" data-cldel="${key}" title="Remove">✕</button>
     <div class="sub">${clFxText(d.fx, clRank(d, m.r))}</div>
     <label class="rk">Rank <select data-clrank="${key}">${opts([...Array(d.r + 1)].map((_, r) => [String(r), String(r)]), String(Math.min(m.r ?? d.r, d.r)))}</select>${ok ? '' : ' <span class="tag bad">not for this weapon</span>'}</label></div>`;
@@ -2149,7 +2221,7 @@ function clSlot(i, m, w, kind){
 function clModsCard(M){
   const D = CALC, C = S.calc, w = M.w, types = clModTypes(w, C.w), at = clArcTypes(w);
   const used = new Set([...M.b.mods, M.b.ex].filter(Boolean).map(m => m.n));
-  const mods = Object.entries(D.mods).filter(([n, m]) => types.has(m.t) && !used.has(n)).map(([n]) => n).sort(natCmp);
+  const mods = Object.entries(D.mods).filter(([n, m]) => types.has(m.t) && clModFits(n, w) && !used.has(n)).map(([n]) => n).sort(natCmp);
   const arcs = Object.entries(D.arcanes).filter(([, a]) => at.includes(a.t)).map(([n]) => n).sort(natCmp);
   return card('cl_mods', 'Mods', `<span class="cnt">${M.b.mods.filter(Boolean).length}/8</span>`,
     `<datalist id="clModList"><option value="Riven">${mods.map(n => `<option value="${esc(n)}">`).join('')}</datalist><datalist id="clArcList">${arcs.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -2289,6 +2361,292 @@ function clChange(t){
   else if (d.clbstr){ C.buffs[d.clbstr] = {str:String(Math.max(0, Math.min(1000, Math.round(+t.value) || 0)))}; }
   else if (d.cldeb){ const v = d.cldeb === 'heat' ? t.value === '1' : Math.max(0, Math.min(d.cldeb === 'strip' ? 100 : 10, Math.round(+t.value) || 0)); if (v) C.deb[d.cldeb] = v; else delete C.deb[d.cldeb]; }
   save(); render();
+}
+
+/* ================== BUILD OPTIMIZER ================== */
+// Searches the mods (and Exilus / Arcane) that kill the chosen enemy – or a faction group – fastest, using the Damage Calc engine.
+// Search: every element plan is seeded, filled greedily, then improved by swapping mods (fast estimate, clQuick);
+// the best builds are checked again with the full fight simulation (clSim).
+const OPT_GROUPS = {
+  'All factions':['Heavy Gunner','Lancer','Crewman','Corpus Tech','Charger','Ancient Healer','Corrupted Heavy Gunner','Corrupted Crewman'],
+  Grineer:['Heavy Gunner','Lancer','Elite Lancer','Bombard','Napalm','Trooper'],
+  Corpus:['Crewman','Elite Crewman','Corpus Tech','Fusion MOA','Nullifier Crewman'],
+  Infested:['Charger','Runner','Leaper','Ancient Healer','Toxic Ancient','Mutalist Osprey'],
+  Orokin:['Corrupted Heavy Gunner','Corrupted Lancer','Corrupted Crewman','Corrupted Bombard','Corrupted MOA'],
+  'The Murmur':['Shuffling Fragment','Lumbering Fragment','Rogue Culverin'],
+  Scaldra:['Scaldra Jaeger','Scaldra Flayer','Scaldra Barbican','Scaldra Eradicator','Scaldra Dedicant'],
+  Techrot:['Techrot Galliflex','Techrot Skuzzi','Techrot Obsolyte','Techrot Scaart']};
+// Riven base values at rank 8 (wiki Riven Mods → Base Values): Rifle, Shotgun, Pistol, Arch-gun, Melee
+const RV_BASE = {dmg:[165,164.7,219.6,99.9,164.7], ms:[90,119.7,119.7,60.3,0], cc:[150,90,150,99.9,180], cd:[120,90,90,80.1,90], sc:[90,90,90,60.3,90],
+  sdur:[100,100,100,100,100], fr:[60,90,74.7,60,54.9], mag:[50,50,50,60.3,0], rl:[50,50,50,99.9,0], el:[90,90,90,119.7,90], ips:[120,120,120,90,119.7], fac:[45,45,45,45,45]};
+const RV_BONUS = .9375; // 3 positives + 1 negative, average roll
+let OPT = {running:false, prog:0, msg:'', res:null, key:'', err:null};
+const opNm = x => x ? (typeof x === 'object' ? x.n : x) : null;
+const opSig = M => M.hits[0].combined.filter(o => !CL_IPS.includes(o.t)).map(o => o.t).sort().join(' + ') || 'Physical only';
+const opGroup = f => (OPT_GROUPS[f] || OPT_GROUPS.Grineer).filter(n => CALC.enemies[n]);
+const opRvClass = w => w.s === 'Beast' || w.s === 'Hound' ? -1 : w.s === 'Melee' || w.c === 'Glaive' ? 4 : /Archgun/.test(w.s) ? 3
+  : /Shotgun/.test(w.c) ? 1 : w.s === 'Secondary' || /Pistol/.test(w.c) ? 2 : 0;
+const opFmt = t => !isFinite(t) || t >= 120 ? '> 2 min' : t < 10 ? t.toFixed(2) + ' s' : t.toFixed(1) + ' s';
+const opPct = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(Math.round(x * 1000) / 10) + '%';
+
+// Everything the search needs, frozen at the moment "Find" is pressed
+function opCtx(){
+  const C = S.calc, D = CALC, O = S.opt, w = D.weapons[C.w]; if (!w) return null;
+  const b = clBuild(C), lock = O.lock[C.w] || {};
+  const lvl = Math.max(1, Math.min(9999, +C.lvl || 1));
+  const names = O.goal === 'enemy' ? [C.enemy] : opGroup(O.fac);
+  const ens = names.filter(n => D.enemies[n]).map(n => ({n, en:clEnemy(D.enemies[n], lvl, C.sp, C.exi)}));
+  if (!ens.length) return null;
+  const types = clModTypes(w, C.w), at = clArcTypes(w);
+  const okName = n => !/^Flawed /.test(n) && (O.primed || !/^Primed /.test(n)) && (O.galv || !/^Galvanized /.test(n)) && (O.rare || !/^(Amalgam|Sacrificial|Umbral) /.test(n));
+  const fixed = b.mods.map((m, i) => lock[i] && m ? m : null);
+  const fixedEx = lock.ex && b.ex ? b.ex : null, fixedArc = lock.arc && b.arc ? b.arc : null;
+  const lockedN = new Set([...fixed, fixedEx].filter(Boolean).map(m => m.n));
+  const clashL = n => lockedN.has(n) || (D.mods[n].inc || []).some(x => lockedN.has(x)) || [...lockedN].some(x => (D.mods[x]?.inc || []).includes(n));
+  const useful = m => m.fx.some(f => !/^(ic|hae)$/.test(f.s));
+  const pool = Object.keys(D.mods).filter(n => { const m = D.mods[n]; return types.has(m.t) && clModFits(n, w) && okName(n) && useful(m) && !clashL(n); });
+  const exPool = O.ex && !fixedEx ? pool.filter(n => D.mods[n].x) : [];
+  const arcs = O.arc && !fixedArc && at.length ? Object.keys(D.arcanes).filter(n => at.includes(D.arcanes[n].t)) : [];
+  // conditional effects: fully stacked or off (weak point conditions only count when aiming at the head)
+  const cond = {...C.cond};
+  for (const n of new Set([...pool, ...arcs, ...lockedN, fixedArc?.n].filter(Boolean))){
+    const d = D.mods[n] || D.arcanes[n]; if (!d) continue;
+    const fx = d.fx.filter(f => f.c); if (!fx.length) continue;
+    const head = fx.every(f => /Head|Weak Point/i.test(f.c));
+    cond[n] = O.stacks === 'max' && !(head && C.part !== 'head') ? Math.max(...fx.map(f => f.k || 1)) : 0;
+  }
+  const key = JSON.stringify([C.w, O, C.enemy, C.lvl, C.sp, C.exi, C.part, C.aim, C.combo, C.heavy, C.buffs, C.wfa, C.shards, C.deb, b.atk, S.lw[C.w], fixed, fixedEx, fixedArc]);
+  return {C, D, O, w, b, ens, pool, exPool, arcs, fixed, fixedEx, fixedArc, cond, atk:b.atk, key, cur:{mods:[...b.mods], ex:b.ex, arc:b.arc}};
+}
+// The loadout of a candidate as a Damage Calc state (mods at max rank unless they came from the user's build)
+function opC(ctx, c){
+  const D = CALC, mk = (x, pool) => !x ? null : typeof x === 'object' ? x : {n:x, r:pool[x].r};
+  return {...ctx.C, cond:ctx.cond, b:{[ctx.C.w]:{atk:ctx.atk, mods:c.mods.map(x => mk(x, D.mods)), ex:mk(c.ex, D.mods), arc:mk(c.arc, D.arcanes)}}};
+}
+const opModel = (ctx, c) => clModel(opC(ctx, c), ctx.ens[0].n);
+// fast score: time to kill (one enemy) or geometric mean of the group's kill times
+function opQuick(ctx, M){
+  if (ctx.ens.length === 1) return Math.min(1e4, clQuick(M.P, M.en));
+  let L = 0; for (const e of ctx.ens) L += Math.log(Math.min(1e4, clQuick(clFor(M, e.en), e.en)));
+  return Math.exp(L / ctx.ens.length);
+}
+// full simulation: kill time per enemy and the combined score
+function opSim(ctx, c){
+  const M = opModel(ctx, c); if (!M) return {s:Infinity, t:[]};
+  const t = ctx.ens.map(e => clSim(ctx.ens.length === 1 ? M.P : clFor(M, e.en), e.en).ttk);
+  const s = Math.exp(t.reduce((x, y) => x + Math.log(isFinite(y) ? y : 999), 0) / t.length);
+  return {s, t, sig:opSig(M), M};
+}
+async function opSearch(ctx){
+  const D = CALC, free = ctx.fixed.map((m, i) => m ? null : i).filter(i => i != null);
+  const memo = new Map();
+  const keyOf = c => c.mods.map(x => !x ? '' : x.n === 'Riven' ? 'R' + JSON.stringify(x.rv) : opNm(x)).join('|') + '#' + (opNm(c.ex) || '') + '#' + (opNm(c.arc) || '');
+  const ev = c => { const k = keyOf(c); let r = memo.get(k); if (r) return r; const M = opModel(ctx, c); r = M ? {s:opQuick(ctx, M), sig:opSig(M)} : {s:Infinity, sig:''}; memo.set(k, r); return r; };
+  const clash = (c, n, skip) => { const inc = D.mods[n].inc || [];
+    return [...c.mods.map((x, i) => i === skip ? null : opNm(x)), skip === 'ex' ? null : opNm(c.ex)].some(x => x && (x === n || inc.includes(x) || (D.mods[x]?.inc || []).includes(n))); };
+  let last = performance.now(), done = 0, total = 1;
+  const pause = async () => { if (performance.now() - last > 35){ opProgress(done / total); await new Promise(r => setTimeout(r)); last = performance.now(); } };
+  const elOf = n => D.mods[n].fx.filter(f => f.s === 'el' && CL_PRIM.includes(f.t)).map(f => f.t);
+  const single = Object.fromEntries(CL_PRIM.map(e => [e, ctx.pool.filter(n => { const x = elOf(n); return x.length === 1 && x[0] === e; })]));
+  // element plans: none, one element, one combined, combined + one element, two combined
+  const plans = [[]], P = CL_PRIM;
+  for (const a of P) plans.push([a]);
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++){ plans.push([P[i], P[j]]); for (const k of P) if (k !== P[i] && k !== P[j]) plans.push([P[i], P[j], k]); }
+  plans.push(['Cold', 'Electricity', 'Heat', 'Toxin'], ['Cold', 'Heat', 'Electricity', 'Toxin'], ['Cold', 'Toxin', 'Electricity', 'Heat']);
+  const usable = plans.filter(p => p.every(e => single[e].length) && p.length <= free.length);
+  total = usable.length * free.length * ctx.pool.length + 6 * 3 * free.length * ctx.pool.length;
+  const blank = () => ({mods:ctx.fixed.map(m => m || null), ex:ctx.fixedEx || (!ctx.O.ex ? ctx.cur.ex : null), arc:ctx.fixedArc || (!ctx.O.arc ? ctx.cur.arc : null)});
+  // 1) seed + greedy fill for every element plan
+  const found = [];
+  for (const plan of usable){
+    const c = blank(); let slots = [...free];
+    for (const e of plan){ const i = slots.shift(); let best = null;
+      for (const n of single[e]){ if (clash(c, n, i)) continue; c.mods[i] = n; const r = ev(c); if (!best || r.s < best.s) best = {n, s:r.s}; }
+      c.mods[i] = best ? best.n : null; }
+    if (plan.length && c.mods.filter(Boolean).length < plan.length) continue;
+    const sig = ev(c).sig;
+    for (const i of slots){ let best = null;
+      for (const n of ctx.pool){ done++; if (clash(c, n, i)) continue; c.mods[i] = n; const r = ev(c); if (r.sig === sig && (!best || r.s < best.s)) best = {n, s:r.s}; }
+      c.mods[i] = best ? best.n : null; await pause(); }
+    found.push({c, sig, s:ev(c).s});
+  }
+  // 2) the best plan of each element mix, improved by swapping mods / exilus / arcane
+  const bySig = new Map(); for (const f of found.sort((x, y) => x.s - y.s)) if (!bySig.has(f.sig)) bySig.set(f.sig, f);
+  const top = [...bySig.values()].slice(0, 6);
+  const improve = async (c, sig) => {
+    let cur = ev(c).s;
+    for (let pass = 0; pass < 3; pass++){
+      let moved = false;
+      for (const i of free){
+        for (const n of ctx.pool){ done++; if (n === opNm(c.mods[i]) || clash(c, n, i)) continue;
+          const old = c.mods[i]; c.mods[i] = n; const r = ev(c);
+          if (r.sig === sig && r.s < cur - 1e-9){ cur = r.s; moved = true; } else c.mods[i] = old; }
+        await pause();
+      }
+      for (const n of ctx.exPool){ if (n === opNm(c.ex) || clash(c, n, 'ex')) continue; const old = c.ex; c.ex = n; const r = ev(c); if (r.sig === sig && r.s < cur - 1e-9){ cur = r.s; moved = true; } else c.ex = old; }
+      for (const n of ctx.arcs){ if (n === opNm(c.arc)) continue; const old = c.arc; c.arc = n; const r = ev(c); if (r.s < cur - 1e-9){ cur = r.s; moved = true; } else c.arc = old; }
+      if (!moved) break;
+    }
+    return cur;
+  };
+  for (const f of top){ f.s = await improve(f.c, f.sig); }
+  done = total; opProgress(1); await new Promise(r => setTimeout(r));
+  // 3) full simulation on the finalists, explanation of every slot
+  // ties (same number of shots) are broken by the continuous estimate
+  const near = (x, y) => Math.abs(x.s - y.s) <= .005 * Math.min(x.s, y.s);
+  const vars = top.map(f => ({c:f.c, q:ev(f.c).s, ...opSim(ctx, f.c)})).filter(v => isFinite(v.s)).sort((x, y) => near(x, y) ? x.q - y.q : x.s - y.s).slice(0, 3);
+  // what each slot is worth: the estimated kill time without it (continuous, so one-shot kills still show the difference)
+  for (const v of vars){
+    v.loss = v.c.mods.map((x, i) => !x || ctx.fixed[i] ? null : ev({...v.c, mods:v.c.mods.map((y, j) => j === i ? null : y)}).s / v.q - 1);
+    v.lossEx = v.c.ex && !ctx.fixedEx ? ev({...v.c, ex:null}).s / v.q - 1 : null;
+    v.lossArc = v.c.arc && !ctx.fixedArc ? ev({...v.c, arc:null}).s / v.q - 1 : null;
+    delete v.M;
+  }
+  const cur = opSim(ctx, ctx.cur); delete cur.M;
+  const rv = vars.length ? await opRiven(ctx, vars[0], ev) : null;
+  return {vars, cur, rv, ens:ctx.ens.map(e => e.n), w:ctx.C.w, evals:memo.size};
+}
+// Riven suggestion: three positive stats (average roll, with one harmless negative) in place of the weakest free mod of the best build
+async function opRiven(ctx, best, ev){
+  const w = ctx.w, k = opRvClass(w); if (k < 0 || !w.dp) return {none:'This weapon cannot take a Riven mod.'};
+  if (best.c.mods.some(x => x && x.n === 'Riven')) return {none:'Your build already has a Riven.'};
+  const slots = best.loss.map((l, i) => l == null ? null : [i, l]).filter(Boolean).sort((x, y) => x[1] - y[1]);
+  if (!slots.length) return {none:'No free slot to put a Riven in.'};
+  const [slot] = slots[0], a0 = w.atk[0], melee = w.s === 'Melee' || !w.mag;
+  const val = (base, s) => Math.round(base * w.dp * RV_BONUS * (s === 'fr' && w.c === 'Bow' ? 2 : 1) * 10) / 10;
+  const stats = [];
+  for (const s of ['dmg', 'ms', 'cc', 'cd', 'sc', 'sdur', 'fr', 'mag', 'rl']){ const b = RV_BASE[s][k]; if (!b || melee && (s === 'mag' || s === 'rl')) continue; stats.push([s, val(b, s)]); }
+  for (const e of CL_PRIM) stats.push(['el:' + e, val(RV_BASE.el[k])]);
+  for (const t of CL_IPS) if ((a0.d[t] || 0) / Object.values(a0.d).reduce((x, y) => x + y, 0) >= .25) stats.push(['el:' + t, val(RV_BASE.ips[k])]);
+  for (const f of [...new Set(ctx.ens.map(e => e.en.f))]) if (['Grineer', 'Corpus', 'Infested', 'Orokin'].includes(f)) stats.push(['fac:' + f, val(RV_BASE.fac[k])]);
+  const tries = [];
+  for (let i = 0; i < stats.length; i++) for (let j = i + 1; j < stats.length; j++) for (let l = j + 1; l < stats.length; l++){
+    const rv = [stats[i], stats[j], stats[l]].map(([s, v]) => [s, String(v)]);
+    const c = {...best.c, mods:best.c.mods.map((x, n) => n === slot ? {n:'Riven', rv} : x)};
+    tries.push({rv, c, q:ev(c).s});
+    if (tries.length % 60 === 0) await new Promise(r => setTimeout(r));
+  }
+  const out = tries.sort((x, y) => x.q - y.q).slice(0, 8).map(t => { const r = opSim(ctx, t.c);
+      return {rv:t.rv, s:r.s, t:r.t, sig:r.sig, q:t.q, gain:Math.abs(r.s - best.s) <= .005 * best.s ? t.q / best.q - 1 : r.s / best.s - 1}; })
+    .sort((x, y) => x.gain - y.gain).slice(0, 5);
+  return {slot, replaces:opNm(best.c.mods[slot]), list:out, cls:['Rifle', 'Shotgun', 'Pistol', 'Arch-gun', 'Melee'][k], dp:w.dp};
+}
+function opProgress(p){
+  OPT.prog = p; const el = document.getElementById('opProg');
+  if (el) el.style.width = Math.round(p * 100) + '%';
+}
+async function opRun(){
+  if (OPT.running || !CALC) return;
+  const ctx = opCtx(); if (!ctx){ toast('Pick a weapon and an enemy first', false); return; }
+  OPT = {running:true, prog:0, res:null, key:'', err:null}; render();
+  const t0 = performance.now();
+  try { OPT.res = await opSearch(ctx); OPT.key = ctx.key; OPT.ms = performance.now() - t0; }
+  catch (e){ OPT.err = String(e?.message || e); console.error(e); }
+  OPT.running = false; render();
+}
+// write a result into the Damage Calc build of the weapon
+function opApply(i, withRiven){
+  const R = OPT.res, v = R?.vars[i]; if (!v || R.w !== S.calc.w) return;
+  const D = CALC, C = S.calc, b = clBuild(C), c = withRiven && R.rv?.list?.[+withRiven - 1] ? {...v.c, mods:v.c.mods.map((x, n) => n === R.rv.slot ? {n:'Riven', rv:R.rv.list[+withRiven - 1].rv} : x)} : v.c;
+  remember(`Applied the optimized ${clName(C.w)} build`);
+  const mk = (x, pool) => !x ? null : typeof x === 'object' ? JSON.parse(JSON.stringify(x)) : {n:x, r:pool[x].r};
+  b.mods = c.mods.map(x => mk(x, D.mods)); b.ex = mk(c.ex, D.mods); b.arc = mk(c.arc, D.arcanes);
+  // the conditions the optimizer assumed
+  for (const x of [...c.mods, c.ex, c.arc]){ const n = opNm(x), d = n && (D.mods[n] || D.arcanes[n]); if (!d) continue;
+    const fx = d.fx.filter(f => f.c); if (!fx.length) continue;
+    const head = fx.every(f => /Head|Weak Point/i.test(f.c)), k = S.opt.stacks === 'max' && !(head && C.part !== 'head') ? Math.max(...fx.map(f => f.k || 1)) : 0;
+    if (k) C.cond[n] = k; else delete C.cond[n]; }
+  if (S.opt.goal === 'enemy') C.enemy = R.ens[0];
+  S.tab = 'calc'; save(); render(); window.scrollTo({top:0});
+}
+
+function optView(){
+  loadCalc();
+  if (!CALC) return `<div class="card">${calcErr ? `Could not load the calculator data (${esc(calcErr)}). <button class="btn sm" id="clRetry">Retry</button>` : 'Loading weapons, mods and enemies…'}</div>`;
+  const C = S.calc, D = CALC, O = S.opt;
+  if (!D.weapons[C.w]) C.w = 'Soma Prime';
+  if (!D.enemies[C.enemy]) C.enemy = 'Heavy Gunner';
+  const w = D.weapons[C.w], b = clBuild(C), ctxKey = opCtx()?.key;
+  return `<div class="grid">${opSetCard(w, b)}${opResCard(ctxKey)}${opRivenCard(ctxKey)}</div>
+    <div class="status" style="margin-top:10px">Uses the Damage Calc engine and the same <a href="https://wiki.warframe.com/" target="_blank" rel="noopener">wiki</a> data (${esc(D.date)}). “Best” means the fastest average kill in the model: utility (punch through, ammo, range, recoil) and mod capacity / Forma are not counted.</div>`;
+}
+function opSetCard(w, b){
+  const C = S.calc, D = CALC, O = S.opt;
+  const cats = CL_CATS.filter(([k]) => k !== 'Ability');
+  const names = Object.keys(D.weapons).filter(n => clCat(D.weapons[n]) === clCat(w)).sort(natCmp);
+  const dl = Object.keys(D.enemies).filter(n => D.enemies[n].h > 0 && !/^(Objects|Unknown)$/.test(D.enemies[n].f));
+  const melee = w.s === 'Melee';
+  const used = [Object.keys(C.buffs).length && `${Object.keys(C.buffs).length} Warframe buff${Object.keys(C.buffs).length > 1 ? 's' : ''}`,
+    (C.shards || []).filter(x => x?.k).length && `${(C.shards || []).filter(x => x?.k).length} Archon shards`, (C.wfa || []).filter(Boolean).length && 'Warframe arcanes',
+    Object.values(C.deb).some(v => +v) && 'enemy debuffs', melee && `combo ${C.combo}x${C.heavy ? ', heavy attacks' : ''}`].filter(Boolean);
+  const target = O.goal === 'enemy'
+    ? `<label class="fld">Enemy<input type="text" list="clEnemies" data-cl="enemy" value="${esc(C.enemy)}" autocomplete="off"><datalist id="clEnemies">${dl.map(n => `<option value="${esc(n)}">${esc(D.enemies[n].f)}</option>`).join('')}</datalist></label>`
+    : `<label class="fld">Faction<select data-op="fac">${opts(Object.keys(OPT_GROUPS).map(k => [k, k]), O.fac)}</select></label>`;
+  return card('op_set', 'Weapon, target and rules', `<span class="cnt">${esc(clName(C.w))}</span>`,
+    `<div class="clsetup"><div><div class="clsub">Weapon and target</div><div class="fmset"><label class="fld">Weapon type<select data-cl="cat">${clOpt(cats, clCat(w))}</select></label>
+      <label class="fld">Weapon<input type="text" list="clWeapons" data-cl="w" value="${esc(clName(C.w))}" autocomplete="off"><datalist id="clWeapons">${names.map(n => `<option value="${esc(clName(n))}">`).join('')}</datalist></label>
+      <label class="fld">Build for<select data-op="goal">${opts([['enemy', 'Fastest kill on one enemy'], ['faction', 'All-rounder against a faction']], O.goal)}</select></label>
+      ${target}
+      <label class="fld">Level<input type="number" min="1" max="9999" step="1" data-cl="lvl" value="${esc(C.lvl)}"></label>
+      <label class="fld">Aim at<select data-cl="part">${clOpt([['body', 'Body'], ['head', 'Head / weak point']], C.part)}</select></label></div>
+    <div style="margin-top:8px"><label class="chk"><input type="checkbox" data-clb="sp" ${C.sp ? 'checked' : ''}> Steel Path</label>
+      <label class="chk"><input type="checkbox" data-clb="exi" ${C.exi ? 'checked' : ''}> Eximus</label></div>
+    ${O.goal === 'faction' ? `<div class="sub" style="margin-top:6px">Scored on: ${esc(opGroup(O.fac).join(', '))}</div>` : ''}
+    <div class="status" style="margin-top:8px">${used.length ? `Also counted, from the Damage Calc tab: ${esc(used.join(', '))}.` : 'Warframe buffs, arcanes, shards and enemy debuffs come from the Damage Calc tab (none set).'}
+      <button class="btn sm" data-tab="calc">Open Damage Calc</button></div></div><div>${opRules(w, b)}</div></div>`, 'wide');
+}
+function opRules(w, b){
+  const O = S.opt, C = S.calc, lock = O.lock[C.w] || {}, at = clArcTypes(w);
+  const chk = (k, l) => `<label class="chk"><input type="checkbox" data-opb="${k}" ${O[k] ? 'checked' : ''}> ${l}</label>`;
+  const slot = (key, m, label) => m ? `<label class="chk oplk"><input type="checkbox" data-oplock="${key}" ${lock[key] ? 'checked' : ''}> <b>${esc(m.n)}</b> <span class="muted">${label}</span></label>` : '';
+  const lockRows = [...b.mods.map((m, i) => slot(i, m, 'slot ' + (i + 1))), slot('ex', b.ex, 'Exilus'), slot('arc', b.arc, 'Arcane')].filter(Boolean).join('');
+  const busy = OPT.running;
+  return `<div class="clsub">Mods it may use</div><div class="opchk">${chk('primed', 'Primed')}${chk('galv', 'Galvanized')}${chk('rare', 'Amalgam / Sacrificial / Umbral')}</div>
+    <div class="clsub">Also choose</div><div class="opchk">${chk('ex', 'Exilus mod')}${at.length ? chk('arc', 'Weapon Arcane') : ''}</div>
+    <div class="clsub">Stacking effects</div><select data-op="stacks" style="width:100%">${opts([['max', 'Fully stacked (Galvanized, on-kill arcanes at max)'], ['off', 'Not stacked (only always-on effects)']], O.stacks)}</select>
+    <div class="clsub">Keep from your Damage Calc build</div>
+    ${lockRows ? `<div class="opchk col">${lockRows}</div>` : '<div class="sub">Your Damage Calc build for this weapon is empty. Put a mod there (your Riven, for example) to keep it.</div>'}
+    <button class="btn gold opgo" id="opGo" ${busy ? 'disabled' : ''}>${busy ? 'Searching…' : 'Find the best build'}</button>
+    ${busy ? `<div class="opbar"><i id="opProg" style="width:${Math.round(OPT.prog * 100)}%"></i></div>` : ''}`;
+}
+function opModRow(name, loss, extra){
+  const D = CALC, n = opNm(name), d = n !== 'Riven' && (D.mods[n] || D.arcanes[n]);
+  const sc = d && typeof name === 'object' ? clRank(d, name.r) : 1;
+  return `<div class="opm${n === 'Riven' ? ' riven' : ''}" title="${esc(d?.d || '')}"><b>${esc(n)}</b>
+    <span class="sub">${d ? clFxText(d.fx, sc) : n === 'Riven' ? esc((name.rv || []).map(([k, v]) => `${v}% ${(RIVEN_STATS.find(x => x[0] === k) || [, k])[1]}`).join(', ')) : ''}</span>
+    <span class="oploss">${extra || (loss == null ? 'kept' : loss > .0005 ? `without it: ${opPct(loss)} kill time` : 'barely matters')}</span></div>`;
+}
+function opResCard(key){
+  const R = OPT.res, C = S.calc, O = S.opt;
+  if (OPT.running) return card('op_res', 'Best builds', '', `<div class="empty">Trying every element mix and swapping mods…</div>`, 'wide');
+  if (OPT.err) return card('op_res', 'Best builds', '', `<div class="empty">The search stopped: ${esc(OPT.err)}</div>`, 'wide');
+  if (!R) return card('op_res', 'Best builds', '', `<div class="empty">Pick the weapon and the target, then press <b>Find the best build</b>. It tries every element mix and keeps the three strongest builds.</div>`, 'wide');
+  const stale = key !== OPT.key ? `<div class="status opstale">Settings changed since this search – press Find again to update.</div>` : '';
+  const multi = R.ens.length > 1, curOk = R.cur && isFinite(R.cur.s) && R.cur.t.some(isFinite);
+  const vs = v => curOk ? `<span class="${v.s < R.cur.s ? 'up' : 'down'}">${opPct(v.s / R.cur.s - 1)} vs your build</span>` : '';
+  const head = `<div class="sub">${esc(clName(R.w))} against ${multi ? esc(O.fac) + ` (${R.ens.length} enemies, average kill time)` : esc(R.ens[0])} · level ${esc(C.lvl)}${C.sp ? ' Steel Path' : ''}${C.exi ? ' Eximus' : ''} ·
+    your current build: <b>${curOk ? opFmt(R.cur.s) : 'no kill'}</b>${OPT.ms ? ` · ${num(R.evals)} builds checked in ${(OPT.ms / 1000).toFixed(1)} s` : ''}</div>`;
+  const vars = R.vars.map((v, i) => `<div class="opvar">
+      <div class="opvh"><span class="opn">#${i + 1}</span><b>${esc(v.sig)}</b><span class="optt">${multi ? 'average ' : ''}kill time <b>${opFmt(v.s)}</b></span>${vs(v)}
+        <button class="btn sm gold" data-opapply="${i}" ${R.w !== C.w ? 'disabled' : ''}>Apply to Damage Calc</button></div>
+      <div class="opmods">${v.c.mods.map((x, j) => x ? opModRow(x, v.loss[j]) : `<div class="opm empty"><span class="muted">Empty – nothing helps here</span></div>`).join('')}</div>
+      ${v.c.ex || v.c.arc ? `<div class="opmods two">${v.c.ex ? opModRow(v.c.ex, v.lossEx, v.lossEx == null ? 'Exilus · kept' : null) : ''}${v.c.arc ? opModRow(v.c.arc, v.lossArc) : ''}</div>` : ''}
+      ${multi ? `<div class="opens">${R.ens.map((n, j) => `<span>${esc(n)} <b>${opFmt(v.t[j])}</b>${curOk ? ` <span class="muted">(was ${opFmt(R.cur.t[j])})</span>` : ''}</span>`).join('')}</div>` : ''}
+    </div>`).join('');
+  return card('op_res', 'Best builds', `<span class="cnt">${R.vars.length} variant${R.vars.length === 1 ? '' : 's'}</span>`,
+    stale + head + (vars || '<div class="empty">No build can kill this target in 2 minutes.</div>')
+    + `<div class="status" style="margin-top:8px">Mods at max rank, elements already in the right slot order. “Without it” = how much slower the kill gets if you take that mod out.${O.stacks === 'max' ? ' Stacking mods are counted fully stacked.' : ''}</div>`, 'wide');
+}
+function opRivenCard(key){
+  const R = OPT.res; if (!R || !R.rv) return '';
+  const rv = R.rv;
+  if (rv.none) return card('op_rv', 'Riven suggestion', '', `<div class="empty">${esc(rv.none)}</div>`);
+  const lab = k => (RIVEN_STATS.find(x => x[0] === k) || [, k])[1];
+  const rows = rv.list.map((x, i) => `<div class="row"><span><b class="oprv">${x.rv.map(([k, v]) => `+${v}% ${esc(lab(k))}`).join(' · ')}</b>
+      <span class="sub" style="display:block">kill time ${opFmt(x.s)} · elements ${esc(x.sig)}</span></span>
+      <span class="r"><span class="up">${opPct(x.gain)} kill time</span> <button class="btn sm" data-opapply="0" data-oprv="${i + 1}" ${R.w !== S.calc.w ? 'disabled' : ''}>Apply</button></span></div>`).join('');
+  return card('op_rv', 'Riven suggestion', `<span class="cnt">disposition ${rv.dp}</span>`,
+    `<div class="sub" style="margin-bottom:6px">Best three stats for a ${esc(rv.cls)} Riven on build #1, in place of <b>${esc(rv.replaces)}</b> (its weakest mod). Values are an average roll with one negative stat that does not hurt damage.</div>${rows || '<div class="empty">No Riven stat beats the build.</div>'}`, 'wide');
 }
 
 /* ================== UNDO ================== */
@@ -2808,7 +3166,7 @@ function setLw(name, patch, label){
 }
 
 /* ================== VIEWS ================== */
-const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['prime','Prime Collection'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['calc','Damage Calc'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
+const TABS = [['list','Checklist'],['fav','Favorites'],['missions','Missions'],['sortie','Sortie & Archon'],['kuva','Kuva'],['lich','Lich Weapons'],['prime','Prime Collection'],['incarnon','Incarnon'],['adveph','Adversary Ephemera'],['eph','Ephemera'],['index','Index'],['market','Market'],['farm','Plat Farming'],['calc','Damage Calc'],['opt','Build Optimizer'],['world','World (live)'],['settings','Settings'],['custom','Custom']];
 const TAB_LABEL = Object.fromEntries(TABS);
 function render(){
   // keep focus/caret in text fields across re-renders (search box, etc.)
@@ -2820,7 +3178,7 @@ function render(){
   navRender(badge);
   const v = document.getElementById('view');
   v.innerHTML = S.tab === 'list' ? checklistView() : S.tab === 'fav' ? favView() : S.tab === 'lich' ? lichView() : S.tab === 'incarnon' ? incView() : S.tab === 'adveph' ? advEphView() : S.tab === 'eph' ? ephView() : S.tab === 'missions' ? missionsView() : S.tab === 'sortie' ? sortieView() : S.tab === 'kuva' ? kuvaView() : S.tab === 'index' ? indexView()
-    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'calc' ? calcView() : S.tab === 'prime' ? primeView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
+    : S.tab === 'market' ? marketView() : S.tab === 'farm' ? farmView() : S.tab === 'calc' ? calcView() : S.tab === 'opt' ? optView() : S.tab === 'prime' ? primeView() : S.tab === 'world' ? worldView() : S.tab === 'custom' ? customView() : settingsView();
   if (!SORT_TABS_OFF.has(S.tab)) v.querySelectorAll(':scope > .grid').forEach(g => { g.dataset.sort = 'cards:' + S.tab; boardify(g); });
   v.querySelectorAll('.grip').forEach(gr => { if (!gr.closest('[data-sid]')?.parentElement?.dataset.sort) gr.remove(); });   // no handle where nothing can move
   applySort(v);
@@ -3037,6 +3395,8 @@ document.addEventListener('click', e => {
   if ((el = g('[data-prpart]'))) { prPart(el.dataset.prpart, +el.dataset.q || 1); return; }
   if ((el = g('[data-propen]'))) { const n = el.dataset.propen; if (el.parentElement.open) prOpen.delete(n); else prOpen.add(n); return; }
   if (e.target.id === 'prRetry'){ primesErr = null; loadPrimes(); render(); return; }
+  if (e.target.id === 'opGo'){ opRun(); return; }
+  if ((el = g('[data-opapply]'))) { opApply(+el.dataset.opapply, el.dataset.oprv); return; }
   if (e.target.id === 'clRetry'){ calcErr = null; loadCalc(); render(); return; }
   if ((el = g('[data-cltrace]'))) { clTraceOpen = !el.parentElement.open; return; }
   if ((el = g('[data-fmq]'))) { S.farm.q = el.dataset.fmq; farmLimit = FARM_PAGE; save(); render(); document.querySelector('[data-sid="fm_best"]')?.scrollIntoView({behavior:'smooth'}); return; }
@@ -3119,6 +3479,9 @@ document.addEventListener('change', e => {
   if (t.dataset.f) { setF(t.dataset.f, t.value); return; }
   if (t.dataset.ix) { setIx(t.dataset.ix, t.value); return; }
   if (t.dataset.mk) { setMk(t.dataset.mk, t.value); return; }
+  if (t.dataset.op) { S.opt[t.dataset.op] = t.value; save(); render(); return; }
+  if (t.dataset.opb) { S.opt[t.dataset.opb] = t.checked; save(); render(); return; }
+  if (t.dataset.oplock) { const w = S.calc.w, l = {...(S.opt.lock[w] || {})}, k = t.dataset.oplock; if (t.checked) l[k] = 1; else delete l[k]; S.opt.lock = {...S.opt.lock, [w]:l}; save(); render(); return; }
   if (t.dataset.prf) { S.pr[t.dataset.prf] = t.value; save(); render(); return; }
   if (t.dataset.fm) { S.farm[t.dataset.fm] = t.value; farmLimit = FARM_PAGE; save(); render(); return; }
   if (t.dataset.cl || t.dataset.clb || t.dataset.clatk || t.dataset.clslot || t.dataset.clrank || t.dataset.clrv || t.dataset.clcond || t.dataset.clwfa || t.dataset.clwfr

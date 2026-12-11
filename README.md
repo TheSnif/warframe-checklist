@@ -70,6 +70,15 @@ Data → **Damage Calc** works out how fast a loadout kills a chosen enemy:
 - **Result**: time and shots to kill, burst and sustained DPS, the share coming from status, a table per damage type and a step-by-step "How we got there".
 Stats come from the official Warframe wiki and are refreshed once a day. Values are averages; Overguard and Sentient adaptation are not included.
 
+## Build Optimizer
+Data → **Build Optimizer** finds the mods that kill fastest with the selected weapon, using the Damage Calc engine:
+- **Target**: one enemy (level, Steel Path, Eximus, body or head) or an all-rounder against a faction (Grineer, Corpus, Infested, Orokin, The Murmur, Scaldra, Techrot or all of them).
+- **Rules**: allow or skip Primed, Galvanized and Amalgam / Sacrificial / Umbral mods; stacking effects fully stacked or off; keep any slot of your Damage Calc build (your Riven, for example); also pick the Exilus mod and the weapon Arcane.
+- **Search**: tries every element mix, fills the slots and swaps mods until nothing gets faster, then checks the finalists with the full fight simulation. Usually under a second.
+- **Result**: the three best builds with different elements, already in the right slot order, the kill time against your current build, how much slower the kill gets without each mod, and **Apply to Damage Calc**.
+- **Riven suggestion**: the best three stats for a Riven on that weapon (average roll, its disposition), in place of the weakest mod.
+Warframe buffs, arcanes, shards and enemy debuffs set in Damage Calc are counted. Utility (punch through, ammo, range) and mod capacity / Forma are not.
+
 ## Look and order (Custom)
 - The menu is a sidebar on desktop, grouped as Tasks, Live, Collections, Data and Settings. On a phone it becomes a bottom bar with the five groups, plus a row with the tabs of the current group.
 - **Settings → Custom** has six themes (Orokin, Lotus, Void, Grineer, Corpus, Day), four color pickers (accent, background, cards, text) and an **Advanced** section for font, text size, density, corner radius and icons (shown, menu only or hidden). Fonts other than System come from Google Fonts the first time and are then kept for offline use.
