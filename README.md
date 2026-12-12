@@ -79,6 +79,14 @@ Data → **Build Optimizer** finds the mods that kill fastest with the selected 
 - **Riven suggestion**: the best three stats for a Riven on that weapon (average roll, its disposition), in place of the weakest mod.
 Warframe buffs, arcanes, shards and enemy debuffs set in Damage Calc are counted. Utility (punch through, ammo, range) and mod capacity / Forma are not.
 
+## Abilities
+Data → **Abilities** describes every Warframe ability (and the Helminth's own) from the official wiki:
+- Energy cost, Strength / Duration / Range numbers per rank and which Warframe mods change them.
+- **How it works**, **Interactions** (with mods, companions, weapons and other abilities), **Synergies**, **Helminth** notes, **Augments** and **Tips**.
+- Every mod, weapon, companion and arcane name is a link that lists all abilities mentioning it; ability names jump to that ability.
+- An illustrative top-down **hitbox** (sphere, cone, line, target area, wall or self buff) with its size at max rank.
+- Pick a Warframe, show all Helminth abilities, or search anything. Refreshed daily from the wiki (text CC BY-SA).
+
 ## Look and order (Custom)
 - The menu is a sidebar on desktop, grouped as Tasks, Live, Collections, Data and Settings. On a phone it becomes a bottom bar with the five groups, plus a row with the tabs of the current group.
 - **Settings → Custom** has six themes (Orokin, Lotus, Void, Grineer, Corpus, Day), four color pickers (accent, background, cards, text) and an **Advanced** section for font, text size, density, corner radius and icons (shown, menu only or hidden). Fonts other than System come from Google Fonts the first time and are then kept for offline use.
