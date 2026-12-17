@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CheckFrame</title>
 <meta name="theme-color" content="#0b0e14">
-<meta name="app-version" content="1.23.0">
+<meta name="app-version" content="1.24.0">
 <script>
 // Phones use the frozen mobile version; PCs (and ?pc) stay here
 if (!/[?&]pc\b/.test(location.search) && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600)
@@ -488,7 +488,7 @@ const DEFAULT_TASKS = [
   {id:'e_rust',    cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Elder Rustgarden vendor – arcanes and Chips shop', desc:'Secondary Dauntless, Shotgun Chipflip, Melee Scourge, Arcane Transposition for Standing · sigils, Plat Flip emote, decorations and Captura for Chips'},
   {id:'e_neressh', cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Chief Neressh (World-Seeder Oasis) – Clan Treasures', desc:'Cleaving Glaive Standing: Dazannah weapon skins, Kaithe cosmetics, syandanas, Verdant Ephemera, Sclera Tint Eyedrops'},
   {id:'e_catulast',cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Catulast (World-Seeder Oasis) – arcanes and relics', desc:'Cleaving Glaive Standing: Perita arcanes (Arcane Excision, Glacier, Rapport, Primary Darkshot…) and Prime Legends relics'},
-  {id:'e_natah',   cat:'event',  grp:'vendors',  reset:'weekly', sys:'tau', name:'Natahgasa – Tau wares', desc:'Kuva and other evergreen items for Fornax and Perita resources · needs Fornax Alliance rank 5 (Blockbuster)'},
+  {id:'e_natah',   cat:'weekly', grp:'vendors',  reset:'weekly', sys:'tau', name:'Natahgasa (ex Praghasa) – weekly wares', desc:'100,000 Kuva and other evergreen items for Distilled Lashali and other Tau resources · stock resets Monday 00:00 UTC · needs Fornax Alliance rank 5 (Blockbuster)'},
 ];
 // Origin System / Tau System switch: tasks carry sys:'tau', live missions are Tau when their node or faction says so
 const SYSTEMS = {origin:'Origin System', tau:'Tau System'};
@@ -511,7 +511,7 @@ const BUILTIN_VIEWS = [
 const WORLD_SECTIONS = [['nightwave','Nightwave'],['baro','Baro Ki\'Teer'],
   ['varzia','Varzia'],['vendors','Rotating vendors'],['cycles','Cycles']];
 const MISSION_SECTIONS = ['m_fissures','m_alerts','m_arb','m_invasions','m_rules'];
-// Weekly-capped Kuva vendors (Warframe wiki, Update 44.1). amount = Kuva per purchase, max = purchases per week.
+// Weekly-capped Kuva vendors (Warframe wiki, Update 44.1 · Natahgasa: Reset page, Update 45). amount = Kuva per purchase, max = purchases per week.
 const KUVA_VENDORS = [
   {id:'k_teshin',   name:'Teshin',            where:'Conclave room – any Relay',                 amount:10000, max:25, cost:'15 Steel Essence',              unlock:'The Steel Path'},
   {id:'k_hunhow',   name:'Hunhow',            where:'Pontis Tower',                              amount:17000, max:3,  cost:'35 Crimson Talent + 35 Emerald Talent', unlock:'Jade Shadows: Constellations'},
@@ -522,6 +522,7 @@ const KUVA_VENDORS = [
   {id:'k_nightcap', name:'Nightcap',          where:'Fortuna (vent near the entrance)',          amount:14000, max:3,  cost:'75 Fergolyte',                  unlock:'Nightcap rank 3 (Seeker)'},
   {id:'k_zorba',    name:'Aspirant Zorba',    where:'Relays',                                    amount:6000,  max:7,  cost:'500 Atramentum',                unlock:''},
   {id:'k_yonta',    name:'Archimedean Yonta', where:'Chrysalith (Zariman)',                      amount:35000, max:1,  cost:'5 Voidplume Pinions',           unlock:'Angels of the Zariman'},
+  {id:'k_natah',   name:'Natahgasa',         where:'Tau System (Natahgasa relay)',              amount:100000,max:1,  cost:'Tau resources (Distilled Lashali…)', unlock:'Fornax Alliance rank 5 (Blockbuster)'},
   {id:'k_palladino',name:'Palladino',         where:'Iron Wake (Earth)',                         amount:35000, max:1,  cost:'10 Riven Slivers',              unlock:'Chains of Harrow'},
 ].sort((a, b) => b.amount*b.max - a.amount*a.max);   // most Kuva per week first
 const ARCHON_SHARD ={Amar:['Crimson','#e05a5a'], Nira:['Amber','#e0a24a'], Boreal:['Azure','#5aa9e0']};
@@ -2882,13 +2883,37 @@ const TAU_HUBS = [
   ['manifold', 'Manifold 90-BF', 'Fornax · Industrial Plantux', [
     ['Ikkilyst', 'Fornax Bounties'], ['Vyathan', 'Dabormu, Rain & Shine, Vondar blueprints, Clocked In Honoria – Standing'], ['Plix (Fonties)', 'Rank-up, Informer, Ante']]],
   ['rust', 'Elder Rustgarden', 'Fornax · Slum Locorda', [
-    ['Mantanimax / Helamek', 'Bounties and the hub vendor'], ['Vendor – Standing', 'Secondary Dauntless, Shotgun Chipflip, Melee Scourge, Arcane Transposition'],
+    ['Mantanimax', 'Fornax Bounties'], ['Helamek', 'Chips shop: decorations (Fornax Strongboxes, Queen of Suns…)'], ['Vendor – Standing', 'Secondary Dauntless, Shotgun Chipflip, Melee Scourge, Arcane Transposition'],
     ['Vendor – Chips', 'Fornax Alliance sigils, Plat Flip emote, 55+ decorations, Captura scenes'], ['Plax (Fonties)', 'Rank-up, Informer, Ante']]],
   ['oasis', 'World-Seeder Oasis', 'Perita (after the Perita Exterminate)', [
     ['Chief Neressh', 'Cleaving Glaive rank-up, Clan Treasures: Dazannah skins, Kaithe cosmetics, syandanas, Verdant Ephemera'],
     ['Catulast', 'Rare Specimens → Standing · Perita arcanes, Prime Legends relics · weekly 5 / 10 / 15 Aya for Distilled Lashali']]],
   ['natah', 'Natahgasa', 'Tau System · Fornax Alliance rank 5', [
-    ['Natahgasa', 'Kuva and other evergreen items for Fornax and Perita resources']]]];
+    ['Natahgasa', 'Weekly wares: 100,000 Kuva and other evergreen items for Distilled Lashali and other Tau resources (resets Monday 00:00 UTC)'],
+    ['Praghasa?', 'The Sentient Mothership fused with the Lotus: the Praghasa shop of Epoch Operation: Taubound (Moonflesh) is now Natahgasa']]]];
+// Fornax bounties: the world-state only carries the rotation window (TauFornaxSyndicate, no job list yet)
+function tauBounty(now = Date.now()){
+  const l = (WS?.syndicateMissions || []).filter(m => /TauFornax/i.test(m.syndicateKey || m.syndicate || ''));
+  const c = l.find(m => Date.parse(m.activation) <= now && now < Date.parse(m.expiry));
+  return c ? {start:Date.parse(c.activation), end:Date.parse(c.expiry)} : null;
+}
+// Tau resets at a glance: live bounty rotation + daily/weekly vendor stock (wiki: Garvon, Catulast, Reset)
+function tauResetCard(){
+  const b = tauBounty(), dN = nextReset('daily'), wN = nextReset('weekly'), now = Date.now();
+  const kv = KUVA_VENDORS.find(v => v.id === 'k_natah'), kn = kuvaN(kv);
+  const row = (id, who, what, end, note = '') => { const t = allTasks().find(x => x.id === id), done = t && isDone(t);
+    return `<label class="row task ${done ? 'done' : ''}" data-toggle="${id}" style="cursor:pointer"><span style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${done ? 'checked' : ''} tabindex="-1" style="margin-top:3px">
+      <span><b>${who}</b><span class="sub" style="display:block">${what}${note}</span></span></span>
+      <span class="r cnt">${end ? `<span data-exp="${end}">${fmt(end - now)}</span>` : '–'}</span></label>`; };
+  const rows = [
+    row('d_tau', 'Fornax Bounties', 'Larynde · Ikkilyst · Mantanimax – new set in', b?.end,
+      b ? '' : ` <span class="muted">(${WS ? 'rotation not in the world-state right now' : 'loading world-state…'})</span>`),
+    row('d_garvon', 'Garvon – Portau Cards', 'One card of each rank per day (Ace, King, Queen, Jack, Joker) for Chips and Fornax resources', dN),
+    row('w_catulast', 'Catulast – weekly Aya', '5 + 10 + 15 Aya for 75 + 150 + 225 Distilled Lashali', wN),
+    row('e_natah', 'Natahgasa – weekly wares', `100,000 Kuva (${kn}/1 bought) and other evergreen items for Tau resources · Fornax Alliance rank 5`, wN)];
+  return card('tau_resets', 'Tau resets', `<span class="cnt">weekly reset in <span data-exp="${wN}">${fmt(wN - now)}</span></span>`, rows.join('')
+    + `<div class="status" style="margin-top:6px">Bounty rotation: live world-state. Vendor stock is not in any public API: daily/weekly limits from the WARFRAME Wiki. <button class="btn sm" data-tab="kuva">Kuva vendors</button></div>`);
+}
 function tauWorldView(){
   const fis = liveFissures().filter(isTau);
   const hubs = TAU_HUBS.map(([k, n, where, list]) => card('tau_' + k, n, `<span class="cnt">${esc(where)}</span>`,
@@ -2898,7 +2923,7 @@ function tauWorldView(){
       ['Fornax Alliance Standing', 'Bounties, Portau Cards'], ['Cleaving Glaive Standing', 'Rare Specimens from Perita missions']]
       .map(([k, v]) => `<div class="row"><span><b>${k}</b><span class="sub" style="display:block">${v}</span></span></div>`).join('') + `
     <div class="acts" style="margin-top:8px"><button class="btn sm" data-tab="missions">Tau fissures</button><button class="btn sm" data-tab="list">Tau checklist</button></div>`);
-  return `<div class="grid">${info}${hubs.join('')}</div><div class="status" style="margin-top:10px">Vendor stock and timers of the Tau System are not in the public world-state yet: this is a guide from the official wiki. Daily and weekly reminders are in the Checklist.</div>`;
+  return `<div class="grid">${tauResetCard()}${info}${hubs.join('')}</div><div class="status" style="margin-top:10px">Only the Fornax bounty rotation is in the public world-state: vendor stock is a guide from the official wiki. Daily and weekly reminders are in the Checklist.</div>`;
 }
 function worldView(){
   if (S.sys === 'tau') return tauWorldView();
@@ -3439,7 +3464,7 @@ function checklistView(){
       ${dd('filters', 'Filters' + (activeN ? ` (${activeN})` : ''), filterMenu, true)}
     </div>
     ${chips.length ? `<div class="chips">${chips.map(([k,l]) => `<span class="chip">${esc(l)}<button data-clear="${k}" title="Remove filter">✕</button></span>`).join('')}</div>` : ''}
-    <div class="grid">${highlights()}${S.sys === 'tau' ? '' : incWeekCard() + vendorCard('eleanor') + vendorCard('ergo')}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
+    <div class="grid">${highlights()}${S.sys === 'tau' ? tauResetCard() : incWeekCard() + vendorCard('eleanor') + vendorCard('ergo')}${cards || '<div class="card wide empty">No tasks match these filters.</div>'}</div>`;
 }
 
 function personalCard(){

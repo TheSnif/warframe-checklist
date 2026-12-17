@@ -22,7 +22,10 @@ The app checks for a new version each time it opens: when one is available a gre
 The two buttons at the top of the menu switch the whole app between the **Origin System** and the **Tau System**:
 - **Checklist and Favorites** show only the tasks of that system. Tau has the Fornax Alliance / Cleaving Glaive standing and its vendors: Garvon (Portau Cards), Catulast (weekly Aya, arcanes and relics), Takkatamma, Vyathan, the Elder Rustgarden vendor, Chief Neressh and Natahgasa. Personal tasks go to the system you add them from.
 - **Missions** shows the fissures of that system (Tau: Fornax and Perita nodes).
+- **Tau resets** (Tau Checklist and World): live countdown to the next Fornax bounty set (from the world-state), Garvon's daily Portau Cards, Catulast's weekly Aya and Natahgasa's weekly wares (the former Praghasa shop: 100,000 Kuva and other evergreen items), each tickable.
 - **World** in Tau is a guide to the hubs: who gives bounties and who sells what.
+- **Kuva** includes Natahgasa's weekly 100,000 Kuva.
+- Vendor stock in Tau is not in any public API (the world-state only has the Fornax bounty rotation): limits and wares come from the WARFRAME Wiki.
 - The number on each button counts the tasks still to do there. Every other tab is the same in both.
 
 ## Favorites and weapons
